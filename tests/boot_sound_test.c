@@ -4,6 +4,7 @@
  * Clipper left in the flash (SLOOP installed after Clipper): a part on an engine SLOOP does not have (HYBRID, 12 and
  * up) used to wrap round onto ANALOG with HYBRID's values: 808 BOOM without its TRN -24, two octaves high; it gets
  * its default sound now. Exit status: failed checks. */
+#include "../firmware/hal/fm1_flash_id.h"
 #include "editor_host.c"
 static int fails;
 static void check(int c, const char *what) { printf("boot_sound: %-80s %s\n", what, c ? "ok" : "FAIL"); fails += !c; }
@@ -15,7 +16,9 @@ static void boot_as_main(void)
     settings_init();
     panel_init();
     for (i = 0; i < G_COUNT; i++) song.g[i] = GP[i].def;
+#ifndef FMTRON
     fm6_init();
+#endif
     for (i = 0; i < NTRK; i++) {
         track_t *t = &trk[i];
         track_defaults(t);
@@ -137,8 +140,15 @@ int main(void)
         boot_as_main();
         printf("boot_sound: over Clipper's project: track 1 %s %s, TRN %d\n", ENGINES[trk[0].eng_req]->name,
                ENGINES[trk[0].eng_req]->presets[trk[0].preset].name, trk[0].p[P_TRANS]);
-        check(trk[0].eng_req == TRK_DEF[0][0] && trk[0].preset == TRK_DEF[0][1] && trk[0].p[P_TRANS] == -24,
-              "over Clipper's working project: track 1 gets its default sound (808 BOOM, TRN -24)");
+        {
+            track_t want;
+            track_defaults(&want); set_engine_of(&want, TRK_DEF[0][0]); apply_preset_to(&want, TRK_DEF[0][1]);
+            char msg[160];
+            snprintf(msg, sizeof msg, "over Clipper's working project: track 1 gets its default sound (%s, TRN %d)",
+                     ENGINES[TRK_DEF[0][0]]->presets[TRK_DEF[0][1]].name, (int)want.p[P_TRANS]);
+            check(trk[0].eng_req == TRK_DEF[0][0] && trk[0].preset == TRK_DEF[0][1]
+                  && trk[0].p[P_TRANS] == want.p[P_TRANS], msg);
+        }
         check(trk[0].step[0].time == ST_NOTE && trk[0].step[0].note[0] == 48, "... and keeps its pattern");
         key_check("over Clipper's working project");
     }
