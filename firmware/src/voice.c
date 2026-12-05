@@ -68,7 +68,11 @@ static void track_lfo_tick(track_t *t)
 /* voices the engine may use (POLY and UNISON): its cap, else all of them */
 static uint32_t trk_nvoice(const track_t *t)
 {
+#ifdef FMTRON
+    uint32_t c = ENGINES[t->engine]->poly;
+#else
     uint32_t c = ENGINES[t->engine] == &ENG_PHYS ? phys_poly(t) : ENGINES[t->engine]->poly;   /* (PHYS: by MODEL) */
+#endif
     return c && c < NPOLY ? c : NPOLY;
 }
 
@@ -328,6 +332,7 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
         v->ph[0] = ph0;                                 /* (resetting them clicks) */
         v->ph[1] = ph1;
         v->ph[2] = ph2;
+#ifndef FMTRON
         if (e == &ENG_ANALOG) {
             v->s[0] = s0;
             v->s[1] = s1;
@@ -353,6 +358,9 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
             v->s[6] = s6;
             v->s[7] = s7;
         }
+#else
+        (void)s0; (void)s1; (void)s4; (void)s5; (void)s6; (void)s7;
+#endif
     }
 }
 
@@ -363,6 +371,12 @@ static void unison_spread(track_t *t, voice_t *v, uint32_t r)
     const engine_t *e = ENGINES[t->engine];
     /* (after Clipper 1.2) each engine moves all its oscillators (and reseeds its noise): ph[0] alone left the others in
      * phase (ANALOG's osc 2, TRIO's 2 and 3, DIGITAL's and FM6's operators, the subs, SAMPLE's start...) */
+#ifdef FMTRON
+    if (e == &ENG_SAMPLE)
+        sample_spread(t, v, r);
+    else
+        v->ph[0] += r;
+#else
     if (e == &ENG_ANALOG)
         analog_spread(t, v, r);
     else if (e == &ENG_DIGITAL)
@@ -385,6 +399,7 @@ static void unison_spread(track_t *t, voice_t *v, uint32_t r)
 #endif
     else
         v->ph[0] += r;
+#endif
 }
 
 /* MONO / LEGATO / UNISON: one note on one voice (eight for UNISON, or the
@@ -665,9 +680,11 @@ static void engine_block(track_t *t)
             v->stage = 0;
             v->env = v->env_out = 0;
         }
+#ifndef FMTRON
         if (t->xf_on && t->eng_req == ENGI_FM6 && ((fm6_pend >> ((uint32_t)(t - trk) % NPART)) & 1u))
             return;                                     /* (2.6) FM6: the new notes wait for the preset's patch
                                                          * (eng_fm6.c fm6_poll, main loop): not a note of the old */
+#endif
         t->engine = t->eng_req % NENGINES;
         t->xf_on = 0;
         t->pold = 0;

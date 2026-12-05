@@ -113,6 +113,7 @@ static double render(uint32_t e, uint32_t pi, uint32_t note, double *ls)
     }
     return sqrt(s2 / N);
 }
+#ifndef FMTRON
 /* GRAIN: source samples an output sample a grain of the note reads at most (PTCH, the RAND detune at its top), Q16 */
 static double grain_rate(uint32_t pi, uint32_t note)
 {
@@ -127,10 +128,11 @@ static double grain_rate(uint32_t pi, uint32_t note)
     d16 = note * 16.0 + pr->e[4] * 16 - z->root16 + pr->e[6] * pr->e[6] * 192.0 / (127 * 127);
     return pow(2, d16 / 192) * z->rate / 65536.0;
 }
+#endif
 /* SAMPLE: the playback rate of the note (source samples an output sample) and its cap (eng_sample.c sample_render) */
 static int sample_capped(uint32_t pi, uint32_t note)
 {
-    const preset_t *pr = &ENGINES[4]->presets[pi];
+    const preset_t *pr = &ENGINES[ENGI_SAMPLE]->presets[pi];
     uint32_t si = (uint32_t)pr->e[0] % SMP_NALL, i;
     const smp_zone_t *z = 0;
     double rate, lim;
@@ -176,11 +178,15 @@ static double peak_shift(const double *a, const double *b)
 }
 int main(void)
 {
+#ifdef FMTRON
+    static const uint32_t EN[1] = {ENGI_SAMPLE};    /* the one engine */
+#else
     static const uint32_t EN[2] = {4, ENGI_GRAIN};   /* SAMPLE, GRAIN */
+#endif
     static double l0[LN], l1[LN], lp[LN];       /* notes n, n + 2, n - 2 */
     uint32_t top = getenv("TOP") ? (uint32_t)atoi(getenv("TOP")) : 115u, k, pi, n;
     host_tracks_init();
-    for (k = 0; k < 2u; k++) {
+    for (k = 0; k < sizeof EN / sizeof EN[0]; k++) {
         const engine_t *en = ENGINES[EN[k]];
         for (pi = 0; pi < en->npresets; pi++) {
             double r60 = render(EN[k], pi, 60, l0), r72 = render(EN[k], pi, 72, l1), sh = shift(l0, l1), r;
@@ -195,11 +201,13 @@ int main(void)
             memcpy(lp, l0, sizeof lp);
             for (n = 60; n + 2u <= top; n += 2u) {
                 double r1, d;
+#ifndef FMTRON
                 if (EN[k] == ENGI_GRAIN && grain_rate(pi, n + 2u) > 8.0) {
                     printf("pitch: %-6s %-14s from note %u: past the grain decode bound, not tested\n", en->name, en->presets[pi].name, n + 2u);
                     break;
                 }
-                if (EN[k] == 4u && sample_capped(pi, n + 2u)) {
+#endif
+                if (EN[k] == ENGI_SAMPLE && sample_capped(pi, n + 2u)) {
                     printf("pitch: %-6s %-14s from note %u: past the decode bound, not tested\n", en->name, en->presets[pi].name, n + 2u);
                     break;
                 }

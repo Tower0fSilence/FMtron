@@ -2,6 +2,10 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Engine table: order = PRESETS browsing order (and the engine numbers of the editor protocol). */
 #include "dsp.c"
+#ifdef FMTRON
+/* FMtron: the SAMPLE engine only. GRAIN, FM6, PHYS (the arena engines) and the rest are not compiled in. */
+#include "eng_sample.c"
+#else
 /* SLOOP 2.5: the big per-part state of GRAIN, FM6 and PHYS shares one arena per synth part (a part plays one
  * engine at a time: on a switch the old engine fades out, its voices end, then the new one starts, voice.c
  * engine_block). The first engine to ask for it after another one gets it cleared, as at power-on. */
@@ -87,23 +91,37 @@ static int phys_render_draws(const track_t *t, int32_t model)   /* model: the MO
 #if FELUCCA_SLICE
 #include "eng_slice.c"
 #endif
+#endif /* FMTRON */
 
-static const engine_t *const ENGINES[NENGINES] = {&ENG_ANALOG, &ENG_DIGITAL, &ENG_PHASE, &ENG_LOFI, &ENG_SAMPLE,
-                                                    &ENG_FORMANT, &ENG_TRIO, &ENG_DRAWBAR,   /* 7: ENGI_DRAWBAR (eng_drawbar.c) */
-                                                    &ENG_GRAIN,
-                                                    &ENG_FM6,    /* 9 (ENGI_FM6): always; SLICE after it (core.h) */
-                                                    &ENG_PHYS, &ENG_NOISE,
+static const engine_t *const ENGINES[NENGINES] = {
+#ifdef FMTRON
+    &ENG_SAMPLE,
+#else
+    &ENG_ANALOG, &ENG_DIGITAL, &ENG_PHASE, &ENG_LOFI, &ENG_SAMPLE,
+    &ENG_FORMANT, &ENG_TRIO, &ENG_DRAWBAR,   /* 7: ENGI_DRAWBAR (eng_drawbar.c) */
+    &ENG_GRAIN,
+    &ENG_FM6,    /* 9 (ENGI_FM6): always; SLICE after it (core.h) */
+    &ENG_PHYS, &ENG_NOISE,
 #if FELUCCA_SLICE
-                                                    &ENG_SLICE,
+    &ENG_SLICE,
+#endif
 #endif
 };
+#ifndef FMTRON
 _Static_assert(ENGI_FM6 == 9u, "ENGINES[ENGI_FM6] is FM6");
 _Static_assert(ENGI_GRAIN == 8u && ENGI_PHYS == 10u && ENGI_NOISE == 11u && ENGI_SLICE == 12u, "ENGINES[] order");
+#endif
 
 /* every factory sound as loud as the others: a level trim per preset, 1/2 dB, measured on a phrase
  * that fits the sound (tools/level_presets.py writes preset_trim.h); a track keeps it in P_ED_FX */
 #include "preset_trim.h"
 static int16_t preset_trim(uint32_t e, uint32_t pi)
 {
+#ifdef FMTRON
+    (void)e;                    /* the Mellotron bank is RMS-normalised in tools/gen_fmtron_samples.py */
+    (void)pi;
+    return 0;
+#else
     return e < PT_ENGINES && pi < PT_MAX ? PRESET_TRIM[e][pi] : 0;
+#endif
 }

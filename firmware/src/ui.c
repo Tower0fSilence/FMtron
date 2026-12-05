@@ -3,7 +3,11 @@
 /* Felucca user interface. Four columns map to KNOB 1..4. Rendering is lazy:
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
+#ifdef FMTRON
+#define FELUCCA_VERSION "FMTRON 1.0"   /* the Mellotron rompler for the FM-1 (based on sloop-fm1) */
+#else
 #define FELUCCA_VERSION "SLOOP 2.8.5"  /* the beat machine firmware for the FM-1 (based on Felucca) */
+#endif
 #endif
 static void project_save(uint32_t slot);
 static void arrangement_save(void);
@@ -578,7 +582,11 @@ UI_SMALL static void go_home(void)
  * writes the sequencer: every pattern is the one the player records or enters. */
 
 /* the parts' sounds at power-on (engine, preset): bass, pad, lead */
+#ifdef FMTRON
+static const uint8_t TRK_DEF[NPART][2] = {{0, 2}, {0, 15}, {0, 12}};   /* CELLO, STRINGS, MKII FLUTE */
+#else
 static const uint8_t TRK_DEF[NPART][2] = {{0, 0}, {1, 0}, {4, 5}};   /* ANALOG 808 BOOM, DIGITAL RHODES, SAMPLE LOFI FLUTE */
+#endif
 UI_SMALL static uint32_t trk_def_engine(uint32_t i) { return i < NPART ? TRK_DEF[i][0] : 0u; }
 
 UI_SMALL static int seq_is_empty(const track_t *t) { return track_empty(t); }
@@ -665,7 +673,9 @@ UI_SMALL static void apply_preset_to(track_t *t, uint32_t pi)
         }
         preset_extras(t->p, pr);                     /* glide, pitch / LFO modulation, voice mode */
     }
+#ifndef FMTRON
     fm6_track_loaded(t);                             /* FM6: the preset's patch (its PTCH) */
+#endif
 }
 
 /* the engine's defaults and its first preset. With the audio IRQ off: the ISR sees the old engine with
@@ -712,6 +722,17 @@ UI_SMALL static void select_engine(uint32_t e)
  * engine's preset table may change order; tests/ui_pages_test.c checks every preset is here once */
 enum { BK_BASS, BK_KEYS, BK_ORGAN, BK_PAD, BK_LEAD, BK_PLUCK, BK_STAB, BK_FX };
 static const char *const BANK_KIND[] = {"BASS", "KEYS", "ORGN", "PAD", "LEAD", "PLCK", "STAB", "FX"};
+#ifdef FMTRON
+/* the 24 Mellotron instruments (one sample each, tools/gen_fmtron_samples.py), the whole factory bank */
+static const struct { uint8_t kind, e; const char *name; } BANK[] = {
+    {BK_PAD, 0, "8 CHOIR"}, {BK_BASS, 0, "BASSOON"}, {BK_BASS, 0, "CELLO"}, {BK_ORGAN, 0, "CHURCH ORG"},
+    {BK_PAD, 0, "CHOIR 2"}, {BK_STAB, 0, "GC3 BRASS"}, {BK_KEYS, 0, "ACCORDION"}, {BK_KEYS, 0, "M300A"},
+    {BK_KEYS, 0, "M300B"}, {BK_STAB, 0, "MIXED BRS"}, {BK_STAB, 0, "COMB BRASS"}, {BK_STAB, 0, "MKII BRASS"},
+    {BK_LEAD, 0, "MKII FLUTE"}, {BK_PAD, 0, "MKII VINS"}, {BK_PAD, 0, "ORCHESTRA"}, {BK_PAD, 0, "STRINGS"},
+    {BK_PAD, 0, "STR SESS"}, {BK_LEAD, 0, "TENOR SAX"}, {BK_LEAD, 0, "TENOR/ALTO"}, {BK_STAB, 0, "TROMBONE"},
+    {BK_STAB, 0, "TROM/TRMP"}, {BK_LEAD, 0, "TRUMPET"}, {BK_PLUCK, 0, "VIBES"}, {BK_LEAD, 0, "WOODWIND"},
+};
+#else
 static const struct { uint8_t kind, e; const char *name; } BANK[] = {
     {BK_BASS, 0, "808 BOOM"}, {BK_BASS, 0, "808 DIRTY"}, {BK_BASS, 0, "808 SLIDE"}, {BK_BASS, 0, "SUB BASS"},
     {BK_BASS, 0, "PLUGG BASS"}, {BK_BASS, 0, "REESE"}, {BK_BASS, 0, "WOBBLE"}, {BK_BASS, 0, "ACID 303"},
@@ -763,6 +784,7 @@ static const struct { uint8_t kind, e; const char *name; } BANK[] = {
     {BK_FX, ENGI_SLICE, "USR SLICE"},
 #endif
 };
+#endif /* FMTRON */
 #define NBANK (sizeof BANK / sizeof BANK[0])
 static uint8_t bank_pi[NBANK];                       /* the preset index of each entry in its engine */
 static uint8_t bank_ready;

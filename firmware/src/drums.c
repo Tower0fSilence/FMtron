@@ -1,11 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* GM drum part (track 4): the SAMPLE engine's KIT set (General MIDI percussion map,
- * tools/gen_samples.py GM_KIT), played by its step pattern, the keys when track 4
- * is selected, and its own MIDI channel (GLO -> DRUMS, default 10). Its own voices
- * (outside the parts' voice budget). One-shots: note-offs are ignored; a closed or
- * pedal hi-hat chokes the open one. LEVEL / REV / DLY: GLO > DRUMS (G_DRLVL, G_DRREV, G_DRDLY);
- * PAN and MUTE: the drum track's P_PAN / P_MUTE. Rendered from the audio ISR. */
+/* GM drum part (track 4): the SAMPLE engine's PERC set (the Cassette kit, tools/gen_fmtron_samples.py), played by
+ * its step pattern, the keys when track 4 is selected, and its own MIDI channel (GLO -> DRUMS, default 10). Its own
+ * voices (outside the parts' voice budget). One-shots: note-offs are ignored; a closed or pedal hi-hat chokes the
+ * open one. LEVEL / REV / DLY: GLO > DRUMS (G_DRLVL, G_DRREV, G_DRDLY); PAN and MUTE: the drum track's P_PAN /
+ * P_MUTE. Rendered from the audio ISR. */
 #ifndef NDRUM                    /* (a host may give the drums more voices: Kraken) */
 #define NDRUM 6
 #endif
@@ -25,6 +24,13 @@
 #define DRUM_USR (DRUM_SAMPLED + DS_NKITS)
 #define DRUM_PAIR (DRUM_USR + SMP_USER_SLOTS)   /* USR3+4: one kit in two slots (the editor splits it), ~15 s */
 #define DRUM_SYN (DRUM_PAIR + 1u)                /* SLOOP 2.5: SYN1..SYN4, your synthesised kits (drum_synth.c dsu) */
+#ifdef FMTRON
+/* FMtron ships one sampled kit, the Cassette drums (the PERC set); 1..4 are the same samples with the
+ * filter / drive / dust treatments SLOOP had. The synth and user kits are not part of the product. */
+#define DRUM_KITS 5u
+static const char *const DRUM_KIT_NAMES[] = {"CASSETTE", "DEEP", "TIGHT", "BRIGHT", "DUST"};
+static const char *const DRUM_KIT_STYLES[] = {"TAPE", "SOFT", "PUNCHY", "BRIGHT", "DUSTY"};
+#else
 #define DRUM_KITS (DRUM_SYN + DSU_N)
 static const char *const DRUM_KIT_NAMES[] = {"ACOUSTIC", "DEEP", "TIGHT", "BRIGHT", "DUST", DS_KIT_NAME_LIST,
                                              "USR1", "USR2", "USR3", "USR4", "USR3+4",
@@ -32,9 +38,10 @@ static const char *const DRUM_KIT_NAMES[] = {"ACOUSTIC", "DEEP", "TIGHT", "BRIGH
 static const char *const DRUM_KIT_STYLES[] = {"STUDIO", "SOFT", "PUNCHY", "BRIGHT", "DUSTY", DS_KIT_STYLE_LIST,
                                               "YOUR KIT", "YOUR KIT", "YOUR KIT", "YOUR KIT", "BIG KIT",
                                               "YOUR SYNTH", "YOUR SYNTH", "YOUR SYNTH", "YOUR SYNTH"};
+#endif
 _Static_assert(sizeof(DRUM_KIT_NAMES) / sizeof(DRUM_KIT_NAMES[0]) == DRUM_KITS, "a name per kit");
 static uint32_t drum_kit(void) { return (uint32_t)clamp(TDRUM->p[P_E0], 0, DRUM_KITS - 1); }
-#define DRUM_DEFAULT_KIT DRUM_SAMPLED   /* power-on: 808 */
+#define DRUM_DEFAULT_KIT 0u             /* power-on: the Cassette kit (the PERC sample set) */
 
 static struct {
     voice_t v[NDRUM];
@@ -83,12 +90,21 @@ static int32_t drum_set(void)
  * (the sampled kits: their samples; the synthesised kits: drum_synth.c DS_MAP). A black key plays
  * the lane of the white key left of it (two fingers on one sound). */
 static const uint8_t LANE_NOTE[DRUM_LANES] = {36, 35, 38, 39, 42, 46, 44, 37, 40, 43, 48, 49, 51, 70, 63, 56};
+#ifdef FMTRON
+static const char *const LANE_NAME[DRUM_LANES] = {
+    "KICK", "KICK 2", "SNARE", "FLAM", "HAT", "OPEN HAT", "SNR LONG", "RIM",
+    "SNR SHT", "TOM 1", "TOM 2", "CRASH", "RIDE", "RIDE EDGE", "SPLASH", "CRASH 2"};
+static const char *const LANE_SHORT[DRUM_LANES] = {           /* 5 characters: tiles, dials */
+    "kick", "kick2", "snare", "flam", "hat", "open", "snrlg", "rim",
+    "snrs", "tom1", "tom2", "crash", "ride", "ridee", "splsh", "crsh2"};
+#else
 static const char *const LANE_NAME[DRUM_LANES] = {
     "KICK", "KICK 2", "SNARE", "CLAP", "HAT", "OPEN HAT", "PEDAL", "RIM",
     "SNARE 2", "LOW TOM", "HI TOM", "CRASH", "RIDE", "SHAKER", "CONGA", "COWBELL"};
 static const char *const LANE_SHORT[DRUM_LANES] = {           /* 5 characters: tiles, dials */
     "kick", "kick2", "snare", "clap", "hat", "open", "pedal", "rim",
     "snr 2", "tom l", "tom h", "crash", "ride", "shake", "conga", "bell"};
+#endif
 /* a GM note (MIDI in, old projects) -> its lane: the nearest sound of the 16 (35..81; below: kick, above: shaker) */
 static const uint8_t LANE_OF_GM[81 - 35 + 1] = {
     /* 35 */ 1, 0, 7, 2, 3, 8, 9, 4, 9, 6,

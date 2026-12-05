@@ -549,7 +549,9 @@ static void proj_apply(const project_t *p, int all)
                 for (j = 0; j < 4u; j++)
                     st->note[j] &= 127u;
             }
+#ifndef FMTRON
         fm6_track_loaded(t);                            /* FM6: the project keeps PTCH, not the patch: its slot's */
+#endif
     }
 }
 
@@ -576,7 +578,9 @@ UI_SMALL static void proj_fetch(uint32_t slot)
     if (!proj_import(q, &proj_tmp, n))
         q->magic = 0;
 }
+#ifndef FMTRON
 #include "fm6_bank.c"                           /* the FM6 patch bank (eng_fm6.c PTCH B1..B27): staged in proj_tmp */
+#endif
 #endif
 
 static const char *const SEC_NAME[4] = {"A", "B", "C", "D"};   /* (2.7: the slots named as the song's sections) */
@@ -859,7 +863,9 @@ UI_SMALL static void persist_boot(void)                    /* before settings_in
     }
     dsu_boot();                                    /* SLOOP 2.5: the SYN kits (after the settings) */
     up_boot();                                     /* user presets */
+#ifndef FMTRON
     fm6_bank_boot();                               /* the FM6 patch bank (fm6_bank.c) */
+#endif
 #endif
 }
 

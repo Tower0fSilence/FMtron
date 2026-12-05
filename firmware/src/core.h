@@ -20,13 +20,30 @@ enum { V_POLY, V_MONO, V_LEGATO, V_UNISON };   /* P_VOICE */
 /* SLOOP 2.4: FM6 (eng_fm6.c) is engine 9 in every build; SLICE, when built, comes last (10). Projects and user
  * presets store the engine index as a byte, and no shipped SLOOP was built with SLICE, so its number is stored
  * nowhere: FM6 may take 9 and SLICE moves up (engines.c ENGINES[], params.c N_ENGNAME follow this order) */
+/* FMtron is the product of this tree: the SAMPLE engine (the Mellotron bank and the Cassette kit) and the
+ * drum track, without the synth engines. Define FMTRON=0 to build the original SLOOP engine set (reference). */
+#ifndef FMTRON
+#define FMTRON 1
+#endif
+#ifdef FMTRON
+/* FMtron: a Mellotron rompler. The SAMPLE engine (the Mellotron bank and the Cassette kit) is the only engine;
+ * the synth engines are not compiled in (engines.c), so the sound bank, the flash and every engine list hold
+ * just it. The drum track plays the PERC set, as in SLOOP. */
+#define NENGINES 1u
+#define ENGI_SAMPLE 0u
+#else
 #define NENGINES (12 + FELUCCA_SLICE)
 #define ENGI_GRAIN 8u            /* GRAIN, PHYS, NOISE (SLOOP 2.5, appended after FM6: the stores keep the numbers) */
 #define ENGI_PHYS 10u
 #define ENGI_NOISE 11u
 #define ENGI_SLICE 12u           /* with FELUCCA_SLICE: after NOISE */
 #define ENGI_FM6 9u              /* the FM6 engine's index (eng_fm6.c, the stores: append-only) */
+#endif
+#ifdef FMTRON
+#define UP_SLOTS 16u             /* user presets (upreset.c); FMtron keeps one 16-slot bank */
+#else
 #define UP_SLOTS 32u             /* user presets (upreset.c) */
+#endif
 #define NELEM(a) (sizeof(a) / sizeof((a)[0]))
 
 /* ------------------------------------------------------- parameters --- */

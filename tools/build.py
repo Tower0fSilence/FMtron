@@ -51,9 +51,17 @@ PRODUCT = "FM-1_900"                # package identity; release builds are FM-1_
 VERSION = None                      # FELUCCA_VERSION for release builds (default: firmware/src/ui.c)
 
 
+def clang_rel(tc):
+    """the clang binary, relative to the toolchain: pi32v2/bin/ in the tested package, common/bin/ in newer ones"""
+    for rel in ("pi32v2/bin/clang", "common/bin/clang"):
+        if (Path(tc) / rel).exists():
+            return rel
+    return "pi32v2/bin/clang"
+
+
 def toolchain():
     tc = os.environ.get("JIELI_TOOLCHAIN")
-    if not tc or not (Path(tc) / "pi32v2" / "bin" / "clang").exists():
+    if not tc or not (Path(tc) / clang_rel(tc)).exists():
         raise SystemExit("JIELI_TOOLCHAIN must point at the JieLi Linux toolchain "
                          "(the directory with pi32v2/ and common/; see tools/get_toolchain.sh)")
     return Path(tc).resolve()
@@ -69,9 +77,9 @@ LAST_ERR = ""                       # what the last failed toolchain call said (
 
 def tc(tool, *args):
     """run a toolchain binary (pi32v2/bin/..., common/bin/...) with cwd SRC; paths relative to SRC"""
-    rel = [str(Path(a).resolve().relative_to(SRC)) if isinstance(a, Path) else a for a in args]
+    rel = [str(Path(a).resolve().relative_to(SRC).as_posix()) if isinstance(a, Path) else a for a in args]
     if tool == "cc":                # the toolchain's cc wrapper needs python3; call clang directly
-        tool, rel = "pi32v2/bin/clang", ["-target", "pi32v2", *rel]
+        tool, rel = clang_rel(toolchain()), ["-target", "pi32v2", *rel]
     if use_docker():
         cmd = ["docker", "run", "--rm", "--platform", "linux/amd64", "-v", f"{SRC}:/work",
                "-v", f"{toolchain()}:/opt/jieli:ro", "-w", "/work", DOCKER_IMAGE, f"/opt/jieli/{tool}", *rel]
@@ -100,7 +108,8 @@ def generate():
     cmds = [[tools / "gen_font.py", GEN / "felucca_font.h"],
             [tools / "gen_icons.py", GEN / "felucca_icons.h"],
             [tools / "gen_tables.py", GEN / "felucca_tables.h"],
-            [tools / "gen_samples.py", GEN / "felucca_samples.h"],
+            [tools / "gen_fmtron_samples.py", "--header", GEN / "felucca_samples.h",
+             "--manifest", OUT / "fmtron_samples.json"],
             [tools / "gen_drumkits.py", GEN / "felucca_drumkits.h"],
             [tools / "gen_fm6_patches.py", GEN / "felucca_fm6.h"],
             [tools / "gen_logo.py", GEN / "sloop_logo.h"]]

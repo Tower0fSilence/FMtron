@@ -434,11 +434,13 @@ UI_SMALL static const uint8_t *ed_bk_obj(uint32_t id, uint32_t *len)   /* 0 = no
             *len = sizeof *bk;
         return bk ? (const uint8_t *)bk : (const uint8_t *)&up_rec_none;
     }
+#ifndef FMTRON
     if (id == 8u) {                                       /* the FM6 patch bank, in flash (XIP) */
         if (fm6_bank_cur >= 0)
             *len = sizeof(fm6_bank_t);
         return (const uint8_t *)fm6_bank_flash(fm6_bank_cur < 0 ? 0u : (uint32_t)fm6_bank_cur);
     }
+#endif
     if (id == 9u) {                                       /* SLOOP 2.5: the SYN drum kits (drum_synth.c dsu) */
         (void)dsu_kit(0);
         *len = sizeof dsu;
@@ -466,8 +468,13 @@ UI_SMALL static const uint8_t *ed_bk_obj(uint32_t id, uint32_t *len)   /* 0 = no
     }
     return 0;
 }
+#ifdef FMTRON
+static const uint8_t ED_BK_IDS[] = {0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 32, 33, 34, 35};   /* 9: SYN kits (2.5), 10: MIDI LEARN (2.6),
+                                                                                      * 11: your theme (2.7), 35: USR4 (2.4) */
+#else
 static const uint8_t ED_BK_IDS[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 32, 33, 34, 35};   /* 11: your theme (2.7) */   /* 35: USR4 (2.4), 9: SYN kits (2.5),
                                                                                       * 10: MIDI LEARN (2.6) */
+#endif
 
 /* a flash erase silences the audio for ~50 ms and stalls USB: only while stopped (as the panel) */
 UI_SMALL static uint32_t ed_flash_busy(void) { return song.playing || transport_req; }
@@ -494,6 +501,7 @@ UI_SMALL static uint32_t ed_bk_commit(void)
         up_gen++;
         return 0;
     }
+#ifndef FMTRON
     if (id == 8u) {                                       /* the FM6 patch bank (n 0: empty) */
         if (ed_flash_busy())
             return 3;
@@ -505,6 +513,7 @@ UI_SMALL static uint32_t ed_bk_commit(void)
         fm6_bank_changed();
         return 0;
     }
+#endif
     if (id == 9u) {                                       /* SLOOP 2.5: the SYN drum kits, written with the settings */
         persist_t p;
         uint32_t k;
@@ -665,7 +674,9 @@ UI_SMALL static int ed_backup(uint32_t cmd, const uint8_t *a, uint32_t na)   /* 
 }
 #endif
 
+#ifndef FMTRON
 #include "editor_fm6.c"                               /* v9: the FM6 patches (68..71) */
+#endif
 #include "editor_dsyn.c"                              /* v10: the SYN drum kits (72..76) */
 
 #include "editor_live.c"                              /* v12: the LIVE page (77) */
@@ -682,10 +693,12 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
         ed_send();
         return;
     }
+#ifndef FMTRON
     if (ed_fm6_handle(cmd, a, na)) {                       /* v9: FM6 patches */
         ed_send();
         return;
     }
+#endif
     if (ed_dsyn_handle(cmd, a, na)) {                      /* v10: the SYN drum kits */
         ed_send();
         return;
@@ -697,7 +710,7 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
         ed_live(a, na);
         break;
     case ED_INFO:
-        ed_str("FELUCCA " FELUCCA_VERSION, 24);
+        ed_str(FELUCCA_VERSION, 24);
         ed_b(NENGINES);
         ed_b(P_COUNT);
         ed_b(G_COUNT);
