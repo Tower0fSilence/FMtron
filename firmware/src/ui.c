@@ -4,7 +4,7 @@
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
 #ifdef FMTRON
-#define FELUCCA_VERSION "FMTRON 1.0"   /* the Mellotron rompler for the FM-1 (based on sloop-fm1) */
+#define FELUCCA_VERSION "FMTRON 1.0.1"   /* the Mellotron rompler for the FM-1 (based on sloop-fm1) */
 #else
 #define FELUCCA_VERSION "SLOOP 2.8.5"  /* the beat machine firmware for the FM-1 (based on Felucca) */
 #endif

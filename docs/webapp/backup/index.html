@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMtron — backup &amp; capture</title>
+<style>
+  :root{
+    --bg:#000; --panel:#0b0a10; --panel2:#121020; --line:#2a2737;
+    --ink:#ece9f4; --muted:#9b96a8; --accent:#636287; --accent2:#8b88b8; --ice:#a8d8ea;
+    --ok:#8fd39a; --warn:#e6c07a; --bad:#e08b8b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,"Segoe UI",monospace}
+  a{color:var(--accent2)}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 22px 64px}
+  header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+  h1{margin:0;font-size:26px;letter-spacing:.18em;color:var(--accent2)}
+  h1 .tr{color:var(--ink)}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .rule{height:1px;background:linear-gradient(90deg,var(--accent),transparent);margin:16px 0 22px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+  @media (max-width:900px){.cols{grid-template-columns:1fr}}
+  .panel{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px;margin-bottom:22px}
+  .panel h2{margin:0 0 4px;font-size:13px;letter-spacing:.16em;color:var(--accent2);text-transform:uppercase}
+  .panel p.hint{margin:0 0 14px;color:var(--muted);font-size:12.5px;line-height:1.55}
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+  button{font:inherit;font-size:13.5px;border-radius:9px;padding:10px 15px;cursor:pointer;
+    border:1px solid var(--line);background:transparent;color:var(--ink)}
+  button:hover:not(:disabled){border-color:var(--accent2)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.primary:hover:not(:disabled){background:var(--accent2);border-color:var(--accent2)}
+  button.recording{background:#7d2230;border-color:#a03a48;color:#fff;font-weight:600}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  select,input[type=file]{font:inherit;font-size:13px;background:var(--panel2);color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+  .device{font-size:13px;color:var(--muted)}
+  .device.ok{color:var(--ok)} .device.bad{color:var(--bad)}
+  .objs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+  .objs li{display:flex;gap:9px;align-items:center;padding:7px 10px;border:1px solid var(--line);
+    border-radius:8px;background:var(--panel2);font-size:12.5px}
+  .objs .nm{flex:1}
+  .objs .meta{color:var(--muted);font-size:11.5px}
+  .objs li.empty{opacity:.55}
+  .log{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.5;color:var(--muted);
+    min-height:64px;max-height:220px;overflow:auto;padding:10px 12px;border-radius:9px;
+    background:#060509;border:1px solid var(--line)}
+  .log .ok{color:var(--ok)} .log .warn{color:var(--warn)} .log .bad{color:var(--bad)}
+  .status{font-size:13px;margin-top:10px;min-height:20px}
+  .status.ok{color:var(--ok)} .status.warn{color:var(--warn)} .status.bad{color:var(--bad)}
+  .step{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:10px}
+  .progress{height:4px;border-radius:99px;background:#1a1726;overflow:hidden;margin-top:6px}
+  .progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+  .meter{height:10px;border-radius:6px;background:#151222;border:1px solid var(--line);overflow:hidden;margin:4px 0 10px}
+  .meter>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ice),#fff)}
+  audio{width:100%;margin-top:10px}
+  footer{margin-top:26px;color:var(--muted);font-size:11.5px;line-height:1.65}
+  code{color:var(--accent2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>FM<span class="tr">TRON</span></h1>
+    <nav style="margin-left:auto;font-size:13px;display:flex;gap:16px">
+      <a href="../editor/fmtron-editor.html">Sample editor</a>
+      <a href="../emulator/">Emulator</a>
+      <a href="../cheatsheet.html">Cheat sheet</a>
+    </nav>
+  </header>
+  <div class="sub">BACKUP, RESTORE &amp; LIVE CAPTURE · FM-1</div>
+  <div class="rule"></div>
+
+  <section class="panel">
+    <h2>Connect</h2>
+    <p class="hint">Connect the FM-1 by USB, then connect here. Backup and restore use the firmware's
+    editor protocol (SysEx). Restore writes flash — stop playback on the device first.</p>
+    <div class="bar">
+      <button class="primary" id="connect">Connect FM-1</button>
+      <span class="device" id="deviceState">Not connected</span>
+    </div>
+    <div class="device" id="deviceInfo"></div>
+  </section>
+
+  <div class="cols">
+    <section class="panel">
+      <h2>Backup</h2>
+      <p class="hint">Saves everything: the working project (current song), the settings,
+      sections A–D, user preset banks, SYN drum kits, MIDI learn, your theme and the user
+      sample slots — one <code>.fmtron-backup.json</code> file.</p>
+      <div class="bar"><button class="primary" id="downloadBackup" disabled>Download backup</button></div>
+      <ul class="objs" id="backupList"></ul>
+    </section>
+
+    <section class="panel">
+      <h2>Restore</h2>
+      <p class="hint">Load a backup file, tick what to restore, then write it to the device
+      (<b>stop playback on the FM-1 first</b>). The working project is restored last.</p>
+      <div class="bar">
+        <input type="file" id="backupFile" accept=".json,application/json">
+      </div>
+      <ul class="objs" id="restoreList"></ul>
+      <div class="bar" style="margin-top:12px">
+        <button class="primary" id="restoreBtn" disabled>Restore selected</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Live record (WAV)</h2>
+    <p class="hint">Captures the FM-1's USB audio output to a WAV file — the real device sound,
+    effects included. Enable audio input, press Record, play the arrangement on the FM-1
+    (PLAY), then Stop. The take plays back below and downloads as
+    <code>fmtron-capture-*.wav</code> (max 10 minutes).</p>
+    <div class="bar">
+      <button id="enableAudio">Enable USB audio</button>
+      <select id="audioInput" hidden></select>
+    </div>
+    <div class="meter"><i id="meterFill"></i></div>
+    <div class="bar">
+      <button id="recBtn" disabled>● Record</button>
+      <span class="device" id="recState">audio not enabled</span>
+    </div>
+    <audio id="player" controls hidden></audio>
+    <div class="bar" style="margin-top:10px">
+      <button id="downloadWav" disabled>Download WAV</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Log</h2>
+    <div class="step"><span>State</span><span id="state">not connected</span></div>
+    <div class="progress"><i id="prog"></i></div>
+    <div class="log" id="log"></div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <footer>
+    FMtron is free software under the GNU GPL-3.0, based on Felucca / SLOOP by Leo Kuroshita (@kurogedelic)
+    and the AC79 SDK. Backup files are the editor protocol's objects (BK_LIST/BK_GET/BK_PUT, SMP_* for
+    sample slots), checked by CRC-32 before anything is written. Live capture records the USB audio
+    input in this browser — nothing is uploaded.
+  </footer>
+</div>
+
+<script>
+/*__PROTO_START__*/
+/* Editor-protocol helpers + backup client. Transport: {send(bytes), recv(ms)->Promise<packet|null>}
+   with raw SysEx packets as number arrays. Pure logic — unit-tested headlessly. */
+"use strict";
+function edPack7(bytes) {
+  const out = [];
+  for (let i = 0; i < bytes.length; i += 7) {
+    const k = Math.min(7, bytes.length - i);
+    let m = 0;
+    for (let j = 0; j < k; j++) if (bytes[i + j] & 0x80) m |= 1 << j;
+    out.push(m);
+    for (let j = 0; j < k; j++) out.push(bytes[i + j] & 0x7F);
+  }
+  return out;
+}
+function edUnpack7(bytes) {
+  const out = [];
+  let i = 0;
+  while (i < bytes.length) {
+    const m = bytes[i++];
+    for (let j = 0; j < 7 && i < bytes.length; j++, i++)
+      out.push((bytes[i] & 0x7F) | ((m >> j & 1) << 7));
+  }
+  return out;
+}
+const u35enc = (v) => [0, 1, 2, 3, 4].map((i) => (v >>> (7 * i)) & 0x7F);
+const u35dec = (b, o) => (b[o] | b[o + 1] << 7 | b[o + 2] << 14 | b[o + 3] << 21 | b[o + 4] << 28) >>> 0;
+const CRC32_T = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC32_T[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+const ED = { INFO: 1, SMP_BEGIN: 11, SMP_WRITE: 12, SMP_END: 13, SMP_ERASE: 14, BK_LIST: 34, BK_GET: 35, BK_PUT: 36 };
+const BK_NAMES = { 0: "Working project (current song)", 1: "Settings", 2: "Section A", 3: "Section B",
+  4: "Section C", 5: "Section D", 6: "User presets bank 1", 7: "User presets bank 2",
+  8: "FM6 patch bank", 9: "SYN drum kits", 10: "MIDI learn & channels", 11: "Theme",
+  32: "User sample USR1", 33: "User sample USR2", 34: "User sample USR3", 35: "User sample USR4" };
+class EdClient {
+  constructor(link) { this.link = link; }
+  async request(cmd, args, timeout = 4000) {
+    this.link.send([0xF0, 0x7D, 0x46, 0x4C, cmd, ...args, 0xF7]);
+    const end = Date.now() + timeout;
+    for (;;) {
+      const left = end - Date.now();
+      if (left <= 0) throw new Error(`timeout waiting for reply to command ${cmd}`);
+      const pkt = await this.link.recv(left);
+      if (!pkt) continue;
+      if (pkt[0] !== 0xF0 || pkt[pkt.length - 1] !== 0xF7 || pkt.length < 6) continue;
+      if (pkt[1] !== 0x7D || pkt[2] !== 0x46 || pkt[3] !== 0x4C) continue;
+      if (pkt[4] === 23 || pkt[4] === 24 || pkt[4] === 26 || pkt[4] === 32) continue; /* pushes */
+      if (pkt[4] !== cmd) continue;
+      return pkt.slice(5, -1);
+    }
+  }
+  async info() {
+    const a = await this.request(ED.INFO, [], 3000);
+    let i = 0;
+    const str = () => { let s = ""; while (i < a.length && a[i]) s += String.fromCharCode(a[i++]); i++; return s; };
+    const version = str();
+    const nEng = a[i++], pCount = a[i++], gCount = a[i++], nStep = a[i++];
+    i++; /* P_E0 */
+    const engines = [];
+    for (let k = 0; k < nEng; k++) engines.push(str());
+    const ntrk = a[i++] ?? 0;
+    const proto = a[i++] ?? 0;
+    return { version, nEng, pCount, gCount, nStep, engines, ntrk, proto };
+  }
+  async bkList() {
+    const a = await this.request(ED.BK_LIST, [], 8000);
+    if (a[0] !== 0) throw new Error(`BK_LIST refused (rc ${a[0]}${a[0] === 4 ? ": no flash / unknown flash chip" : ""})`);
+    const count = a[1];
+    const out = [];
+    let i = 2;
+    for (let k = 0; k < count; k++) {
+      const id = a[i++], len = u35dec(a, i), crc = u35dec(a, i + 5);
+      i += 10;
+      out.push({ id, len, crc });
+    }
+    return out;
+  }
+  async bkGet(id, len) {
+    const data = new Uint8Array(len);
+    for (let off = 0; off < len; off += 256) {
+      const count = Math.min(256, len - off);
+      const a = await this.request(ED.BK_GET, [id, ...u35enc(off), count & 0x7F, count >> 7], 5000);
+      if (a[0] !== id || a[1] !== 0) throw new Error(`BK_GET id ${id} failed (rc ${a[1]})`);
+      const got = edUnpack7(a.slice(1 + 1 + 5 + 2));
+      if (got.length !== count) throw new Error(`BK_GET id ${id}: short reply (${got.length}/${count} bytes)`);
+      data.set(got, off);
+    }
+    return data;
+  }
+  async bkPut(id, data) {
+    const crc = crc32(data);
+    let a = await this.request(ED.BK_PUT, [0, id, ...u35enc(data.length), ...u35enc(crc)], 5000);
+    if (a[2] !== 0) throw new Error(`BK_PUT begin id ${id} refused (rc ${a[2]})`);
+    for (let off = 0; off < data.length; off += 256) {
+      const chunk = data.subarray(off, Math.min(off + 256, data.length));
+      a = await this.request(ED.BK_PUT, [1, id, ...u35enc(off), ...edPack7(chunk)], 5000);
+      if (a[2] !== 0) throw new Error(`BK_PUT data id ${id} at ${off} failed (rc ${a[2]})`);
+    }
+    a = await this.request(ED.BK_PUT, [2, id], 10000);
+    if (a[2] !== 0) throw bkRcError(id, a[2]);
+  }
+  async smpRestore(slot, obj) {
+    if (!obj.length) {
+      const a = await this.request(ED.SMP_ERASE, [slot], 8000);
+      if (a[1] !== 0) throw new Error(`SMP_ERASE USR${slot + 1} failed (rc ${a[1]})`);
+      return;
+    }
+    let a = await this.request(ED.SMP_BEGIN, [slot], 8000);
+    if (a[1] !== 0) throw new Error(`SMP_BEGIN USR${slot + 1} failed (rc ${a[1]})`);
+    for (let off = 512; off < obj.length; off += 256) {
+      const chunk = obj.subarray(off, Math.min(off + 256, obj.length));
+      a = await this.request(ED.SMP_WRITE, [slot, off & 0x7F, (off >> 7) & 0x7F, (off >> 14) & 0x7F, ...edPack7(chunk)], 8000);
+      if (a[4] !== 0) throw new Error(`SMP_WRITE USR${slot + 1} at ${off} failed (rc ${a[4]})`);
+    }
+    a = await this.request(ED.SMP_END, [slot, ...edPack7(obj.subarray(0, 480))], 8000);
+    if (a[1] !== 0) throw new Error(`SMP_END USR${slot + 1} failed (rc ${a[1]})`);
+  }
+}
+function bkRcError(id, rc) {
+  const hints = { 1: "bad arguments", 2: "not a valid object (CRC/magic/range check failed on the device)",
+    3: "stop playback on the FM-1 first, then restore again", 4: "flash write failed", 5: "no begin for this object (send begin first / too slow)" };
+  return new Error(`BK_PUT commit id ${id}: ${hints[rc] || "rc " + rc}`);
+}
+/*__PROTO_END__*/
+</script>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const logEl = $("log");
+function log(s, cls) {
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  d.textContent = s;
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function status(s, cls) { $("status").textContent = s; $("status").className = "status " + (cls || ""); }
+function setState(s) { $("state").textContent = s; }
+function setProgress(p) { $("prog").style.width = Math.max(0, Math.min(100, p)) + "%"; }
+function deviceLine(text, cls) {
+  const ds = $("deviceState");
+  ds.textContent = text;
+  ds.className = "device" + (cls ? " " + cls : "");
+}
+const b64enc = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
+const b64dec = (s) => { const bin = atob(s); const o = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i); return o; };
+function download(name, blob) {
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+const stamp = () => new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+
+/* ---- WebMIDI transport (OTA handshake to find the device, then editor protocol over the same ports) ---- */
+const HS_QUERY = [0xF0, 0x00, 0x32, 0x45, 0x00, 0x00, 0x00, 0x40, 0x7F, 0xF7];
+function otaUnpack7(s) {
+  const out = []; let acc = 0, nb = 0;
+  for (const b of s) { acc |= b << nb; nb += 7; while (nb >= 8) { out.push(acc & 0xFF); acc >>>= 7; nb -= 8; } }
+  return out;
+}
+function parseIdentity(pkt) {
+  const d = otaUnpack7(pkt.slice(1, -1));
+  if (d.length !== 34 || d[0] !== 0 || d[1] !== 0x59 || d[2] !== 0x11) return null;
+  const txt = String.fromCharCode(...d.slice(6, 33)).replace(/\0+$/, "");
+  const m = /^([^_]+)_(\d+)$/.exec(txt);
+  if (m) return { text: txt, model: m[1], version: parseInt(m[2], 10) };
+  return /^[A-Za-z0-9][A-Za-z0-9\-_ ]*$/.test(txt) ? { text: txt, model: txt.split("_")[0], version: 0 } : null;
+}
+class MidiLink {
+  constructor(input, output) {
+    this.input = input; this.output = output; this.q = []; this.waiters = [];
+    input.onmidimessage = (ev) => {
+      if (ev.data[0] !== 0xF0) return;
+      this.q.push(Array.from(ev.data));
+      this.waiters.splice(0).forEach((w) => w());
+    };
+  }
+  send(bytes) { try { this.output.send(bytes); return true; } catch (_) { return false; } }
+  async recv(ms) {
+    if (!this.q.length) {
+      let wake;
+      await Promise.race([
+        new Promise((r) => { wake = r; this.waiters.push(r); }),
+        new Promise((r) => setTimeout(r, ms)),
+      ]);
+      this.waiters = this.waiters.filter((w) => w !== wake);
+    }
+    return this.q.shift() || null;
+  }
+  close() { this.input.onmidimessage = null; }
+}
+async function findDevice(access) {
+  const outs = [...access.outputs.values()];
+  const inputs = [...access.inputs.values()].filter((i) => i.state !== "disconnected");
+  const named = /fm-1|felucca|sloop|clipper|ota|composite|sinco|usb-midi|hadal/i;
+  const ordered = [...inputs.filter((i) => named.test(i.name || "")), ...inputs.filter((i) => !named.test(i.name || ""))];
+  for (const input of ordered) {
+    const live = outs.filter((o) => o.state !== "disconnected");
+    const nm = input.name || "";
+    const cands = live.filter((o) => o.name === nm || (nm && o.name && (o.name.includes(nm) || nm.includes(o.name))));
+    for (const output of (cands.length ? cands : live)) {
+      try { await input.open(); await output.open(); } catch (_) { continue; }
+      const link = new MidiLink(input, output);
+      for (let t = 0; t < 2; t++) {
+        link.send(HS_QUERY);
+        const pkt = await link.recv(1000);
+        const id = pkt ? parseIdentity(pkt) : null;
+        if (id) return { link, id, name: input.name };
+      }
+      link.close();
+    }
+  }
+  return null;
+}
+
+const state = { client: null, info: null, busy: false, backup: null };
+
+$("connect").onclick = async () => {
+  if (state.busy) return;
+  if (!navigator.requestMIDIAccess) {
+    deviceLine("WebMIDI unavailable — use Chrome or Edge", "bad");
+    log("this browser cannot use WebMIDI — use Chrome or Edge", "bad");
+    return;
+  }
+  deviceLine("Waiting for the FM-1… (allow MIDI access)");
+  try {
+    const access = await navigator.requestMIDIAccess({ sysex: true });
+    const dev = await findDevice(access);
+    if (!dev) {
+      deviceLine("FM-1 not found — USB cable connected and powered on?", "bad");
+      log("FM-1 not found (no device answered the handshake)", "bad");
+      return;
+    }
+    const client = new EdClient(dev.link);
+    let info;
+    try { info = await client.info(); }
+    catch (e) {
+      dev.link.close();
+      deviceLine(`${dev.id.text} is in update mode — power-cycle it into FMtron, then Connect again`, "warn");
+      log(`answered as ${dev.id.text} but did not reply to INFO (update loader?): ${e.message}`, "warn");
+      return;
+    }
+    state.client = client;
+    state.info = info;
+    deviceLine(`Connected: ${dev.id.text}`, "ok");
+    $("deviceInfo").textContent =
+      `Firmware ${info.version} · protocol v${info.proto} · ${info.ntrk} tracks · ${info.engines.join(", ") || "—"}`;
+    $("downloadBackup").disabled = false;
+    $("restoreBtn").disabled = !$("backupFile").files.length;
+    setState("connected");
+    status(`Connected: ${info.version} (protocol v${info.proto}).`, "ok");
+    log(`connected: ${dev.id.text} — ${info.version}, protocol v${info.proto}`, "ok");
+    if (info.proto < 6) log("this firmware predates backup objects (needs protocol v6+)", "warn");
+  } catch (e) {
+    deviceLine(e.message || String(e), "bad");
+    log(e.message || String(e), "bad");
+  }
+};
+
+/* ---- backup / restore ---- */
+function objLabel(id) { return BK_NAMES[id] || `Object ${id}`; }
+function renderBackupList(list) {
+  const ul = $("backupList");
+  ul.innerHTML = "";
+  for (const o of list) {
+    const li = document.createElement("li");
+    if (!o.len) li.className = "empty";
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = objLabel(o.id);
+    const meta = document.createElement("span"); meta.className = "meta";
+    meta.textContent = o.len ? `${o.len} B · crc ${o.crc.toString(16)}` : "empty";
+    li.append(nm, meta);
+    ul.append(li);
+  }
+}
+$("downloadBackup").onclick = async () => {
+  if (state.busy || !state.client) return;
+  state.busy = true; setProgress(0); setState("listing…");
+  try {
+    const list = await state.client.bkList();
+    renderBackupList(list);
+    const objects = [];
+    let done = 0;
+    for (const o of list) {
+      setState(`reading ${objLabel(o.id)}…`);
+      if (!o.len) { objects.push({ id: o.id, len: 0, crc: o.crc, data: "" }); }
+      else {
+        const data = await state.client.bkGet(o.id, o.len);
+        const crc = crc32(data);
+        if (crc !== o.crc) throw new Error(`${objLabel(o.id)}: CRC mismatch (got ${crc.toString(16)}, device said ${o.crc.toString(16)})`);
+        objects.push({ id: o.id, len: o.len, crc: o.crc, data: b64enc(data) });
+        log(`read ${objLabel(o.id)} (${o.len} B)`, "");
+      }
+      done++;
+      setProgress(list.length ? (done / list.length) * 100 : 100);
+    }
+    const file = { format: "fmtron-backup", version: 1, firmware: state.info?.version || "?", date: new Date().toISOString(), objects };
+    download(`fmtron-backup-${stamp()}.json`, new Blob([JSON.stringify(file)], { type: "application/json" }));
+    log(`backup saved (${objects.length} objects)`, "ok");
+    status("Backup saved.", "ok");
+    setState("ready");
+  } catch (e) {
+    log(e.message || String(e), "bad");
+    status(e.message || String(e), "bad");
+    setState("error");
+  } finally { state.busy = false; }
+};
+
+let restoreFile = null;
+$("backupFile").onchange = () => {
+  const f = $("backupFile").files[0];
+  restoreFile = null;
+  $("restoreBtn").disabled = true;
+  const ul = $("restoreList");
+  ul.innerHTML = "";
+  if (!f) return;
+  f.text().then((txt) => {
+    try {
+      const j = JSON.parse(txt);
+      if (!["fmtron-backup", "sloop-backup"].includes(j.format) || j.version !== 1 || !Array.isArray(j.objects))
+        throw new Error("not an FMtron/SLOOP backup file (format/version)");
+      for (const o of j.objects) {
+        const data = b64dec(o.data || "");
+        if (data.length !== o.len) throw new Error(`${objLabel(o.id)}: length mismatch`);
+        if (crc32(data) !== o.crc) throw new Error(`${objLabel(o.id)}: CRC mismatch`);
+      }
+      restoreFile = j;
+      for (const o of j.objects) {
+        const li = document.createElement("li");
+        const cb = document.createElement("input");
+        cb.type = "checkbox"; cb.checked = true; cb.dataset.id = o.id;
+        const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = objLabel(o.id);
+        const meta = document.createElement("span"); meta.className = "meta";
+        meta.textContent = o.len ? `${o.len} B` : "empty (clears the slot)";
+        li.append(cb, nm, meta);
+        ul.append(li);
+      }
+      $("restoreBtn").disabled = !state.client;
+      log(`loaded ${f.name}: ${j.objects.length} objects (firmware ${j.firmware || "?"}, ${j.date || "undated"})`, "ok");
+      status(`${j.objects.length} objects ready to restore.`, "ok");
+    } catch (e) {
+      log(`could not read backup: ${e.message}`, "bad");
+      status(e.message, "bad");
+    }
+  });
+};
+
+$("restoreBtn").onclick = async () => {
+  if (state.busy || !state.client || !restoreFile) return;
+  const wanted = new Set([...document.querySelectorAll("#restoreList input:checked")].map((c) => +c.dataset.id));
+  if (!wanted.size) { status("Nothing ticked to restore.", "warn"); return; }
+  if (!confirm(`Restore ${wanted.size} object(s) to the FM-1?\n\nPlayback must be STOPPED on the device. This writes flash.`)) return;
+  state.busy = true; setProgress(0);
+  // order: banks/kits/theme/midi, sections, samples, settings, working project last
+  const order = [6, 7, 9, 10, 11, 2, 3, 4, 5, 32, 33, 34, 35, 1, 0, 8];
+  const objs = restoreFile.objects.filter((o) => wanted.has(o.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  try {
+    let done = 0;
+    for (const o of objs) {
+      setState(`restoring ${objLabel(o.id)}…`);
+      const data = b64dec(o.data || "");
+      if (o.id >= 32) await state.client.smpRestore(o.id - 32, data);
+      else await state.client.bkPut(o.id, data);
+      log(`restored ${objLabel(o.id)}`, "ok");
+      done++;
+      setProgress((done / objs.length) * 100);
+    }
+    status("Restore complete. The device loaded the restored working project.", "ok");
+    log("restore complete", "ok");
+    setState("ready");
+  } catch (e) {
+    log(e.message || String(e), "bad");
+    status(e.message, "bad");
+    setState("error");
+  } finally { state.busy = false; }
+};
+
+/* ---- live capture (USB audio in -> WAV) ---- */
+const cap = { ctx: null, stream: null, worklet: null, analyser: null, recording: false, chunksL: [], chunksR: [], frames: 0, t0: 0, timer: null, raf: 0, wavBlob: null };
+const CAP_WORKLET = `
+class FmtronCap extends AudioWorkletProcessor {
+  process(inputs) {
+    const l = inputs[0][0];
+    if (l) {
+      const r = inputs[0][1] || l;
+      const lc = new Float32Array(l), rc = new Float32Array(r);
+      this.port.postMessage({ l: lc, r: rc }, [lc.buffer, rc.buffer]);
+    }
+    return true;
+  }
+}
+registerProcessor("fmtron-cap", FmtronCap);`;
+async function listAudioInputs() {
+  const devs = await navigator.mediaDevices.enumerateDevices();
+  const sel = $("audioInput");
+  sel.innerHTML = "";
+  let first = true;
+  for (const d of devs.filter((d) => d.kind === "audioinput")) {
+    const o = document.createElement("option");
+    o.value = d.deviceId;
+    o.textContent = d.label || `Input ${sel.length + 1}`;
+    sel.append(o);
+    if (first && /fm-1|hadal|felucca|sloop/i.test(d.label || "")) sel.value = d.deviceId;
+    first = false;
+  }
+  sel.hidden = sel.length <= 1;
+}
+$("audioInput").onchange = async () => {
+  if (cap.recording) return;
+  await enableAudio(true);
+};
+async function enableAudio(rebuild) {
+  try {
+    const dev = $("audioInput").value;
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { deviceId: dev ? { exact: dev } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, sampleRate: { ideal: 44100 } },
+    });
+    if (cap.stream) cap.stream.getTracks().forEach((t) => t.stop());
+    cap.stream = stream;
+    if (!cap.ctx) {
+      cap.ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+      const blobUrl = URL.createObjectURL(new Blob([CAP_WORKLET], { type: "application/javascript" }));
+      await cap.ctx.audioWorklet.addModule(blobUrl);
+      URL.revokeObjectURL(blobUrl);
+      cap.worklet = new AudioWorkletNode(cap.ctx, "fmtron-cap", { numberOfOutputs: 1, outputChannelCount: [2] });
+      cap.analyser = cap.ctx.createAnalyser();
+      cap.analyser.fftSize = 512;
+      cap.mute = cap.ctx.createGain(); cap.mute.gain.value = 0;
+      cap.worklet.connect(cap.analyser);
+      cap.analyser.connect(cap.mute);
+      cap.mute.connect(cap.ctx.destination);
+      cap.worklet.port.onmessage = (e) => {
+        if (!cap.recording) return;
+        cap.chunksL.push(e.data.l); cap.chunksR.push(e.data.r);
+        cap.frames += e.data.l.length;
+        if (cap.frames > cap.ctx.sampleRate * 600) stopRecording(true);
+      };
+    }
+    await cap.ctx.resume();
+    const src = cap.ctx.createMediaStreamSource(stream);
+    if (cap.src) { try { cap.src.disconnect(); } catch (_) {} }
+    cap.src = src;
+    src.connect(cap.worklet);
+    await listAudioInputs();
+    $("recBtn").disabled = false;
+    $("recState").textContent = `audio input ready (${cap.ctx.sampleRate} Hz)`;
+    log("USB audio enabled — press Record, then play the arrangement on the FM-1", "ok");
+    meterLoop();
+  } catch (e) {
+    $("recState").textContent = "audio failed: " + (e.message || e);
+    log(`audio input failed: ${e.message || e} (allow microphone/USB-audio permission)`, "bad");
+  }
+}
+$("enableAudio").onclick = () => enableAudio(false);
+function meterLoop() {
+  cancelAnimationFrame(cap.raf);
+  const buf = new Float32Array(512);
+  const tick = () => {
+    if (!cap.analyser) return;
+    cap.analyser.getFloatTimeDomainData(buf);
+    let pk = 0;
+    for (let i = 0; i < buf.length; i++) pk = Math.max(pk, Math.abs(buf[i]));
+    $("meterFill").style.width = Math.min(100, pk * 100) + "%";
+    cap.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function fmtTime(s) { return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`; }
+function stopRecording(auto) {
+  if (!cap.recording) return;
+  cap.recording = false;
+  clearInterval(cap.timer);
+  $("recBtn").textContent = "● Record";
+  $("recBtn").classList.remove("recording");
+  const wav = encodeWav(cap.chunksL, cap.chunksR, cap.ctx.sampleRate);
+  cap.wavBlob = wav;
+  const url = URL.createObjectURL(wav);
+  const pl = $("player");
+  pl.src = url; pl.hidden = false;
+  $("downloadWav").disabled = false;
+  $("recState").textContent = `recorded ${fmtTime(cap.frames / cap.ctx.sampleRate)} — WAV ready`;
+  log(`capture stopped${auto ? " (10 min limit)" : ""}: ${(wav.size / 1048576).toFixed(1)} MiB WAV`, "ok");
+}
+$("recBtn").onclick = () => {
+  if (!cap.ctx) return;
+  if (cap.recording) { stopRecording(false); return; }
+  cap.chunksL = []; cap.chunksR = []; cap.frames = 0;
+  cap.recording = true;
+  cap.t0 = performance.now();
+  $("recBtn").textContent = "■ Stop";
+  $("recBtn").classList.add("recording");
+  $("recState").textContent = "recording… play the arrangement on the FM-1 now";
+  log("live recording started — play the arrangement on the device", "ok");
+  clearInterval(cap.timer);
+  cap.timer = setInterval(() => { $("recState").textContent = `recording… ${fmtTime((performance.now() - cap.t0) / 1000)}`; }, 250);
+};
+$("downloadWav").onclick = () => { if (cap.wavBlob) download(`fmtron-capture-${stamp()}.wav`, cap.wavBlob); };
+function encodeWav(chunksL, chunksR, sampleRate) {
+  let frames = 0;
+  for (const c of chunksL) frames += c.length;
+  const buf = new ArrayBuffer(44 + frames * 4);
+  const v = new DataView(buf);
+  const wstr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  wstr(0, "RIFF"); v.setUint32(4, 36 + frames * 4, true); wstr(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+  v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 4, true);
+  v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+  wstr(36, "data"); v.setUint32(40, frames * 4, true);
+  let off = 44, li = 0, ri = 0, lp = 0, rp = 0;
+  const clamp16 = (x) => Math.max(-32768, Math.min(32767, Math.round(x * 32767)));
+  for (let n = 0; n < frames; n++) {
+    while (lp >= chunksL[li].length) { li++; lp = 0; }
+    while (rp >= chunksR[ri].length) { ri++; rp = 0; }
+    v.setInt16(off, clamp16(chunksL[li][lp++]), true);
+    v.setInt16(off + 2, clamp16(chunksR[ri][rp++]), true);
+    off += 4;
+  }
+  return new Blob([buf], { type: "audio/wav" });
+}
+</script>
+</body>
+</html>
