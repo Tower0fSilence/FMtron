@@ -116,9 +116,6 @@ static inline uint32_t fm1_sp(void) { uint32_t v; __asm__ volatile("%0 = sp" : "
 static inline uint32_t fm1_ssp(void) { uint32_t v; __asm__ volatile("%0 = ssp" : "=r"(v)); return v; }
 static inline uint32_t fm1_usp(void) { uint32_t v; __asm__ volatile("%0 = usp" : "=r"(v)); return v; }
 
-/* the reserved top of RAM is write-protected now (fm1_guard_lock_top) */
-static int fm1_guard_top_locked(void) { return (FM1_C0_WR_LIMIT_EN & 4u) != 0; }
-
 /* reopen the reserved top of RAM (mailbox write before a UBOOT reset) */
 static void fm1_guard_unlock_top(void)
 {

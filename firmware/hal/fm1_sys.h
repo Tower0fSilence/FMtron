@@ -115,8 +115,6 @@ static void fm1_wdt_arm(uint8_t t)
     fm1_p33_or(FM1_P3_WDT_CON, 0x10);                        /* enable */
 }
 static void fm1_wdt_feed(void) { fm1_p33_or(FM1_P3_WDT_CON, 0x40); }
-static void fm1_wdt_stop(void) { fm1_p33_write(FM1_P3_WDT_CON, 0); }
-
 /* ---------------------------------------------------- reset and reboot --- */
 static struct {
     uint8_t p3_rst;      /* bit0 power-on, 1 VDDIO low, 2 WDT, 3 VCM, 4 long press, 5 1.2 V, 6 soft (P33) */

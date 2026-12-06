@@ -40,7 +40,7 @@
  * read before it is unchanged). fm1_led_dim[col]: the glow (landmarks, notes under tiles), FM1_GLOW_NS
  * (~1/24 of a lit LED); fm1_led_bg[col]: the backlight (menu LIGHTS), fm1_led_bg_ns, shorter. TIMER4
  * times the pulses bit by bit; only a pulse longer than the whole shift waits for the rest. An LED in
- * several layers takes the brightest. fm1_led_key/btn helpers address them by id.
+ * several layers takes the brightest. fm1_led[col] addresses them by column.
  */
 #pragma once
 #include <stdint.h>
@@ -367,16 +367,3 @@ static uint32_t fm1_input_note_edges(void)
     return p;
 }
 
-/* LED of key id (button 0..13 or note key 14..40) */
-static void fm1_led_key(uint32_t id, int on)
-{
-    uint32_t p, r;
-    for (p = 0; p < FM1_NCOL; p++)
-        for (r = 1; r < 5u; r++)
-            if (FM1_KEYMAP[r][p] == (int8_t)id) {
-                if (on)
-                    fm1_led[p] |= (uint8_t)(1u << r);
-                else
-                    fm1_led[p] &= (uint8_t)~(1u << r);
-            }
-}

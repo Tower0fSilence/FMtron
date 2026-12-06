@@ -834,6 +834,17 @@ static void drum_insert(int32_t *l, int32_t *r, int32_t *v, int32_t *d, uint32_t
     run |= ins_run(&ins[NPART + 3u], t->p, d, n);
     t->ins_run = (uint8_t)run;
 }
+/* FMtron: gentle tape-style soft saturation for the drum bus: clean below 75 % FS, one knee, asymptote at FS */
+static inline int32_t drum_sat(int32_t x)
+{
+    int32_t a = x < 0 ? -x : x;
+    if (a <= 24576)
+        return x;
+    if (a > 262144)
+        a = 262144;
+    a = 24576 + ((a - 24576) * 8192) / (8192 + (a - 24576));
+    return x < 0 ? -a : a;
+}
 /* the drum track with the metronome: drums_render, through the SLICER when it is on (slicer.c), then through its
  * INSERT (2.6) and the track's FILTER when they are on (into drum_buf, left, right and the two sends apart, then added) */
 static void mix_drums(uint32_t n, mixacc_t *mx)
@@ -845,11 +856,15 @@ static void mix_drums(uint32_t n, mixacc_t *mx)
     drums.a0 = TDRUM->att;                              /* the drum track's mute / solo fade */
     drums.a1 = 32767 - gain_next(TDRUM);
     flt = n <= CTL && djf_block(f, TDRUM->p[P_TFLT], &fc, tflt_reso());   /* the drum track's FILTER */
-    if (flt || (n <= CTL && (TDRUM->p[P_ITYPE] | TDRUM->ins_run))) {   /* .. or its INSERT: left, right, the sends */
+    if (n <= CTL) {   /* FMtron: always via drum_buf (the bus saturation); left, right, the sends */
         int32_t *dl = drum_buf[0], *dr = drum_buf[1], *dv = drum_buf[2], *dd = drum_buf[3];
         for (i = 0; i < n; i++)
             dl[i] = dr[i] = dv[i] = dd[i] = 0;
         slicer_drums(dl, dr, dv, dd, n);
+        for (i = 0; i < n; i++) {                       /* FMtron: soft saturation on the drum bus (dry L/R) */
+            dl[i] = drum_sat(dl[i]);
+            dr[i] = drum_sat(dr[i]);
+        }
         drum_insert(dl, dr, dv, dd, n);                 /* (2.6: off, nothing) */
         if (flt) {
             tflt_run(f, &fc, dl, n, 0);
@@ -1009,19 +1024,28 @@ static inline int32_t tx_usr_next(const smp_zone_t *z)
 static void texture_gen(uint32_t src, int32_t *l, int32_t *r, uint32_t n)
 {
     uint32_t i, k;
-    if (src >= TX_USR1) {
-        uint32_t s = src - TX_USR1;
-        const smp_zone_t *z = usr_nz[s] ? &usr_zone[s][0] : 0;
+    if (src == TX_TAPE || src >= TX_USR1) {
+        const smp_zone_t *z = 0;
+        if (src == TX_TAPE) {
+#ifdef SMP_TAPE_ZONE
+            z = &SMP_ZONES[SMP_TAPE_ZONE];
+#endif
+        } else {
+            uint32_t s = src - TX_USR1;
+            z = usr_nz[s] ? &usr_zone[s][0] : 0;
+        }
         if (!z || !z->n) {
             for (i = 0; i < n; i++)
                 l[i] = r[i] = 0;
             return;
         }
-        if (tx.ugen != smp_user_gen) {                  /* a new upload (or the first block): from the top */
-            tx.ugen = smp_user_gen;
-            tx.upos = 0, tx.ufrac = 0, tx.up = tx.ui = 0;
-            tx.us0 = 0, tx.us1 = tx_usr_next(z);
-            tx.uwrap = 1;                               /* (from where the old one was: no click) */
+        if (tx.ugen != smp_user_gen || src == TX_TAPE) { /* tape: keep looping state; restart only on reset */
+            if (src != TX_TAPE || tx.us0 == 0) {
+                tx.ugen = smp_user_gen;
+                tx.upos = 0, tx.ufrac = 0, tx.up = tx.ui = 0;
+                tx.us0 = 0, tx.us1 = tx_usr_next(z);
+                tx.uwrap = 1;                           /* (from where the old one was: no click) */
+            }
         }
         for (i = 0; i < n; i++) {
             int32_t v;
@@ -1138,7 +1162,8 @@ static void texture_mix(int32_t *l, int32_t *r, uint32_t n)
 {
     static int32_t tl[CTL], tr[CTL];
     static const uint8_t BARS[5] = {1, 2, 4, 8, 16};
-    uint32_t src = (uint32_t)clamp(song.g[G_TXSRC], 0, TX_N - 1), i, bar;
+    uint32_t src = (uint32_t)clamp(song.g[G_TXSRC], 0, 1), i, bar;
+    src = (src == 1) ? TX_TAPE : TX_OFF;          /* FMtron: only tape hiss */
     /* the sources to about 8000 rms (VINYL ~5000: its crackle peaks), Q8; the user slots as they are (/ 2) */
     static const int16_t TX_SCALE[TX_USR1 + 1] = {0, 800, 301, 693, 1918, 149, 343, 256};
     int32_t lvl = clamp(song.g[G_TXLVL], 0, 127), on, g0, g1, mv, depth, u, lfo, k0, k1, sc;
@@ -1201,13 +1226,14 @@ static void mix_block(int32_t *out, uint32_t n)
     events_block(n);
     duck_block(n * (uint32_t)song.g[G_BPM]);
     c1 = cpu1_on() ? units_split() : 0;                 /* core 1's units this block */
+    c1 &= ~U_DRUMS;                                     /* FMtron: drums render after TEXTURE (no hiss on the drum track) */
     if (c1) {
         for (i = 0; i < n; i++)
             acc[1].l[i] = acc[1].r[i] = acc[1].sc[i] = acc[1].sd[i] = acc[1].sr[i] = 0;
         if (!cpu1_run(cpu1_units_job, c1 | n << 8))
             c1 = 0;
     }
-    mix_units(U_ALL & ~c1, n, &acc[0], part_buf[0]);    /* this core's units, meanwhile */
+    mix_units(U_ALL & ~c1 & ~U_DRUMS, n, &acc[0], part_buf[0]);    /* this core's units, meanwhile (drums below, after TEXTURE) */
     if (c1) {
         uint32_t w0 = cpu1_ticks();
         int late = cpu1_wait();
@@ -1228,6 +1254,7 @@ static void mix_block(int32_t *out, uint32_t n)
     }
     texture_mix(mix_l, mix_r, n);                       /* GLO > TEXTURE (2.6): the bed, dry; after both cores' units
                                                          * (what it adds does not depend on them: the same sum) */
+    mix_drums(n, &acc[0]);                              /* FMtron: drums after the bed (dry of hiss; sends still reach fx_buses) */
     punch_freeze_feed(acc[0].sr, mix_l, mix_r, n);     /* punch-in FREEZE: the whole dry mix into the held reverb */
     fx_buses(acc[0].sc, acc[0].sd, acc[0].sr, wet_l, wet_r, n);
     for (i = 0; i < n; i++) {

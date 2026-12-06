@@ -29,9 +29,11 @@ Run with no arguments to print the size report; pass --header PATH to write the
 firmware header and --manifest PATH to write a JSON provenance manifest.
 """
 import argparse
+import base64
 import json
 import math
 import os
+import random
 import sys
 from pathlib import Path
 
@@ -48,32 +50,38 @@ DECENTRON = Path(os.environ.get(
 CASSETTE = Path(os.environ.get(
     "FMTRON_CASSETTE", r"C:\Users\User\Desktop\decent samples\Cassette Drums (DS)\Samples"))
 
-# (source folder, short name for the FM-1 UI, source file)
+# (source folder, short name for the FM-1 UI, source file, bank category)
 MELLOTRON = [
-    ("8 Choir", "8 CHOIR", "A3.wav"),
-    ("Bassoon", "BASSOON", "A3.wav"),
-    ("Cello", "CELLO", "A3.wav"),
-    ("Church Organ", "CHURCH ORG", "A3.wav"),
-    ("CombinedChoir", "CHOIR 2", "A3.wav"),
-    ("GC3Brass", "GC3 BRASS", "A3.wav"),
-    ("ItalianAccordion", "ACCORDION", "A3.wav"),
-    ("M300A", "M300A", "A3.wav"),
-    ("M300B", "M300B", "A3.wav"),
-    ("Mixed Brass B", "MIXED BRS", "A3.wav"),
-    ("MkII Combined Brass", "COMB BRASS", "A3.wav"),
-    ("MkIIBrass", "MKII BRASS", "A3.wav"),
-    ("MkIIFlute", "MKII FLUTE", "A3.wav"),
-    ("MKIIViolins", "MKII VINS", "A3.wav"),
-    ("Orchestra", "ORCHESTRA", "A3.wav"),
-    ("StringSection", "STRINGS", "A3.wav"),
-    ("StringSession", "STR SESS", "A3.wav"),
-    ("Tenor Sax", "TENOR SAX", "A3.wav"),
-    ("Tenor_Alto Sax", "TENOR/ALTO", "A3.wav"),
-    ("Trombone", "TROMBONE", "A3.wav"),
-    ("Trombone_Trumpet", "TROM/TRMP", "A3.wav"),
-    ("Trumpet", "TRUMPET", "A3.wav"),
-    ("Vibes", "VIBES", "A3.wav"),
-    ("Woodwind2", "WOODWIND", "A3.wav"),
+    ("8 Choir", "CHOIR", "A3.wav", "BK_PAD"),
+    ("Bassoon", "BASSOON", "A3.wav", "BK_BASS"),
+    ("Cello", "CELLO", "A3.wav", "BK_BASS"),
+    ("Church Organ", "CHURCH ORG", "A3.wav", "BK_ORGAN"),
+    ("CombinedChoir", "CHOIR 2", "A3.wav", "BK_PAD"),
+    ("GC3Brass", "BRASS B", "A3.wav", "BK_STAB"),
+    ("ItalianAccordion", "ACCORDION", "A3.wav", "BK_KEYS"),
+    ("M300A", "KEYS A", "A3.wav", "BK_KEYS"),
+    ("M300B", "KEYS B", "A3.wav", "BK_KEYS"),
+    ("Mixed Brass B", "MIXED BRS", "A3.wav", "BK_STAB"),
+    ("MkII Combined Brass", "COMB BRASS", "A3.wav", "BK_STAB"),
+    ("MkIIBrass", "BRASS A", "A3.wav", "BK_STAB"),
+    ("MkIIFlute", "FLUTE", "A3.wav", "BK_LEAD"),
+    ("MKIIViolins", "Violins", "A3.wav", "BK_PAD"),
+    ("Orchestra", "ORCHESTRA", "A3.wav", "BK_PAD"),
+    ("StringSection", "STRINGS A", "A3.wav", "BK_PAD"),
+    ("StringSession", "STRINGS B", "A3.wav", "BK_PAD"),
+    ("Tenor Sax", "TENOR SAX", "A3.wav", "BK_LEAD"),
+    ("Tenor_Alto Sax", "TENOR/ALTO", "A3.wav", "BK_LEAD"),
+    ("Trombone", "TROMBONE", "A3.wav", "BK_STAB"),
+    ("Trombone_Trumpet", "TROM/TRMP", "A3.wav", "BK_STAB"),
+    ("Trumpet", "TRUMPET", "A3.wav", "BK_LEAD"),
+    ("Vibes", "VIBES", "A3.wav", "BK_PLUCK"),
+    ("Woodwind2", "WOODWIND", "A3.wav", "BK_LEAD"),
+]
+
+# Default 12-instrument selection (high-quality build). Pick by name with --select.
+DEFAULT_SELECT = [
+    "CHOIR", "ORCHESTRA", "VIBES", "BASSOON", "CELLO", "CHURCH ORG",
+    "KEYS A", "COMB BRASS", "FLUTE", "WOODWIND", "TROMBONE", "TENOR SAX",
 ]
 
 # The 16 drum lanes, in the drum grid's order. (lane, GM note used by drums.c
@@ -99,16 +107,24 @@ DRUM_LANES = [
 
 # Mellotron: A3 = MIDI 57 (C4 = 60), one zone over the whole keyboard.
 MELLO_ROOT = 57
-MELLO_RATE = 12000          # Hz; IMA ADPCM keeps this listenable while fitting 24 instruments
-MELLO_ATTACK_S = 0.45       # attack kept before the loop point
-MELLO_LOOP_S = 0.55         # sustain loop length
-MELLO_XFADE_S = 0.025       # crossfade at the loop seam
-MELLO_ONESHOT_S = 1.80      # decaying instruments (Vibes) keep this much, no loop
+MELLO_RATE = 16000          # Hz; higher quality (12 slots gives room for longer/higher-rate samples)
+SMP_NAME_W = 12             # bytes per patchable instrument name, NUL padded (the web editor patches these)
+MELLO_ATTACK_S = 0.50       # attack kept before the loop point
+MELLO_LOOP_S = 2.00         # sustain loop length (longer loop = less obvious loop point)
+MELLO_XFADE_S = 0.250       # crossfade at the loop seam (longer = smoother)
+MELLO_ONESHOT_S = 2.80      # decaying instruments keep this much, no loop
 MELLO_PEAK = 30000          # int16 ceiling
 MELLO_RMS = 0.085           # target RMS (~ -21.4 dBFS) before the peak ceiling
 
-DRUM_RATE = 12000           # Hz; the Cassette kit is lo-fi, and this keeps the bank small
-DRUM_MAX_S = 1.00           # cymbals; the converter trims shorter tails where possible
+DRUM_RATE = 8000            # Hz; the Cassette kit is lo-fi at 8 kHz (smaller bank; hats/cymbals duller)
+DRUM_MAX_S = 0.70           # cymbals; longer tails are capped here (50 ms fade-out on the cut, add_drum)
+
+# Texture (TAPE hiss fx): looped lofi sample.
+TAPE_HISS_WAV = Path(os.environ.get("FMTRON_TAPE", r"C:\Users\User\Desktop\decent samples\DecenTron 1.0.0\Samples\tape.wav"))
+TAPE_RATE = 12000
+TAPE_ATTACK_S = 0.30          # must exceed TAPE_XFADE_S, or the loop packing below falls back to a full-length one-shot
+TAPE_LOOP_S = 1.50
+TAPE_XFADE_S = 0.200
 
 
 # --------------------------------------------------------------------------- dsp helpers
@@ -177,14 +193,15 @@ def envelope_decays(x, sr):
     return early > 1e-9 and late < 0.35 * early
 
 
-def pack_mellotron(x, sr):
+def pack_mellotron(x, sr, force_loop=False):
     """Attack + a crossfaded sustain loop -> (int16 samples, (ls, le) or None).
 
     The stored sample is the attack followed by the loop region; the seam at
     the loop end is crossfaded with the attack tail so the jump back to the
-    loop start is continuous. Decaying instruments are kept as one-shots.
+    loop start is continuous. Decaying instruments are kept as one-shots,
+    unless force_loop (the tape hiss: a looping segment, whatever its envelope).
     """
-    if envelope_decays(x, sr):
+    if envelope_decays(x, sr) and not force_loop:
         s = x[:int(MELLO_ONESHOT_S * sr)]
         return to_i16(normalize_rms(s, MELLO_RMS), MELLO_PEAK), None
 
@@ -202,11 +219,54 @@ def pack_mellotron(x, sr):
     ls = attack
     le = attack + loop_len - 1
     # crossfade the last xf samples of the loop with the xf samples before ls
+    # (equal-power to avoid the "gating" dip of a linear crossfade)
     for i in range(xf):
         t = (i + 1) / xf
+        a = math.cos(t * math.pi * 0.5)
+        b = math.sin(t * math.pi * 0.5)
         j = le - xf + 1 + i
-        y[j] = y[j] * (1.0 - t) + y[ls - xf + i] * t
+        y[j] = y[j] * a + y[ls - xf + i] * b
     return to_i16(normalize_rms(y, MELLO_RMS), MELLO_PEAK), (ls, le)
+
+
+def resample_hq(x, sr, to):
+    """Windowed-sinc resample for the drums: Blackman kernel, cutoff 0.90 x the new Nyquist,
+    24 output-rate samples half-width. Polyphase by exact rational phase (44100->8000: 80 phases);
+    each phase kernel is DC-normalised. Proper anti-aliasing where sio.resample's boxcar+linear
+    interpolation only manages ~10 dB of foldback suppression — the masking happens here, at
+    generation time, instead of relying on a steep playback filter."""
+    if sr == to or not x:
+        return list(x)
+    from fractions import Fraction
+    from operator import mul
+    ratio = sr / to
+    W = 24
+    K = int(math.ceil(W * ratio))
+    fc = 0.45                                   # cycles per output sample (0.90 x Nyquist)
+    den = Fraction(sr, to).denominator          # distinct fractional phases
+    kernels = []
+    for q in range(den):
+        frac = q / den
+        kern = []
+        for m in range(-K, K + 1):
+            u = (frac - m) / ratio              # distance in output-rate samples
+            if abs(u) >= W:
+                kern.append(0.0)
+                continue
+            sinc = 1.0 if u == 0.0 else math.sin(math.pi * 2 * fc * u) / (math.pi * 2 * fc * u)
+            win = 0.42 + 0.5 * math.cos(math.pi * u / W) + 0.08 * math.cos(2 * math.pi * u / W)
+            kern.append(sinc * win)
+        s = sum(kern) or 1.0
+        kernels.append([v / s for v in kern])
+    xp = [0.0] * K + list(x) + [0.0] * K
+    n_out = int((len(x) - 1) / ratio) + 1
+    out = []
+    for n in range(n_out):
+        p = n * ratio
+        c = int(p)
+        q = int(round((p - c) * den)) % den
+        out.append(sum(map(mul, xp[c:c + 2 * K + 1], kernels[q])))
+    return out
 
 
 # --------------------------------------------------------------------------- builder
@@ -218,16 +278,21 @@ class Bank:
         self.blob = bytearray()
         self.presets = []     # preset dicts
         self.manifest = {"mellotron": [], "drums": []}
+        self._rng = random.Random(20261206)   # TPDF dither (seeded: reproducible builds)
 
     def add_adpcm(self, s_i16, loop_start):
-        enc, st = sio.ima_encode(s_i16, loop_start)
+        # TPDF dither (+-1 LSB triangular) before the lossy encode: decorrelates quantization
+        # error on decaying tails instead of letting it congeal into limit-cycle grit.
+        tri = self._rng.triangular
+        dithered = [max(-32768, min(32767, v + round(tri(-1.0, 1.0)))) for v in s_i16]
+        enc, st = sio.ima_encode(dithered, loop_start)
         off = len(self.blob)
         self.blob += enc
         if len(self.blob) & 1:
             self.blob.append(0)
         return off, st
 
-    def add_mellotron(self, name, s_f, sr):
+    def add_mellotron(self, name, s_f, sr, cat="BK_PAD"):
         """One zone over the whole keyboard, root A3; attack + crossfaded loop."""
         s_i16, loop = pack_mellotron(s_f, sr)
         ls, le = loop if loop else (len(s_i16), len(s_i16))
@@ -236,9 +301,9 @@ class Bank:
         self.zones.append(dict(off=off, n=len(s_i16), ls=ls, le=le, looped=bool(loop), sr=sr,
                                root16=MELLO_ROOT * 16, pred=st[0], idx=st[1], lo=0, hi=127))
         self.sets.append((name, z0, 1))
-        self.presets.append(dict(set=len(self.sets) - 1, name=name, kind="mello"))
+        self.presets.append(dict(set=len(self.sets) - 1, name=name, kind="mello", cat=cat))
         self.manifest["mellotron"].append(dict(
-            name=name, source=str(self._src), rate=sr, samples=len(s_i16),
+            name=name, cat=cat, source=str(self._src), rate=sr, samples=len(s_i16),
             seconds=round(len(s_i16) / sr, 3), adpcm_bytes=len(self.blob) - off,
             looped=bool(loop), loop_start=ls if loop else None,
             loop_end=le if loop else None))
@@ -248,6 +313,10 @@ class Bank:
         cap = int(DRUM_MAX_S * sr)
         if len(s_i16) > cap:
             s_i16 = s_i16[:cap]
+            fade = min(int(0.05 * sr), len(s_i16) // 2)   # raised-cosine fade on the cut: no click
+            for i in range(fade):
+                t = (i + 1) / fade
+                s_i16[-fade + i] = int(s_i16[-fade + i] * 0.5 * (1.0 + math.cos(math.pi * t)))
         off, st = self.add_adpcm(s_i16, len(s_i16))
         self.zones.append(dict(off=off, n=len(s_i16), ls=len(s_i16), le=len(s_i16), looped=False, sr=sr,
                                root16=gm_note * 16, pred=st[0], idx=st[1], lo=gm_note, hi=gm_note))
@@ -262,29 +331,51 @@ class Bank:
         z["lo"] = z["hi"] = gm_note
         self.zones.append(z)
 
-    def build(self):
-        # Mellotron
-        for folder, name, file in MELLOTRON:
+    def build(self, selection=None, rhythm=True):
+        # Mellotron (selected instruments)
+        items = selection if selection is not None else MELLOTRON
+        for folder, name, file, cat in items:
             self._src = DECENTRON / folder / file
             sr, x = sio.read_any_wav(self._src)
             x = trim(x, sr)
             x = sio.resample(x, sr, MELLO_RATE)
-            self.add_mellotron(name, x, MELLO_RATE)
-        # Drums: one PERC set, one zone per lane note
+            self.add_mellotron(name, x, MELLO_RATE, cat)
+        if not rhythm:
+            return
+        # Drums: one PERC set, one zone per lane note (untouched)
         z0 = len(self.zones)
         for lane, note, file, dname, _short, peak in DRUM_LANES:
             self._src = CASSETTE / file
             sr, x = sio.read_any_wav(self._src)
             x = trim(x, sr)
-            x = sio.resample(x, sr, DRUM_RATE)
+            x = resample_hq(x, sr, DRUM_RATE)
             self.add_drum(dname, x, DRUM_RATE, note, peak)
         self.sets.append(("PERC", z0, len(self.zones) - z0))
+
+        # Tape hiss texture sample (lofi loop) for the TEXTURE TAPE fx.
+        self._src = TAPE_HISS_WAV
+        sr, x = sio.read_any_wav(self._src)
+        x = trim(x, sr, rel=0.01)
+        x = sio.resample(x, sr, TAPE_RATE)
+        # reuse mellotron packer for a looped segment
+        old = (MELLO_ATTACK_S, MELLO_LOOP_S, MELLO_XFADE_S, MELLO_ONESHOT_S)
+        globals()['MELLO_ATTACK_S'], globals()['MELLO_LOOP_S'], globals()['MELLO_XFADE_S'], globals()['MELLO_ONESHOT_S'] = TAPE_ATTACK_S, TAPE_LOOP_S, TAPE_XFADE_S, 99.0
+        s_i16, loop = pack_mellotron(x, TAPE_RATE, force_loop=True)
+        globals()['MELLO_ATTACK_S'], globals()['MELLO_LOOP_S'], globals()['MELLO_XFADE_S'], globals()['MELLO_ONESHOT_S'] = old
+        ls, le = loop if loop else (len(s_i16), len(s_i16))
+        off, st = self.add_adpcm(s_i16, ls)
+        self.tape_zone = dict(off=off, n=len(s_i16), ls=ls, le=le, looped=bool(loop), sr=TAPE_RATE,
+                              root16=60*16, pred=st[0], idx=st[1], lo=0, hi=127)
+        self.zones.append(self.tape_zone)
+        self.manifest["tape"] = dict(name="TAPE HISS", source=str(self._src), rate=TAPE_RATE, samples=len(s_i16),
+            seconds=round(len(s_i16)/TAPE_RATE,3), adpcm_bytes=len(self.blob)-off, looped=bool(loop), loop_start=ls, loop_end=le)
 
     # -- output ------------------------------------------------------------
 
     def report(self):
         total = len(self.blob)
-        lines = [f"Mellotron: {len(MELLOTRON)} instruments @ {MELLO_RATE} Hz, "
+        n = len(self.manifest["mellotron"])
+        lines = [f"Mellotron: {n} instruments @ {MELLO_RATE} Hz, "
                  f"attack {MELLO_ATTACK_S:.2f}s + loop {MELLO_LOOP_S:.2f}s",
                  f"Drums:     {len(DRUM_LANES)} lanes @ {DRUM_RATE} Hz, <= {DRUM_MAX_S}s",
                  f"ADPCM:     {total} B ({total / 1024:.1f} KiB) in {len(self.zones)} zones / {len(self.sets)} sets",
@@ -316,23 +407,45 @@ class Bank:
             L.append(f"    {{{z['off']}, {z['n']}, {z['ls']}, {z['le']}, {rate}, {z['root16']}, "
                      f"{z['pred']}, {z['idx']}, {z['lo']}, {z['hi']}, {1 if z['looped'] else 0}}},")
         L.append("};")
+        L.append(f"/* patchable instrument names: {SMP_NAME_W} bytes each, NUL padded (web editor) */")
+        L.append(f"static const char SMP_SLOT_NAMES[][{SMP_NAME_W}] = {{")
+        for p in self.presets:
+            nm = p["name"].encode("ascii")
+            if len(nm) >= SMP_NAME_W:
+                raise SystemExit(f"name {p['name']!r} does not fit in {SMP_NAME_W} bytes")
+            L.append(f'    "{p["name"]}",')
+        L.append("};")
         L.append("static const smp_set_t SMP_SETS[] = {")
-        for name, s0, nz in self.sets:
-            L.append(f'    {{"{name}", {s0}, {nz}}},')
+        for i, (name, s0, nz) in enumerate(self.sets):
+            ne = f"SMP_SLOT_NAMES[{i}]" if i < len(self.presets) else f'"{name}"'
+            L.append(f"    {{{ne}, {s0}, {nz}}},")
         L.append("};")
         L.append(f"#define SMP_NSETS {len(self.sets)}")
         L.append("")
         L.append("/* the SAMPLE engine's presets: one per Mellotron instrument (PERC is the drum track's kit) */")
         L.append("static const preset_t SMP_PRESET_TABLE[] = {")
-        for p in self.presets:
+        for i, p in enumerate(self.presets):
             # e[0] = set, e[1] = tune, e[2] = bits, e[3] = loop, e[4] = cut, e[5] = 0, e[6] = drive, e[7] = 0
-            L.append(f'    {{"{p["name"]}", {{{p["set"]}, 0, 0, 1, 127, 0, 0, 0}}, '
+            L.append(f'    {{SMP_SLOT_NAMES[{i}], {{{p["set"]}, 0, 0, 1, 127, 0, 0, 0}}, '
                      f'{{0, 127, 127, 40}}, 0, 0, FX(0, 0, 0, 18)}},')
         L.append("};")
-        names = ", ".join(f'"{n}"' for n, _, _ in self.sets)
+        names = ", ".join((f"SMP_SLOT_NAMES[{i}]" if i < len(self.presets) else f'"{n}"')
+                          for i, (n, _, _) in enumerate(self.sets))
         L.append("#define SMP_SET_NAMES_INIT " + names)
         L.append("static const char *const SMP_SET_NAMES[] = {" + names + "};")
         L.append("")
+        L.append("/* FMtron factory bank (selected instruments). */")
+        L.append("#define SMP_BANK_INIT \\")
+        for i, p in enumerate(self.presets):
+            comma = "," if i < len(self.presets) - 1 else ""
+            L.append(f'    {{{p["cat"]}, 0, SMP_SLOT_NAMES[{i}]}}{comma} \\')
+        L.append("")
+        if hasattr(self, 'tape_zone'):
+            # tape zone is the last zone
+            L.append(f"#define SMP_TAPE_ZONE {len(self.zones)-1}u")
+            tz = self.tape_zone
+            L.append(f"#define SMP_TAPE_RATE {tz['sr']}u")
+            L.append("")
         L.append("/* SLICE is not built in FMtron */")
         L.append("#define SLC_BREAK_INIT {0}")
         return "\n".join(L) + "\n"
@@ -340,15 +453,61 @@ class Bank:
 
 # --------------------------------------------------------------------------- main
 
+def _resolve_selection(select_arg):
+    by_name = {name: (folder, name, file, cat) for folder, name, file, cat in MELLOTRON}
+    by_folder = {folder.lower(): (folder, name, file, cat) for folder, name, file, cat in MELLOTRON}
+    if not select_arg or select_arg == "default":
+        names = DEFAULT_SELECT
+    elif select_arg == "all":
+        return list(MELLOTRON)
+    else:
+        names = [s.strip() for s in select_arg.split(",") if s.strip()]
+    out = []
+    for n in names:
+        if n in by_name:
+            out.append(by_name[n])
+        elif n.lower() in by_folder:
+            out.append(by_folder[n.lower()])
+        elif n.isdigit():
+            i = int(n)
+            if 0 <= i < len(MELLOTRON):
+                out.append(MELLOTRON[i])
+            elif 1 <= i <= len(MELLOTRON):
+                out.append(MELLOTRON[i - 1])
+            else:
+                raise SystemExit(f"unknown instrument index: {n}")
+        else:
+            # try case-insensitive name match
+            m = {k.upper(): v for k, v in by_name.items()}
+            if n.upper() in m:
+                out.append(m[n.upper()])
+            else:
+                raise SystemExit(f"unknown instrument: {n}")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description="Build the FMtron sample bank")
     ap.add_argument("--header", type=Path, help="write the firmware header here")
     ap.add_argument("--manifest", type=Path, help="write a JSON provenance manifest here")
+    ap.add_argument("--web-assets", type=Path,
+                    help="write every instrument's patchable ADPCM asset (the web editor's catalog) here")
     ap.add_argument("--json", action="store_true", help="print the manifest as JSON")
+    ap.add_argument("--select", default="default",
+                    help="comma-separated instrument names/indices, 'default' (12), or 'all' (24)")
+    ap.add_argument("--list", action="store_true", help="list available instruments and exit")
     args = ap.parse_args()
 
+    if args.list:
+        for i, (folder, name, _file, _cat) in enumerate(MELLOTRON):
+            mark = "*" if name in DEFAULT_SELECT else " "
+            print(f" {mark} {i:2d}  {name:12}  ({folder})")
+        return 0
+
+    selection = _resolve_selection(args.select)
+
     missing = []
-    for folder, _, file in MELLOTRON:
+    for folder, _, file, _cat in selection:
         p = DECENTRON / folder / file
         if not p.exists():
             missing.append(str(p))
@@ -356,6 +515,8 @@ def main():
         p = CASSETTE / file
         if not p.exists():
             missing.append(str(p))
+    if not TAPE_HISS_WAV.exists():
+        missing.append(str(TAPE_HISS_WAV))
     if missing:
         print("missing source samples:", file=sys.stderr)
         for m in missing:
@@ -363,7 +524,9 @@ def main():
         return 2
 
     bank = Bank()
-    bank.build()
+    bank.build(selection)
+    bank.manifest["selection"] = [name for _, name, _, _ in selection]
+    bank.manifest["rate_hz"] = MELLO_RATE
 
     if args.header:
         args.header.parent.mkdir(parents=True, exist_ok=True)
@@ -373,6 +536,23 @@ def main():
         args.manifest.parent.mkdir(parents=True, exist_ok=True)
         args.manifest.write_text(json.dumps(bank.manifest, indent=2) + "\n")
         print(f"wrote {args.manifest}")
+    if args.web_assets:
+        # Every instrument, packed exactly as the firmware's slots are: the editor patches
+        # a 12-slot base image (name + zone state + these bytes) before flashing it.
+        allb = Bank()
+        allb.build(list(MELLOTRON), rhythm=False)
+        assets = []
+        for i, p in enumerate(allb.presets):
+            z = allb.zones[i]
+            nb = (z["n"] + 1) // 2
+            blob = bytes(allb.blob[z["off"]:z["off"] + nb])
+            assets.append(dict(name=p["name"], cat=p["cat"], pred=z["pred"], idx=z["idx"],
+                               bytes=len(blob), adpcm=base64.b64encode(blob).decode("ascii")))
+        meta = dict(name_w=SMP_NAME_W, rate_hz=MELLO_RATE,
+                    default=[p["name"] for p in bank.presets], instruments=assets)
+        args.web_assets.parent.mkdir(parents=True, exist_ok=True)
+        args.web_assets.write_text(json.dumps(meta, separators=(",", ":")) + "\n")
+        print(f"wrote {args.web_assets} ({len(assets)} instruments)")
     if args.json:
         print(json.dumps(bank.manifest, indent=2))
     else:

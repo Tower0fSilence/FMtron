@@ -559,6 +559,12 @@ UI_SMALL static void edit_param(uint32_t slot, int32_t steps)
     v = d->names == ESYNC_NAMES || d->names == N_IBITS || d->names == N_IRATE ? names_turn(d, *vp, steps)   /* (a name a detent) */
                                     : clamp(*vp + accel(EN_K1 + slot, steps, d->names ? 0 : d->max - d->min), d->min, d->max);
     *vp = (int16_t)v;
+#ifdef FMTRON
+    if (id == P_E5 && pg->scope != SC_GLOBAL && TSEL->eng_req == 0 && TSEL->preset < VARIS_N) {
+        varis[TSEL->preset] = (int8_t)v;              /* per instrument: the settings save it (side record) */
+        fav_dirty = 1;
+    }
+#endif
     if (pg->scope != SC_GLOBAL && p_lockable(id))
         ui.lock_par = (uint8_t)id;                        /* the SEQ layer's lock parameter: the last one touched */
     if (pg->scope != SC_GLOBAL)
@@ -1103,11 +1109,13 @@ UI_SMALL static void remote_poll(void)
 
 UI_SMALL static void ui_input(void)
 {
+    static uint8_t ui_inited;
     uint32_t pressed = fm1_input_edges(0), notes = fm1_input_note_edges(), now = fm1_ticks(), id, b, k;
     uint32_t home = btn_hold(&ui.home_t0, B_HOME, now, 1);
     int32_t s;
     int layered;
     enc_hold = 0;                                       /* (panel.c: every knob readable again this pass) */
+    if (!ui_inited) { ui_inited = 1; go_home(); }
     if (pressed || notes)
         ui_input_ms = fm1_ms;
     remote_poll();                                      /* (2.7) the buttons over MIDI */

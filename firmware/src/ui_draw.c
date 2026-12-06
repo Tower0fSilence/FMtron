@@ -78,17 +78,22 @@ UI_SMALL static void draw_head(void)
         cv_text(x + 12, 1, &FONT_S, "OCT", C_GRAY);
         cv_text(x + 40, 1, &FONT_S, b, C_HI);
     }
-    if (FELUCCA_ICONS) {                              /* the selected track: tape + number */
-        cv_icon(156, 2, ICON_TAPE, C_GRAY);
+    {   /* the selected track: tape reel + number */
+        int32_t cx = 164, cy = 9, rr = 6, i;
+        uint16_t rc = TE_COL[song.sel & 3u];
+        for (i = -rr; i <= rr; i++) {
+            int32_t j = 0; while ((j + 1) * (j + 1) + i * i <= rr * rr) j++;
+            cv_rect(cx - j, cy + i, 1, 1, rc);
+            cv_rect(cx + j, cy + i, 1, 1, rc);
+        }
+        cv_rect(cx, cy - rr + 1, 1, 2, rc);
+        cv_rect(cx, cy + rr - 2, 1, 2, rc);
+        cv_rect(cx - rr + 1, cy, 2, 1, rc);
+        cv_rect(cx + rr - 2, cy, 2, 1, rc);
+        cv_rect(cx - 3, cy - 4, 7, 8, C_BLACK);
         b[0] = (char)('1' + song.sel);
         b[1] = 0;
-        cv_rect(168, 2, 12, 16, TE_COL[song.sel & 3u]);
-        cv_text(170, 1, &FONT_S, b, C_BLACK);
-    } else {
-        b[0] = 'T';
-        b[1] = (char)('1' + song.sel);
-        b[2] = 0;
-        cv_text(158, 1, &FONT_S, b, C_HI);
+        cv_text(cx - 2, cy - 4, &FONT_S, b, rc);
     }
     {   /* battery, 3 bars; USB when a host is there */
         int32_t lvl = batt_shown(), k;
@@ -475,10 +480,17 @@ UI_SMALL static void graph_browse(void)
             str_cpy(tag, preset_kind(n), sizeof tag);
             str_cpy(nm, ENGINES[e]->presets[k].name, sizeof nm);
         }
+#ifdef FMTRON
+        if (sel)
+            cv_rect(10, y + 6, 2, 2, C_WHITE);
+        cv_text(24, y, &FONT_S, nm, sel ? C_WHITE : C_DIM);
+        (void)tag;
+#else
         if (sel)
             cv_rect(4, y + 6, 3, 3, C_WHITE);
         cv_text(14, y, &FONT_S, tag, sel ? C_GRAY : C_DIM);
         cv_text(54, y, &FONT_S, nm, sel ? C_WHITE : C_GRAY);
+#endif
     }
 }
 
@@ -587,21 +599,31 @@ UI_SMALL static void draw_tracks(void)
             pk = t->peak;
             t->peak = 0;
         }
-        /* head: number (white = selected), REC / ARM / MUTE */
+        /* head: tape-reel + number (white = selected), REC / ARM / MUTE */
         sig = 1u + sel + st * 2u;
         if (ui.force || sig != ts.head[c]) {
+            int32_t cx = 6, cy = 7, rr = 6, i;
+            uint16_t rc = sel ? C_WHITE : C_GRAY;
             ts.head[c] = sig;
+            cv_begin(54, 16, C_BLACK);
+            for (i = -rr; i <= rr; i++) {
+                int32_t j = 0; while ((j + 1) * (j + 1) + i * i <= rr * rr) j++;
+                cv_rect(cx - j, cy + i, 1, 1, rc);
+                cv_rect(cx + j, cy + i, 1, 1, rc);
+            }
+            cv_rect(cx, cy - rr + 1, 1, 2, rc);
+            cv_rect(cx, cy + rr - 2, 1, 2, rc);
+            cv_rect(cx - rr + 1, cy, 2, 1, rc);
+            cv_rect(cx + rr - 2, cy, 2, 1, rc);
+            cv_rect(cx - 3, cy - 4, 7, 8, C_BLACK);
             b[0] = (char)('1' + c);
             b[1] = 0;
-            cv_begin(54, 16, C_BLACK);
-            cv_text(0, 0, &FONT_S, b, sel ? C_WHITE : C_GRAY);
-            if (sel)
-                cv_rect(0, 15, 8, 1, C_WHITE);
+            cv_text(cx - 2, cy - 4, &FONT_S, b, rc);
             if (st == 1u || st == 2u) {
-                cv_rect(14, 5, 6, 6, st == 1u ? C_WHITE : C_AMB);
-                cv_text(24, 0, &FONT_S, st == 1u ? "REC" : "ARM", st == 1u ? C_WHITE : C_AMB);
+                cv_rect(16, 5, 6, 6, st == 1u ? C_WHITE : C_AMB);
+                cv_text(26, 0, &FONT_S, st == 1u ? "REC" : "ARM", st == 1u ? C_WHITE : C_AMB);
             } else if (st) {
-                cv_text(14, 0, &FONT_S, "MUTE", C_DIM);
+                cv_text(16, 0, &FONT_S, "MUTE", C_DIM);
             }
             cv_blit(x0, TS_HEAD_Y);
         }
@@ -679,33 +701,44 @@ UI_SMALL static void draw_tracks(void)
     }
 }
 
-/* oscilloscope of the output, triggered on a rising zero crossing */
-#include "scratch.h"                                /* sloop-lab: the snapshot in the main loop's shared scratch */
-_Static_assert(sizeof main_scratch.snap == SCOPE_N * sizeof(int16_t), "the scratch holds the snapshot");
-UI_SMALL static void graph_scope(uint16_t c)
+/* 1-bit Mellotron animation (minimalist home visual). */
+UI_SMALL static void graph_mellotron(uint16_t c)
 {
-    int16_t *snap = main_scratch.snap;
-    uint32_t w = scope_w, i, trig = 0;
-    int32_t py = 50, x, peak = 1500;
-    for (i = 0; i < SCOPE_N; i++) {
-        snap[i] = scope_buf[(w + i) & (SCOPE_N - 1u)];
-        if (snap[i] > peak)
-            peak = snap[i];
-        else if (-snap[i] > peak)
-            peak = -snap[i];
+    int32_t x0 = 20, y0 = 6, w = 200, h = 100;
+    uint32_t f = ui.frame;
+    int32_t i;
+    uint16_t ink = C_HI;
+    uint16_t dim = C_GRAY;
+    cv_rect(x0, y0, w, h, dim);
+    cv_rect(x0 + 1, y0 + 1, w - 2, h - 2, C_BLACK);
+    cv_text(x0 + 10, y0 + 6, &FONT_L, "FMTRON", C_HI);
+    cv_rect(x0 + 8, y0 + 36, w - 16, 44, dim);
+    for (i = 0; i < 3; i++) {
+        int32_t ty = y0 + 44 + i * 10;
+        int32_t sh = (int32_t)((f / 2u + (uint32_t)i * 5u) % 12u);
+        cv_line(x0 + 16, ty, x0 + w - 16, ty, C_DIM);
+        cv_line(x0 + 16 + sh, ty - 1, x0 + 28 + sh, ty - 1, ink);
+        cv_line(x0 + 48 + sh, ty - 1, x0 + 60 + sh, ty - 1, ink);
+        cv_line(x0 + 80 + sh, ty - 1, x0 + 92 + sh, ty - 1, ink);
     }
-    for (i = 1; i < SCOPE_N - 240u; i++)
-        if (snap[i - 1] < 0 && snap[i] >= 0) {
-            trig = i;
-            break;
+    {
+        int32_t cx1 = x0 + 50, cx2 = x0 + w - 50, cy = y0 + 90;
+        int32_t a = (int32_t)(f % 8u);
+        static const int8_t rx[8] = {0, 7, 10, 7, 0, -7, -10, -7};
+        static const int8_t ry[8] = {-10, -7, 0, 7, 10, 7, 0, -7};
+        for (i = -10; i <= 10; i++) {
+            int32_t j = 0; while ((j + 1) * (j + 1) + i * i <= 100) j++;
+            cv_rect(cx1 - j, cy + i, 1, 1, dim); cv_rect(cx1 + j, cy + i, 1, 1, dim);
+            cv_rect(cx2 - j, cy + i, 1, 1, dim); cv_rect(cx2 + j, cy + i, 1, 1, dim);
         }
-    cv_line(0, 50, 239, 50, C_LINE);
-    for (x = 0; x < 240; x++) {
-        int32_t y = 50 - snap[trig + (uint32_t)x] * 44 / peak;   /* auto-scaled */
-        if (x)
-            cv_line(x - 1, py, x, y, c);
-        py = y;
+        for (i = 0; i < 8; i++) {
+            int32_t k = (i + a) % 8;
+            cv_rect(cx1 + rx[k], cy + ry[k], 2, 2, ink);
+            cv_rect(cx2 - rx[k], cy + ry[k], 2, 2, ink);
+        }
+        cv_rect(cx1 - 2, cy - 2, 5, 5, ink); cv_rect(cx2 - 2, cy - 2, 5, 5, ink);
     }
+    (void)c;
 }
 
 /* SLOOP 2.4: a page without a graph (EDIT, VOICE, the DEST pages, GLOBAL, MASTER, SYSTEM...): its values
@@ -753,7 +786,7 @@ UI_SMALL static void draw_graph(void)
     cv_begin(240, H_GRAPH, C_BLACK);
     cv_oy = G_OY;
     if (ui.home) {
-        graph_scope(c);
+        graph_mellotron(c);
     } else if (drum_note) {                          /* a page the drum track has no use for */
         static const char *const L[2] = {"DRUM TRACK", "SEQ  TRACKS  GLO DRUMS"};
         cv_text((240 - text_w(&FONT_S, L[0])) / 2, 26, &FONT_S, L[0], C_HI);
@@ -843,7 +876,11 @@ UI_SMALL static void draw_foot(void)
     const page_t *pg = cur_page();
     const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
     const char *ename = is_drum(t) ? "DRUM" : e->name;
+    int show_engine = 1;
     int32_t x;
+#ifdef FMTRON
+    show_engine = 0;                                   /* FMtron: no engine name label */
+#endif
     pn[0] = 0;
     if (is_drum(t))
         str_cpy(pn, DRUM_KIT_NAMES[drum_kit()], sizeof pn);
@@ -895,19 +932,21 @@ UI_SMALL static void draw_foot(void)
         }
     }
     x = 4;
-    if (FELUCCA_ICONS) {                              /* row 2: engine icon + name, preset, page */
-        cv_icon(x, 21, engine_icon(ename), C_GRAY);
-        x += 14;
+    if (show_engine) {
+        if (FELUCCA_ICONS) {                              /* row 2: engine icon + name, preset, page */
+            cv_icon(x, 21, engine_icon(ename), C_GRAY);
+            x += 14;
+        }
+        fit(en, ename, &FONT_S, 90 - (x - 4));
+        x = cv_text(x, 20, &FONT_S, en, C_HI);
     }
-    fit(en, ename, &FONT_S, 90 - (x - 4));
-    x = cv_text(x, 20, &FONT_S, en, C_HI);
     {
         char pf[16];
-        int32_t room = 236 - text_w(&FONT_S, ti) - 10 - (x + 10);
+        int32_t room = 236 - text_w(&FONT_S, ti) - 10 - (x + (show_engine ? 10 : 0));
         str_cpy(pf, pn, sizeof pf);
         while (pf[0] && text_w(&FONT_S, pf) > room)
             pf[str_len(pf) - 1u] = 0;
-        cv_text(x + 10, 20, &FONT_S, pf, C_AMB);
+        cv_text(x + (show_engine ? 10 : 0), 20, &FONT_S, pf, C_AMB);
     }
     cv_text(236 - text_w(&FONT_S, ti), 20, &FONT_S, ti, C_GRAY);
     cv_blit(0, Y_FOOT);
@@ -959,7 +998,11 @@ UI_SMALL static void draw_columns(void)
         str_cpy(u, "/", 8);
         fmt_int(u + 1, (int32_t)total);
         draw_column(0, "No.", val, u, VAL(0u), -1, ICON_NONE);
+#ifdef FMTRON
+        draw_column(1, "TYPE", base_kind(TSEL->preset), "", VAL(1u), -1, ICON_NONE);
+#else
         draw_column(1, "ENG", ENGINES[TSEL->eng_req]->name, "", VAL(1u), -1, engine_icon(ENGINES[TSEL->eng_req]->name));
+#endif
         draw_column(2, "", "", "", C_HI, -1, ICON_AUTO);
         draw_column(3, "FAV", fav_has(fav_key()) ? "ON" : "--", "", VAL(3u), -1, ICON_NONE);   /* (2.7) KNOB 4 */
         return;

@@ -49,8 +49,15 @@ static const palette_t PALETTES[] = {
     {"CYAN", {RGB(0, 30, 50), RGB(0, 62, 96), RGB(16, 112, 160), RGB(56, 172, 222), RGB(140, 222, 255)}},
     {"RED", {RGB(52, 8, 8), RGB(100, 18, 14), RGB(170, 36, 26), RGB(226, 64, 48), RGB(255, 112, 92)}},
     {"MONO", {RGB(40, 40, 40), RGB(80, 80, 80), RGB(130, 130, 130), RGB(186, 186, 186), RGB(226, 226, 226)}},
+    /* FMtron: black + deep indigo + muted lavender, matched to the reference logo */
+    {"VIOLET", {RGB(18, 16, 30), RGB(48, 44, 72), RGB(99, 98, 135), RGB(156, 152, 190), RGB(228, 224, 244)}},
 };
 #define NPALETTES (sizeof(PALETTES) / sizeof(PALETTES[0]))
+#ifdef FMTRON
+#define PALETTE_DEFAULT 5u   /* VIOLET */
+#else
+#define PALETTE_DEFAULT 4u   /* MONO */
+#endif
 static uint16_t pal[5];
 #define C_LINE pal[0]                /* 1 rules, separators */
 #define C_DIM pal[1]                 /* 2 inactive, empty steps, units */
@@ -79,12 +86,22 @@ _Static_assert(sizeof(theme_t) == 40u, "theme layout (the editor's Theme page wr
 static theme_t theme;                            /* the theme there is (theme_valid: project.c theme_check passed) */
 static uint8_t theme_valid, theme_on;
 /* the tracks' colours: full, two thirds, one third (the built-in ones as they always were) */
+#ifdef FMTRON
+/* FMtron: muted lavender/indigo tracks, consistent with reference logo */
+static const uint16_t TE_COL_DEF[4] = {RGB(176, 170, 232), RGB(140, 136, 200), RGB(206, 190, 236), RGB(120, 116, 176)};
+static const uint16_t TE_MID_DEF[4] = {RGB(118, 112, 160), RGB(94, 90, 136), RGB(138, 126, 164), RGB(80, 76, 122)};
+static const uint16_t TE_DIM_DEF[4] = {RGB(58, 54, 82), RGB(46, 44, 70), RGB(68, 62, 84), RGB(40, 38, 62)};
+static uint16_t TE_COL[4] = {RGB(176, 170, 232), RGB(140, 136, 200), RGB(206, 190, 236), RGB(120, 116, 176)};
+static uint16_t TE_MID[4] = {RGB(118, 112, 160), RGB(94, 90, 136), RGB(138, 126, 164), RGB(80, 76, 122)};
+static uint16_t TE_DIM[4] = {RGB(58, 54, 82), RGB(46, 44, 70), RGB(68, 62, 84), RGB(40, 38, 62)};
+#else
 static const uint16_t TE_COL_DEF[4] = {RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26)};
 static const uint16_t TE_MID_DEF[4] = {RGB(26, 82, 170), RGB(20, 136, 76), RGB(170, 132, 16), RGB(170, 66, 18)};
 static const uint16_t TE_DIM_DEF[4] = {RGB(14, 40, 86), RGB(10, 66, 38), RGB(86, 66, 8), RGB(86, 32, 8)};
 static uint16_t TE_COL[4] = {RGB(40, 124, 255), RGB(30, 204, 112), RGB(255, 198, 24), RGB(255, 98, 26)};
 static uint16_t TE_MID[4] = {RGB(26, 82, 170), RGB(20, 136, 76), RGB(170, 132, 16), RGB(170, 66, 18)};
 static uint16_t TE_DIM[4] = {RGB(14, 40, 86), RGB(10, 66, 38), RGB(86, 66, 8), RGB(86, 32, 8)};
+#endif
 static uint16_t rgb565_scale(uint32_t c, uint32_t num, uint32_t den)
 {
     uint32_t r = ((c >> 11) & 31u) * num / den, g = ((c >> 5) & 63u) * num / den, b = (c & 31u) * num / den;

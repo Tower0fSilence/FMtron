@@ -14,6 +14,8 @@ typedef struct {
                                   * editor's LOOP and LOOP+TAIL) loops while the note is held, then plays on to the end */
 } smp_zone_t;
 #define SMP_LOOP_HELD 2u
+_Static_assert(sizeof(smp_zone_t) == 28u && __builtin_offsetof(smp_zone_t, pred) == 22u &&
+               __builtin_offsetof(smp_zone_t, idx) == 24u, "smp_zone_t layout (the web editor patches pred/idx)");
 typedef struct {
     const char *name;
     uint16_t z0, nz;
@@ -175,9 +177,15 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     uint32_t lim = (pow2_q16(576) >> 8) * (z->rate >> 8);   /* the decode load bounded: 3 octaves up, or SMP_STEP_MAX
                                                          * source samples an output sample if that is more (a 16 kHz
                                                          * set, one zone: its pitch went flat 3 octaves over its root) */
+#ifdef FMTRON
+    uint32_t vs = (uint32_t)(1000 + clamp(p[P_E5], -100, 100));   /* VARIS: tape speed, tenths of a percent */
+#else
+    uint32_t vs = 1000u;
+#endif
     int32_t bits = p[P_E2], lp = 4000 + ((clamp((p[P_E4] << 8) + m->cutoff, 0, 127 << 8) * 28767) >> 15);
     int32_t drv = p[P_E6], sh = bits / 10;
     vmod_t m0;
+    stepq = stepq * vs / 1000u;                       /* varispeed: pitch and tape speed together */
     if (stepq > (lim > SMP_STEP_MAX ? lim : SMP_STEP_MAX))
         stepq = lim > SMP_STEP_MAX ? lim : SMP_STEP_MAX;
     if (v->s[6] || !z->n) {
@@ -237,6 +245,9 @@ static void sample_spread(track_t *t, voice_t *v, uint32_t r)
     const smp_zone_t *z = smp_zone((uint32_t)v->s[4]);
     int32_t d16 = clamp(v->pitch16 + p[P_E1] * 16 - z->root16, -1536, 1536);
     uint32_t stepq = (pow2_q16(d16) >> 8) * (z->rate >> 8);   /* Q16 source samples an output sample */
+#ifdef FMTRON
+    stepq = stepq * (uint32_t)(1000 + clamp(p[P_E5], -100, 100)) / 1000u;   /* VARIS: as sample_render */
+#endif
     uint32_t b = pitch_inc((uint32_t)clamp(v->pitch16 + p[P_E1] * 16, 0, 2047));   /* the pitch it sounds (TUNE) */
     uint32_t d, q;                                    /* (32-bit divides: two a voice, per note) */
     if (v->s[6] || !z->n || !b || !stepq || v->ph[0] || v->ph[1])
@@ -255,7 +266,11 @@ static const engine_t ENG_SAMPLE = {
         {"BITS", F_INT, 0, 127, 0, 0, 0},
         {"LOOP", F_ENUM, 0, 1, 1, N_ONOFF_E, 0},
         {"CUT", F_INT, 0, 127, 127, 0, 0},
+#ifdef FMTRON
+        {"VARIS", F_VARIS, -100, 100, 0, 0, 0},      /* tape varispeed, per instrument (ui.c varis) */
+#else
         {"-", F_INT, 0, 0, 0, 0, 0},
+#endif
         {"DRV", F_PCT, 0, 127, 0, 0, 0},
         {"-", F_INT, 0, 0, 0, 0, 0},
     },

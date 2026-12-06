@@ -234,14 +234,6 @@ static void fl_plain_window_init(void)
 static inline uint32_t irq_save(void) { __asm__ volatile("cli" ::: "memory"); return 0; }
 static inline void irq_restore(uint32_t f) { (void)f; __asm__ volatile("csync\n\tsti" ::: "memory"); }
 
-static int fl_erase4k(uint32_t off, uint32_t *took_us)
-{
-    uint32_t f = irq_save();
-    int rc = FL_FAR(fl_erase4k_ram)(off, took_us);
-    irq_restore(f);
-    return rc;
-}
-
 static int fl_write(uint32_t off, const uint8_t *src_ram, uint32_t n)
 {
     uint32_t took;
@@ -259,11 +251,3 @@ static int fl_write(uint32_t off, const uint8_t *src_ram, uint32_t n)
     return 0;
 }
 
-/* Read back through XIP (needs fl_plain_window_init) and compare. */
-static int fl_verify_xip(uint32_t off, const uint8_t *ref, uint32_t n)
-{
-    const volatile uint8_t *p = (const volatile uint8_t *)FL_XIP(off);
-    uint32_t i;
-    for (i = 0; i < n; i++) if (p[i] != ref[i]) return -(int)(i + 1);
-    return 0;
-}

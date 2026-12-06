@@ -583,13 +583,11 @@ UI_SMALL static void go_home(void)
 
 /* the parts' sounds at power-on (engine, preset): bass, pad, lead */
 #ifdef FMTRON
-static const uint8_t TRK_DEF[NPART][2] = {{0, 2}, {0, 15}, {0, 12}};   /* CELLO, STRINGS, MKII FLUTE */
+static const uint8_t TRK_DEF[NPART][2] = {{0, 0}, {0, 1}, {0, 2}};   /* CHOIR, ORCHESTRA, VIBES (default 12-slot bank) */
 #else
 static const uint8_t TRK_DEF[NPART][2] = {{0, 0}, {1, 0}, {4, 5}};   /* ANALOG 808 BOOM, DIGITAL RHODES, SAMPLE LOFI FLUTE */
 #endif
 UI_SMALL static uint32_t trk_def_engine(uint32_t i) { return i < NPART ? TRK_DEF[i][0] : 0u; }
-
-UI_SMALL static int seq_is_empty(const track_t *t) { return track_empty(t); }
 
 UI_SMALL static void track_defaults_steps(track_t *t) { steps_clear(t); }
 
@@ -633,6 +631,13 @@ UI_SMALL static int arp_is_sounds(const track_t *t)
             return 0;
     return 1;
 }
+#ifdef FMTRON
+/* MkII-style tape varispeed, per Mellotron instrument: tenths of a percent, -10.0 % .. +10.0 %.
+ * Saved with the settings (side record, ui.c side_fill/side_take) and loaded by apply_preset_to. */
+#define VARIS_N 12u
+static int8_t varis[VARIS_N];
+#endif
+
 UI_SMALL static void apply_preset_to(track_t *t, uint32_t pi)
 {
     const engine_t *e = ENGINES[t->eng_req % NENGINES];
@@ -656,6 +661,10 @@ UI_SMALL static void apply_preset_to(track_t *t, uint32_t pi)
             t->p[i] = TP[i].def;                     /* sounds the same after any edit (not the pattern, not the mix) */
     for (i = 0; i < 8u; i++)
         t->p[P_E0 + i] = (int16_t)e->presets[pi].e[i];
+#ifdef FMTRON
+    if (t->eng_req == 0 && pi < VARIS_N)
+        t->p[P_E5] = varis[pi];                       /* the instrument's tape varispeed */
+#endif
     t->p[P_ATK] = e->presets[pi].env[0];
     t->p[P_DEC] = e->presets[pi].env[1];
     t->p[P_SUS] = e->presets[pi].env[2];
@@ -723,14 +732,10 @@ UI_SMALL static void select_engine(uint32_t e)
 enum { BK_BASS, BK_KEYS, BK_ORGAN, BK_PAD, BK_LEAD, BK_PLUCK, BK_STAB, BK_FX };
 static const char *const BANK_KIND[] = {"BASS", "KEYS", "ORGN", "PAD", "LEAD", "PLCK", "STAB", "FX"};
 #ifdef FMTRON
-/* the 24 Mellotron instruments (one sample each, tools/gen_fmtron_samples.py), the whole factory bank */
+/* the 12 Mellotron instruments selected for this build (tools/gen_fmtron_samples.py --select).
+ * Regenerate header+this list together when changing selection (see docs/webapp/editor/fmtron-sounds.html). */
 static const struct { uint8_t kind, e; const char *name; } BANK[] = {
-    {BK_PAD, 0, "8 CHOIR"}, {BK_BASS, 0, "BASSOON"}, {BK_BASS, 0, "CELLO"}, {BK_ORGAN, 0, "CHURCH ORG"},
-    {BK_PAD, 0, "CHOIR 2"}, {BK_STAB, 0, "GC3 BRASS"}, {BK_KEYS, 0, "ACCORDION"}, {BK_KEYS, 0, "M300A"},
-    {BK_KEYS, 0, "M300B"}, {BK_STAB, 0, "MIXED BRS"}, {BK_STAB, 0, "COMB BRASS"}, {BK_STAB, 0, "MKII BRASS"},
-    {BK_LEAD, 0, "MKII FLUTE"}, {BK_PAD, 0, "MKII VINS"}, {BK_PAD, 0, "ORCHESTRA"}, {BK_PAD, 0, "STRINGS"},
-    {BK_PAD, 0, "STR SESS"}, {BK_LEAD, 0, "TENOR SAX"}, {BK_LEAD, 0, "TENOR/ALTO"}, {BK_STAB, 0, "TROMBONE"},
-    {BK_STAB, 0, "TROM/TRMP"}, {BK_LEAD, 0, "TRUMPET"}, {BK_PLUCK, 0, "VIBES"}, {BK_LEAD, 0, "WOODWIND"},
+    SMP_BANK_INIT
 };
 #else
 static const struct { uint8_t kind, e; const char *name; } BANK[] = {
@@ -786,6 +791,7 @@ static const struct { uint8_t kind, e; const char *name; } BANK[] = {
 };
 #endif /* FMTRON */
 #define NBANK (sizeof BANK / sizeof BANK[0])
+_Static_assert(sizeof BANK[0] == 8u, "BANK entry: kind, engine, name pointer (the web editor patches kind)");
 static uint8_t bank_pi[NBANK];                       /* the preset index of each entry in its engine */
 static uint8_t bank_ready;
 UI_SMALL static void bank_resolve(void)
@@ -910,11 +916,17 @@ UI_SMALL static void fav_toggle(int add)                      /* KNOB 4 on the P
 /* (2.7) the settings' side record: the theme (40 bytes, zero: none), then the favourites (ui.c fav) with a magic and a
  * CRC. A 2.7 beta wrote the theme alone (the rest erased: no favourites); an older SLOOP never reads it */
 #define FAVS_MAGIC 0x31564146u                      /* "FAV1" */
+#define VARIS_MAGIC 0x31524156u                     /* "VAR1" */
 typedef struct {
     theme_t th;
     uint32_t fmagic;
     uint16_t fav[FAV_N];
     uint32_t fcrc;
+#ifdef FMTRON
+    uint32_t vmagic;
+    int8_t varis[VARIS_N];
+    uint32_t vcrc;
+#endif
 } side_rec_t;
 UI_SMALL static void side_fill(side_rec_t *r)                /* what the settings' side record holds now */
 {
@@ -924,6 +936,11 @@ UI_SMALL static void side_fill(side_rec_t *r)                /* what the setting
     r->fmagic = FAVS_MAGIC;
     memcpy(r->fav, fav, sizeof fav);
     r->fcrc = st_crc32(&r->fmagic, 4u + sizeof r->fav);
+#ifdef FMTRON
+    r->vmagic = VARIS_MAGIC;
+    memcpy(r->varis, varis, sizeof varis);
+    r->vcrc = st_crc32(&r->vmagic, 4u + sizeof r->varis);
+#endif
 }
 UI_SMALL static void side_take(side_rec_t *r)                /* a side record read back: what checks out (theme, favourites) */
 {
@@ -933,6 +950,10 @@ UI_SMALL static void side_take(side_rec_t *r)                /* a side record re
     }
     if (r->fmagic == FAVS_MAGIC && r->fcrc == st_crc32(&r->fmagic, 4u + sizeof r->fav))
         memcpy(fav, r->fav, sizeof fav);
+#ifdef FMTRON
+    if (r->vmagic == VARIS_MAGIC && r->vcrc == st_crc32(&r->vmagic, 4u + sizeof r->varis))
+        memcpy(varis, r->varis, sizeof varis);
+#endif
 }
 /* the PRESETS list: the favourites, then every factory sound by kind, then the user presets */
 UI_SMALL static uint32_t preset_pos(uint32_t *total)

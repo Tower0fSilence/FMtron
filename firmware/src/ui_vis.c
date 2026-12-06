@@ -9,8 +9,14 @@
  * (voice.c vis_hit) and the transport clock. Everything is drawn in the main loop, every other frame, in two
  * bands of 120 rows (the canvas holds 124): no cost to the audio. */
 #define VIS_N 12u
-static const char *const VIS_NAME[VIS_N] = {"OSCILLOSCOPE", "SPECTRUM", "SPECTROGRAM", "LISSAJOUS", "VU METERS",
-                                            "CIRCLE", "TAPE", "LCD", "BOUNCE", "ORBIT", "WIRES", "SLOOP"};
+static const char *const VIS_NAME[VIS_N] = {
+#ifdef FMTRON
+    "MELLOTRON",
+#else
+    "OSCILLOSCOPE",
+#endif
+    "SPECTRUM", "SPECTROGRAM", "LISSAJOUS", "VU METERS",
+    "CIRCLE", "TAPE", "LCD", "BOUNCE", "ORBIT", "WIRES", "SLOOP"};
 /* vis_on, vis_shown_last, vis_name_t: ui_draw.c; vis_style: panel.c (kept with the settings) */
 #define VIS_FFT 512u
 #define VIS_SG_W 48u                                /* spectrogram: 48 columns of 5 px, 72 rows of 3 px */
@@ -42,6 +48,9 @@ static int vis_shown(void) { return vis_on && !ui.home && !ui.menu && cur_page()
 static void vis_open(void)
 {
     vis_on = 1;
+#ifdef FMTRON
+    vis_style = 0;              /* FMtron: HOME shows the Mellotron animation, not the oscilloscope */
+#endif
     vis_name_t = 30;
     ui.force = 1;
 }
@@ -338,6 +347,7 @@ static void vis_update(void)
 }
 
 /* ---- the styles (each draws the whole screen; called once per band) ---- */
+#ifndef FMTRON
 static void vis_scope(void)
 {
     uint32_t i0 = 0, i;
@@ -361,6 +371,47 @@ static void vis_scope(void)
         py = y;
     }
 }
+#endif
+#ifdef FMTRON
+/* FMtron: the full-screen Mellotron animation HOME opens (1-bit tape + reels, ui_draw.c graph_mellotron scaled up).
+ * f is the animation frame (ui.frame on HOME, an elapsed count on the boot/start screen in main.c). */
+static void vis_mellotron_f(uint32_t f)
+{
+    int32_t x0 = 24, y0 = 78, w = 192, h = 52, i;
+    uint32_t a = (f >> 1) & 1023u, s;
+    uint16_t ink = C_HI, dim = C_GRAY;
+    int32_t cy = 172, r = 28;
+    cv_rect(10, 24, 220, 1, dim);
+    cv_rect(10, 230, 220, 1, dim);
+    cv_rect(10, 24, 1, 207, dim);
+    cv_rect(229, 24, 1, 207, dim);
+    cv_text((240 - text_w(&FONT_L, "FMTRON")) / 2, 34, &FONT_L, "FMTRON", ink);
+    cv_rect(x0, y0, w, 1, dim);
+    cv_rect(x0, y0 + h - 1, w, 1, dim);
+    cv_rect(x0, y0, 1, h, dim);
+    cv_rect(x0 + w - 1, y0, 1, h, dim);
+    for (i = 0; i < 3; i++) {
+        int32_t ty = y0 + 16 + i * 14;
+        int32_t sh = (int32_t)((f / 2u + (uint32_t)i * 5u) % 12u), k;
+        cv_line(x0 + 14, ty, x0 + w - 14, ty, C_DIM);
+        for (k = 0; k < 4; k++)
+            cv_line(x0 + 24 + k * 42 + sh, ty - 1, x0 + 36 + k * 42 + sh, ty - 1, ink);
+    }
+    cv_line(66, y0 + h, 66, cy - r + 4, dim);
+    cv_line(174, y0 + h, 174, cy - r + 4, dim);
+    for (s = 0; s < 2u; s++) {
+        int32_t cx = s ? 174 : 66, k;
+        vis_circle(cx, cy, r, dim);
+        vis_circle(cx, cy, r - 1, dim);
+        for (k = 0; k < 3; k++) {
+            uint32_t ang = a + (uint32_t)k * 341u;
+            vis_thick(cx, cy, cx + ((icos(ang) * (r - 3)) >> 15), cy + ((isin(ang) * (r - 3)) >> 15), ink);
+        }
+        vis_ellipse(cx, cy, 6, 6, ink);
+        vis_ellipse(cx, cy, 2, 2, C_BLACK);
+    }
+}
+#endif
 static void vis_spectrum(void)
 {
     uint32_t k;
@@ -614,7 +665,11 @@ static void vis_draw(void)
         cv_begin(240, 120, C_BLACK);
         cv_oy = -(int32_t)(pass * 120u);
         switch (vis_style % VIS_N) {
+#ifdef FMTRON
+        case 0: vis_mellotron_f(ui.frame); break;
+#else
         case 0: vis_scope(); break;
+#endif
         case 1: vis_spectrum(); break;
         case 2: vis_spectrogram(); break;
         case 3: vis_lissajous(); break;
@@ -627,7 +682,11 @@ static void vis_draw(void)
         case 10: vis_wires(); break;
         default: vis_sloop(); break;
         }
-        if (!pass && (vis_name_t || ui.msg_t)) {    /* the style's name a second (or a message) */
+        if (!pass && (ui.msg_t || (vis_name_t
+#ifdef FMTRON
+                                   && (vis_style % VIS_N) != 0   /* FMtron: no banner over the Mellotron animation */
+#endif
+                                   ))) {    /* the style's name a second (or a message) */
             char n[8];
             const char *s = ui.msg_t ? ui.msg : VIS_NAME[vis_style % VIS_N];
             cv_rect(0, 0, 240, 20, C_BLACK);

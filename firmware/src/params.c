@@ -13,7 +13,7 @@ static const char *const N_SECT[] = {"A", "B", "C", "D", 0};   /* SAVE > SECTION
 static const char *const N_MCH[] = {"OFF", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"};
 static const char *const N_MOTH[] = {"SEL", "OFF"};
 /* GLO > TEXTURE (2.6, fx.c texture_*): the bed's sources (the user slots last), its movement's length, when it plays */
-static const char *const N_TXSRC[] = {"OFF", "VINYL", "TAPE", "RAIN", "WIND", "RADIO", "ROOM", "USR1", "USR2", "USR3", "USR4"};
+static const char *const N_TXSRC[] = {"OFF", "TAPE"};
 static const char *const N_TXRATE[] = {"1BAR", "2BAR", "4BAR", "8BAR", "16BAR"};
 static const char *const N_TXWHEN[] = {"PLAY", "ALWAYS"};
 /* ANALOG's filter TYPE (eng_analog.c): the SVF's low-pass (as always), band-pass, high-pass output */
@@ -195,8 +195,8 @@ static const param_desc_t GP[G_COUNT] = {
     [G_CH2] = PE("CH2", N_MCH, 2),                /* no MIDI in; out on its old one) */
     [G_CH3] = PE("CH3", N_MCH, 3),
     [G_CHOTH] = PE("OTHER", N_MOTH, 0),           /* the channels no track has: SEL the selected track, OFF none */
-    [G_TXSRC] = PE("SRC", N_TXSRC, 0),            /* 2.6, GLO > TEXTURE: the bed under the mix (OFF: none) */
-    [G_TXLVL] = PD("LEVEL", F_PCT, 0, 127, 64),
+    [G_TXSRC] = PE("SRC", N_TXSRC, 1),            /* 2.6, GLO > TEXTURE: the bed under the mix (default: TAPE hiss) */
+    [G_TXLVL] = PD("LEVEL", F_PCT, 0, 127, 32),
     [G_TXTONE] = PD("TONE", F_FILT, -64, 63, 0),  /* left a low-pass, right a high-pass, centre open */
     [G_TXMOVE] = PD("MOVE", F_PCT, 0, 127, 40),   /* how much it breathes (level and colour), over RATE */
     [G_TXRATE] = PE("RATE", N_TXRATE, 2),
@@ -349,6 +349,10 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
             str_cpy(val + 1, t, 6);
         }
         *unit = "st";
+        break;
+    case F_VARIS:                                     /* tape varispeed: tenths of a percent, -100..100 */
+        fmt_fix(val, clamp(v, -100, 100), 1);
+        *unit = "%";
         break;
     case F_ENUM:
         str_cpy(val, d->names[v < d->min ? d->min : v > d->max ? d->max : v], 6);

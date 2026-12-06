@@ -51,6 +51,9 @@ static struct {
     int32_t peak;                /* largest |output| since the UI last looked (TRACKS meter) */
     uint8_t kit[NDRUM];
     int32_t filter[NDRUM], env[NDRUM], denv[NDRUM];   /* denv (2.7): the DECAY's fade, Q15 */
+    int32_t lpf2[NDRUM];                              /* FMtron: hidden 2nd LPF pole, Cassette kit (kit 0) */
+    int32_t prev[NDRUM];                              /* FMtron: cubic interpolation's p0 (sample before s[2]) */
+    uint8_t xend[NDRUM];                              /* FMtron: cubic lookahead ran past the zone end (s[6] repeats s[3]) */
     uint16_t dk[NDRUM];          /* (2.7) its factor a sample (DECAY_K), 0: none */
     uint8_t synth[NDRUM];        /* the voice plays a synthesised kit (ds[]) */
     dsv_t ds[NDRUM];
@@ -366,6 +369,7 @@ static void drum_on(uint32_t note, uint32_t vel)
     {
         const smp_zone_t *z = drum_zone_of(v);
         v->s[3] = sample_next(z, v, 0);
+        v->s[6] = z->n > 1u ? sample_next(z, v, 0) : v->s[3];   /* FMtron: cubic lookahead (p3) */
         /* (after 2.8.3) clamped: a user kit zone's root is not checked (a typed root of 300 shifted by 2^20) */
         v->s[5] = (int32_t)((pow2_q16(clamp((int32_t)note * 16 - z->root16, -1536, 2047)) >> 8) * (z->rate >> 8));
     }
@@ -376,6 +380,9 @@ static void drum_on(uint32_t note, uint32_t vel)
         drums.kit[vi] = (uint8_t)kit;
         drums.synth[vi] = 0;
         drums.filter[vi] = 0;
+        drums.lpf2[vi] = 0;
+        drums.prev[vi] = 0;
+        drums.xend[vi] = 0;
         drums.env[vi] = 32767;
         drums.denv[vi] = 32767;                     /* (2.7) DECAY below 0: a fade to -60 dB in 60 .. 500 ms (DK_SMP) */
         drums.dk[vi] = tw && drum_dec[ln] < 0 ? DECAY_K[DK_SMP[drum_dec[ln] + 4]] : 0u;
@@ -455,21 +462,37 @@ static inline void drums_mix(int32_t *ml, int32_t *mr, int32_t *rev, int32_t *dl
             frac += stepq;
             while (frac >= 65536u) {
                 frac -= 65536u;
+                drums.prev[k] = v->s[2];
                 v->s[2] = v->s[3];
-                if (v->ph[0] >= z->n) {
+                v->s[3] = v->s[6];
+                if (drums.xend[k]) {
                     v->active = 0;
                     break;
                 }
-                v->s[3] = sample_next(z, v, 0);
+                if (v->ph[0] >= z->n) {
+                    v->s[6] = v->s[3];            /* lookahead repeats the last sample: one last interval, then done */
+                    drums.xend[k] = 1;
+                } else
+                    v->s[6] = sample_next(z, v, 0);
             }
             if (!v->active)
                 break;
-            s = v->s[2] + (((v->s[3] - v->s[2]) * (int32_t)(frac >> 1)) >> 15);
+            {   /* FMtron: Catmull-Rom cubic between prev/s[2]/s[3]/s[6] (less imaging than linear at 8 kHz) */
+                int32_t t8 = (int32_t)(frac >> 8);
+                int32_t c2 = (drums.prev[k] << 1) - 5 * v->s[2] + 4 * v->s[3] - v->s[6];
+                int32_t c3 = -drums.prev[k] + 3 * v->s[2] - 3 * v->s[3] + v->s[6];
+                int32_t acc = (v->s[3] - drums.prev[k]) + (((c2 + ((c3 * t8) >> 8)) * t8) >> 8);
+                s = v->s[2] + ((acc * t8) >> 9);
+            }
             s = mulq15(s, mulq15(g, 32767 - drums.a0 - (((drums.a1 - drums.a0) * (int32_t)i) >> CTL_LOG2)));
             if (drums.kit[k] == 1u || drums.kit[k] == 4u) {
                 drums.filter[k] += (s - drums.filter[k]) >> (drums.kit[k] == 1u ? 2 : 1);
                 s = drums.filter[k];
                 if (drums.kit[k] == 4u) s = (s >> 8) * 256;
+            } else if (drums.kit[k] == 0u) {          /* FMtron: hidden 2-pole LPF on the 8 kHz Cassette kit (masks resampling imaging) */
+                drums.filter[k] += (s - drums.filter[k]) >> 1;
+                drums.lpf2[k] += (drums.filter[k] - drums.lpf2[k]) >> 1;
+                s = drums.lpf2[k];
             } else if (drums.kit[k] == 2u) {
                 s = mulq15(s, drums.env[k]);
                 drums.env[k] -= (drums.env[k] >> 11) + 1;

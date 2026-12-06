@@ -252,7 +252,24 @@ UI_SMALL static void fm1_main(void)
         panel_setup();                        /* OCT- + OCT+ held at power-on */
         settings_save();
     }
+#ifdef FMTRON
+    {   /* start screen: the same Mellotron animation (no top banner), for the logo's ~900 ms */
+        uint32_t bi, bp;
+        for (bi = 0; bi < 28u; bi++) {
+            for (bp = 0; bp < 2u; bp++) {
+                cv_begin(240, 120, C_BLACK);
+                cv_oy = -(int32_t)(bp * 120u);
+                vis_mellotron_f(bi * 30u);
+                cv_oy = 0;
+                cv_blit(0, bp * 120u);
+            }
+            fm1_wdt_feed();
+            fm1_delay_ms(33);
+        }
+    }
+#else
     fm1_delay_ms(900);                                  /* (the logo stays a moment) */
+#endif
     lcd_fill(0, 0, 240, 240, C_BLACK);
 
     healthy_since = fm1_ms;

@@ -5,14 +5,15 @@
 
   tools/build.py [--release X.Y[-suffix]]
 
-Outputs in build/: felucca.bin (app), loader/ota.bin (update loader),
-felucca.fwsc (package). See BUILDING.md for the toolchain and the SDK.
+Outputs in build/: fmtron.bin (app), loader/ota.bin (update loader),
+fmtron.fwsc (package). See BUILDING.md for the toolchain and the SDK.
 
 The JieLi toolchain is Linux x86-64 only. JIELI_TOOLCHAIN points at it; on
 macOS (or with JIELI_DOCKER=1) each tool runs in a linux/amd64 container.
 """
 import argparse
 import hashlib
+import json
 import os
 import platform
 import re
@@ -109,7 +110,7 @@ def generate():
             [tools / "gen_icons.py", GEN / "felucca_icons.h"],
             [tools / "gen_tables.py", GEN / "felucca_tables.h"],
             [tools / "gen_fmtron_samples.py", "--header", GEN / "felucca_samples.h",
-             "--manifest", OUT / "fmtron_samples.json"],
+             "--manifest", OUT / "fmtron_samples.json", "--web-assets", OUT / "fmtron_web_assets.json"],
             [tools / "gen_drumkits.py", GEN / "felucca_drumkits.h"],
             [tools / "gen_fm6_patches.py", GEN / "felucca_fm6.h"],
             [tools / "gen_logo.py", GEN / "sloop_logo.h"]]
@@ -231,7 +232,7 @@ def build_app():
             img += b"\xff" * (load - APP_XIP - len(img))
             img += blob
     img += b"\xff" * (-len(img) % 4)
-    (OUT / "felucca.bin").write_bytes(img)
+    (OUT / "fmtron.bin").write_bytes(img)
     return bytes(img), syms, dis, rt
 
 
@@ -320,20 +321,82 @@ def mmio_check():
     return errors
 
 
+def write_patch_map(syms):
+    """The offsets the web editor needs to patch a 12-slot FMtron image in place.
+
+    The editor rewrites only the selected instruments' ADPCM, zone state, names and
+    bank kind; every slot is the same size, so the app length and layout never change.
+    """
+    def off(name):
+        m = re.search(r"^([0-9a-f]+) .*\s" + name + r"$", syms, re.M)
+        if not m:
+            raise SystemExit(f"build: no {name} symbol for the editor patch map")
+        return int(m.group(1), 16) - APP_XIP
+    man = json.loads((OUT / "fmtron_samples.json").read_text())
+    n = len(man["selection"])
+    hdr = (GEN / "felucca_samples.h").read_text()
+    m = re.search(r"SMP_SLOT_NAMES\[\]\[(\d+)\]", hdr)
+    if not m:
+        raise SystemExit("build: no SMP_SLOT_NAMES in the generated header")
+    pm = {
+        "product": PRODUCT,
+        "instruments": n,
+        "name_w": int(m.group(1)),
+        "zone_stride": 28, "zone_pred": 22, "zone_idx": 24,   # smp_zone_t (eng_sample.c asserts these)
+        "bank_stride": 8, "bank_kind": 0,                    # ui.c BANK entry {uint8_t kind, e; const char *name}
+        "app_xip": APP_XIP,
+        "app_slot": APP_SLOT,
+        "flash_app_base": 0x4000 + 0x120,                    # flash offset of app.bin byte 0
+        "logical_flash": 0x400,                              # flash.bin offset in the UFW image
+        "chip_key": fm1pkg_make.KEY,
+        "offsets": {
+            "data": off("SMP_DATA"),
+            "zones": off("SMP_ZONES"),
+            "names": off("SMP_SLOT_NAMES"),
+            "bank": off("BANK"),
+        },
+        "app_sha256": hashlib.sha256((OUT / "fmtron.bin").read_bytes()).hexdigest(),
+    }
+    (OUT / "fmtron_patch.json").write_text(json.dumps(pm, indent=2) + "\n")
+    return pm
+
+
+def write_editor(pkg, pm):
+    """Build the self-contained sound-selection editor (docs/webapp/editor/fmtron-sounds.html).
+
+    It embeds the base package, the 24-instrument catalog and the patch map, so it
+    works from a local file without a web server: the page patches a copy of the
+    firmware in the browser and flashes it over WebMIDI.
+    """
+    import base64
+    tpl = SRC / "docs" / "webapp" / "editor" / "fmtron-sounds.html"
+    html = tpl.read_text(encoding="utf-8")
+    assets = json.loads((OUT / "fmtron_web_assets.json").read_text())
+    bundle = {"base_fwsc": base64.b64encode(pkg).decode("ascii"), "patch": pm, "assets": assets}
+    marker = "/*__FMTRON_BUNDLE__*/null"
+    if html.count(marker) != 1:
+        raise SystemExit("build: the editor template has no FMTRON_BUNDLE marker")
+    html = html.replace(marker, json.dumps(bundle, separators=(",", ":")))
+    (OUT / "fmtron-editor.html").write_text(html, encoding="utf-8")
+    # The non-injected template can load this when served from the same folder.
+    (OUT / "fmtron-editor-data.json").write_text(json.dumps(bundle, separators=(",", ":")))
+    print(f"editor   {OUT / 'fmtron-editor.html'}  {len(html)} B")
+
+
 def main():
     global PRODUCT, VERSION
     ap = argparse.ArgumentParser()
     ap.add_argument("--release", metavar="X.Y", help="release build: identity FM-1_9XY, version string X.Y")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
-    name = "felucca.fwsc"
+    name = "fmtron.fwsc"
     if a.release:                   # one digit each: the identity has room for two
         m = re.fullmatch(r"(\d)\.(\d)(-[A-Za-z0-9]+)?", a.release)
         if not m:
             raise SystemExit(f"--release {a.release}: use X.Y or X.Y-suffix, one digit each")
         PRODUCT = "FM-1_9" + m[1] + m[2]
         VERSION = a.release.upper() if "BETA" in a.release.upper() else a.release.upper() + " BETA"
-        name = f"felucca-{a.release}.fwsc"
+        name = f"fmtron-{a.release}.fwsc"
     fm1pkg_make.SDK = a.sdk
     for rel, sha in SDK_SHA256.items():          # fail early without the SDK
         if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:
@@ -365,10 +428,12 @@ def main():
         raise SystemExit("build: checks failed")
     pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY), ota, PRODUCT)
     (OUT / name).write_bytes(pkg)
+    pm = write_patch_map(syms)
+    write_editor(pkg, pm)
     att = SRC / "assets" / "samples-cc0" / "ATTRIBUTION.txt"
     if att.exists():
         shutil.copy(att, OUT / "ATTRIBUTION.txt")
-    print(f"app      {OUT / 'felucca.bin'}  {len(img)} B")
+    print(f"app      {OUT / 'fmtron.bin'}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")
     print(f"package  {OUT / name}  {len(pkg)} B, identity {PRODUCT}")
     return 0

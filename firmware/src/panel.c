@@ -50,8 +50,6 @@ UI_SMALL static uint32_t panel_btn_of(uint32_t matrix_id)        /* label of a m
     return NB;
 }
 
-UI_SMALL static void panel_led(uint32_t label, int on) { fm1_led_key(panel.btn[label], on); }
-
 /* steps of a role, + = clockwise */
 static uint32_t ui_input_ms;                    /* the last button, key or knob turn (ui_input.c; autosave) */
 /* the knobs (roles, bit per EN_*) not to be read again in this UI pass (ui_input: a layer took them, #102 of
@@ -146,7 +144,7 @@ UI_SMALL static void settings_init(void)
 {
     if (settings.magic != SETTINGS_MAGIC || settings.palette >= NPALETTES) {
         settings.magic = SETTINGS_MAGIC;
-        settings.palette = 4;                  /* MONO (default) */
+        settings.palette = PALETTE_DEFAULT;
         settings.lowcut = 0;
         settings.zoom = 0;                     /* large readout of the touched value: off */
     }

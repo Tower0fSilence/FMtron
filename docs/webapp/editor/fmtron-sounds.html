@@ -1,0 +1,929 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMtron — Mellotron sounds</title>
+<style>
+  :root{
+    --bg:#000000; --panel:#0b0a10; --panel2:#121020; --line:#2a2737;
+    --ink:#ece9f4; --muted:#9b96a8; --accent:#636287; --accent2:#8b88b8;
+    --ok:#8fd39a; --warn:#e6c07a; --bad:#e08b8b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,"Segoe UI",monospace;
+    -webkit-font-smoothing:antialiased}
+  a{color:var(--accent2)}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 22px 64px}
+  header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+  h1{margin:0;font-size:26px;letter-spacing:.18em;font-weight:700;color:var(--accent2)}
+  h1 .tr{color:var(--ink)}
+  .sub{color:var(--muted);font-size:13px;letter-spacing:.04em}
+  .rule{height:1px;background:linear-gradient(90deg,var(--accent),transparent);margin:16px 0 22px}
+  .cols{display:grid;grid-template-columns:1fr 340px;gap:26px;align-items:start}
+  @media (max-width:900px){.cols{grid-template-columns:1fr}}
+  .panel{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px}
+  .panel h2{margin:0 0 4px;font-size:13px;letter-spacing:.16em;color:var(--accent2);text-transform:uppercase}
+  .panel p.hint{margin:0 0 14px;color:var(--muted);font-size:12.5px;line-height:1.5}
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+  .pill{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--muted);font-size:12.5px}
+  .pill b{color:var(--ink)}
+  .pill.full b{color:var(--ok)}
+  .pill.over b{color:var(--bad)}
+  button{font:inherit;font-size:13.5px;border-radius:9px;padding:10px 15px;cursor:pointer;
+    border:1px solid var(--line);background:transparent;color:var(--ink)}
+  button:hover:not(:disabled){border-color:var(--accent2)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.primary:hover:not(:disabled){background:var(--accent2);border-color:var(--accent2)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:9px}
+  label.item{display:flex;gap:11px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);
+    border-radius:10px;background:var(--panel2);cursor:pointer;transition:border-color .12s,background .12s}
+  label.item:hover{border-color:var(--accent)}
+  label.item.on{border-color:var(--accent2);background:#17142a}
+  label.item input{margin:2px 0 0;accent-color:var(--accent2);width:17px;height:17px;flex:0 0 auto}
+  .name{font-weight:600;font-size:14px;line-height:1.25}
+  .meta{font-size:11.5px;color:var(--muted);letter-spacing:.05em;margin-top:3px}
+  .tile-drum{display:flex;gap:11px;align-items:center;margin-top:9px;padding:12px 14px;border-radius:10px;
+    border:1px dashed var(--accent);background:#0f0d1a;color:var(--muted);font-size:12.5px}
+  .tile-drum b{color:var(--ink)}
+  .log{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.5;color:var(--muted);
+    min-height:76px;max-height:200px;overflow:auto;margin-top:12px;padding:10px 12px;border-radius:9px;
+    background:#060509;border:1px solid var(--line)}
+  .log .ok{color:var(--ok)} .log .warn{color:var(--warn)} .log .bad{color:var(--bad)}
+  .status{font-size:13px;margin-top:10px;min-height:20px}
+  .status.ok{color:var(--ok)} .status.warn{color:var(--warn)} .status.bad{color:var(--bad)}
+  .step{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:10px}
+  .progress{height:4px;border-radius:99px;background:#1a1726;overflow:hidden;margin-top:6px}
+  .progress > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+  footer{margin-top:30px;color:var(--muted);font-size:11.5px;line-height:1.6}
+  code{color:var(--accent2)}
+  .kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11.5px;color:var(--ink)}
+  [hidden]{display:none!important}
+  .tabs{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 18px}
+  .tab{border-radius:999px;padding:8px 16px}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .slots{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .slot{display:flex;gap:8px;align-items:center;padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+  .slot .no{width:22px;text-align:right;color:var(--muted);font-size:12px;flex:0 0 auto}
+  .slot .nm{flex:1;min-width:0}
+  .slot input.nameEdit{width:100%;background:#0a0910;border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:6px 8px;font:inherit;font-size:13px}
+  .slot input.nameEdit:focus{outline:none;border-color:var(--accent2)}
+  .slot input.nameEdit.bad{border-color:var(--bad)}
+  .slot .from{font-size:10.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .iconbtn{padding:5px 9px;font-size:13px;line-height:1;flex:0 0 auto}
+  .empty{color:var(--muted);font-size:13px;padding:4px 2px}
+  .minihead{font-size:12px;letter-spacing:.14em;color:var(--accent2);text-transform:uppercase;margin:14px 0 8px}
+  .summary{columns:2;column-gap:30px;margin:0 0 6px;padding-left:22px}
+  .summary li{break-inside:avoid;margin-bottom:5px}
+  .device{font-size:13px;color:var(--muted)}
+  .device.ok{color:var(--ok)} .device.bad{color:var(--bad)}
+  @media (max-width:700px){.summary{columns:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>FM<span class="tr">TRON</span></h1>
+    <div class="sub">MELLOTRON SOUND SELECTION &nbsp;·&nbsp; FM-1</div>
+  </header>
+  <div class="sub">Step 1: pick, order and name exactly <b style="color:var(--ink)">12</b> tape instruments (drums are fixed). Step 2: install the 12-slot firmware over USB.</div>
+  <div class="rule"></div>
+
+  <nav class="tabs">
+    <button class="tab on" id="tabSamples">1 · Sample edit</button>
+    <button class="tab" id="tabInstall">2 · Install</button>
+    <span class="pill" id="countPill">Selected: <b id="count">0</b> / 12</span>
+  </nav>
+
+  <div id="viewSamples">
+  <div class="cols">
+    <section class="panel">
+      <h2>Instruments</h2>
+      <p class="hint">Each instrument is one A3 tape sample, pitched across the keyboard. Fewer, longer loops per slot keep the tape character. Cassette drums are always included and never resampled.</p>
+      <div class="bar">
+        <button class="ghost" id="selectDefault">Default 12</button>
+        <button class="ghost" id="clear">Clear</button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="tile-drum"><span>▣</span><div><b>CASSETTE DRUMS</b> — 16 lanes, fixed kit, always installed</div></div>
+    </section>
+
+    <aside class="panel">
+      <h2>Your 12 slots</h2>
+      <p class="hint">This order is the slot order on the device (slots 1–3 are the boot tracks). Use ↑ ↓ to reorder, and rename a slot in its name box (max 11 characters).</p>
+      <ol class="slots" id="slotList"></ol>
+      <div class="bar" style="margin:12px 0 0">
+        <button class="primary" id="toInstall" disabled>Continue to Install →</button>
+      </div>
+    </aside>
+  </div>
+  </div>
+
+  <section class="panel" id="viewInstall" hidden>
+    <h2>Install</h2>
+    <p class="hint">Connect the FM-1 with a USB data cable, then install. This works from any FM-1 firmware (stock, Sloop/Felucca, Clipper, Echofield, and forks). The device will switch to its update loader, be written, and reboot. Do not close the page while writing. If the FM-1 is already in update mode, Install resumes the write. If the current firmware has no USB update, power off, hold OCT− while turning on (USB RESCUE), then press Install again.</p>
+    <div class="minihead">Selected sounds (in order)</div>
+    <ol class="summary" id="summaryList"></ol>
+    <div class="tile-drum"><span>▣</span><div><b>CASSETTE DRUMS</b> — 16 lanes, fixed kit, always installed</div></div>
+    <div class="bar" style="margin-top:14px">
+      <button id="connect">Connect FM-1</button>
+      <span class="device" id="deviceState">Not connected</span>
+    </div>
+    <div class="bar" style="margin-bottom:10px">
+      <button class="primary" id="install" disabled>Install selected</button>
+      <button id="download" disabled>Download .fwsc</button>
+      <button id="toSamples">← Sample edit</button>
+    </div>
+    <div class="step"><span>State</span><span id="state">select 12 sounds</span></div>
+    <div class="progress"><i id="prog"></i></div>
+    <div class="log" id="log"></div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <footer>
+    FMtron is free software under the GNU GPL-3.0, based on Felucca / SLOOP by Leo Kuroshita (@kurogedelic) and the AC79 SDK.
+    Samples are from the DecenTron library. Nothing is uploaded: the image is assembled in this browser and only sent to the connected FM-1.
+  </footer>
+</div>
+
+<script>
+/* The build step (tools/build.py) injects the base firmware package, the editor
+   catalog and the patch map here. When it is null the page tries a sibling
+   fmtron-editor-data.json (handy when serving the docs folder). */
+window.FMTRON_BUNDLE = /*__FMTRON_BUNDLE__*/null;
+</script>
+
+<script>
+"use strict";
+
+/* ============================================================ data ====== */
+async function loadBundle() {
+  if (window.FMTRON_BUNDLE) return window.FMTRON_BUNDLE;
+  const r = await fetch("fmtron-editor-data.json", { cache: "no-cache" });
+  if (!r.ok) throw new Error("editor data not found — build it with tools/build.py");
+  return await r.json();
+}
+
+/* The category names the firmware's BANK table uses. */
+const KINDS = { BK_BASS: "BASS", BK_KEYS: "KEYS", BK_ORGAN: "ORGN", BK_PAD: "PAD",
+                BK_LEAD: "LEAD", BK_PLUCK: "PLCK", BK_STAB: "STAB", BK_FX: "FX" };
+const KIND_ID = { BK_BASS: 0, BK_KEYS: 1, BK_ORGAN: 2, BK_PAD: 3, BK_LEAD: 4, BK_PLUCK: 5, BK_STAB: 6, BK_FX: 7 };
+const DESC = {
+  "CHOIR": "eight-voice choir", "BASSOON": "reedy bass / tenor", "CELLO": "solo cello",
+  "CHURCH ORG": "church organ", "CHOIR 2": "combined choir", "BRASS B": "GC3 brass",
+  "ACCORDION": "italian accordion", "KEYS A": "M300 side A", "KEYS B": "M300 side B",
+  "MIXED BRS": "mixed brass", "COMB BRASS": "MkII combined brass", "BRASS A": "MkII brass",
+  "FLUTE": "MkII flute", "Violins": "MkII violins", "ORCHESTRA": "orchestra",
+  "STRINGS A": "string section", "STRINGS B": "string session", "TENOR SAX": "tenor sax",
+  "TENOR/ALTO": "tenor / alto sax", "TROMBONE": "trombone", "TROM/TRMP": "trombone / trumpet",
+  "TRUMPET": "trumpet", "VIBES": "vibraphone", "WOODWIND": "woodwind"
+};
+
+/* ====================================================== .fwsc format ==== */
+const BLOCKS = 20, BLK = 0x30, KEEP = 0x2F;
+
+function productOf(fwsc) {
+  if (fwsc.length < BLOCKS * BLK) throw new Error("not an FM-1 package (too short)");
+  let s = "";
+  for (let i = 0; i < BLOCKS; i++) {
+    const m = fwsc[i * BLK + KEEP];
+    if (m !== 0x7D) s += String.fromCharCode((m - i - 1) & 0xFF);
+  }
+  return s;
+}
+function logicalImage(fwsc) {
+  const out = new Uint8Array(fwsc.length - BLOCKS);
+  for (let i = 0; i < BLOCKS; i++) out.set(fwsc.subarray(i * BLK, i * BLK + KEEP), i * KEEP);
+  out.set(fwsc.subarray(BLOCKS * BLK), BLOCKS * KEEP);
+  return out;
+}
+function addMarkers(logical, product) {
+  const out = new Uint8Array(logical.length + BLOCKS);
+  for (let i = 0; i < BLOCKS; i++) {
+    out.set(logical.subarray(i * KEEP, (i + 1) * KEEP), i * BLK);
+    const m = i < product.length ? (product.charCodeAt(i) + i + 1) & 0xFF : 0x7D;
+    out[i * BLK + KEEP] = m;
+  }
+  out.set(logical.subarray(BLOCKS * KEEP), BLOCKS * BLK);
+  return out;
+}
+
+/* CRC16-CCITT, poly 0x1021, init 0 (fm1pkg_make.crc16) */
+const CRC_T = (() => {
+  const t = new Uint16Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i << 8;
+    for (let k = 0; k < 8; k++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) : (c << 1);
+    t[i] = c & 0xFFFF;
+  }
+  return t;
+})();
+function crc16(data, crc = 0) {
+  for (let i = 0; i < data.length; i++)
+    crc = ((crc << 8) & 0xFFFF) ^ CRC_T[((crc >> 8) ^ data[i]) & 0xFF];
+  return crc & 0xFFFF;
+}
+
+/* JieLi ENC stream cipher and the SFC variant (key mixed with the block address) */
+function enc(buf, off, size, key = 0xFFFF) {
+  for (let i = 0; i < size; i++) {
+    buf[off + i] ^= key & 0xFF;
+    key = ((key << 1) ^ (key & 0x8000 ? 0x1021 : 0)) & 0xFFFF;
+  }
+}
+function sfc(buf, off, size, base, key) {
+  for (let i = 0; i < size; i += 32)
+    enc(buf, off + i, Math.min(size - i, 32), key ^ (((off + i - base) >> 2) & 0xFFFF));
+}
+
+const rd16 = (b, o) => b[o] | (b[o + 1] << 8);
+const rd32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+const wr16 = (b, o, v) => { b[o] = v & 0xFF; b[o + 1] = (v >> 8) & 0xFF; };
+const wr32 = (b, o, v) => { b[o] = v & 0xFF; b[o + 1] = (v >> 8) & 0xFF; b[o + 2] = (v >> 16) & 0xFF; b[o + 3] = (v >> 24) & 0xFF; };
+
+/* the 32-byte directory entry of the flash image (fm1pkg_make.entry) */
+function entryBytes(dcrc, offset, size, flags, resvd, index, name) {
+  const body = new Uint8Array(30);
+  wr16(body, 0, dcrc); wr32(body, 2, offset); wr32(body, 6, size);
+  body[10] = flags; body[11] = resvd; wr16(body, 12, index);
+  body.fill(0xFF, 14, 30);                       // name field: name, NUL, 0xFF padding (fm1pkg_make.entry)
+  const nm = new TextEncoder().encode(name);
+  const take = Math.min(nm.length, 15);
+  body.set(nm.subarray(0, take), 14);
+  body[14 + take] = 0;
+  const e = new Uint8Array(32);
+  wr16(e, 0, crc16(body));
+  e.set(body, 2);
+  return e;
+}
+
+function b64(s) {
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/* ============================================== patch a 12-slot image === */
+/* choices: catalog names, or {catalog, name} pairs (name = the slot's display name, max 11 bytes) */
+function patchFirmware(baseFwsc, choices, P, assets) {
+  const chart = assets.instruments;
+  const byName = new Map(chart.map((a) => [a.name, a]));
+  if (!Array.isArray(choices) || choices.length !== P.instruments)
+    throw new Error(`select exactly ${P.instruments} instruments`);
+  const items = choices.map((c) => {
+    const cat = typeof c === "string" ? c : c.catalog;
+    const disp = (typeof c === "string" ? c : (c.name ?? cat)).trim();
+    const a = byName.get(cat);
+    if (!a) throw new Error(`unknown instrument ${cat}`);
+    return { a, disp };
+  });
+  const seen = new Set();
+  for (const { a, disp } of items) {
+    if (!disp) throw new Error(`${a.name}: empty name`);
+    if (new TextEncoder().encode(disp).length >= P.name_w)
+      throw new Error(`"${disp}": name too long (max ${P.name_w - 1} characters)`);
+    const key = disp.toLowerCase();
+    if (seen.has(key)) throw new Error(`duplicate name "${disp}"`);
+    seen.add(key);
+    if (a.bytes !== 20000)
+      throw new Error(`${a.name}: ${a.bytes} B sample, the 12-slot base expects 20000 B`);
+  }
+
+  const product = productOf(baseFwsc);
+  const logical = logicalImage(baseFwsc);
+
+  /* --- UFW header and file entries (ENC 0xFFFF) --- */
+  const hdr = logical.slice(0, 0x40); enc(hdr, 0, 0x40);
+  const nFiles = rd16(hdr, 8);
+  const ents = [];
+  for (let i = 0; i < nFiles; i++) {
+    const e = logical.slice(0x40 + i * 0x50, 0x40 + (i + 1) * 0x50);
+    enc(e, 0, 0x50);
+    ents.push(e);
+  }
+  const nameOf = (e) => { let s = ""; for (let i = 0x40; i < 0x50 && e[i]; i++) s += String.fromCharCode(e[i]); return s; };
+  let fi = ents.findIndex((e) => nameOf(e) === "flash.bin");
+  if (fi < 0) throw new Error("base package has no flash.bin");
+  const flashOff = rd32(ents[fi], 8), flashLen = rd32(ents[fi], 12), flashAl = rd32(ents[fi], 16);
+  const flash = logical.slice(flashOff, flashOff + flashLen);
+
+  /* --- flash app area: SFC (base 0, chip key) --- */
+  const key = P.chip_key, areaRel = 0x4000, APP = P.app_slot;
+  const region = flash.subarray(areaRel);
+  const headLen = 0x120;
+  sfc(region, 0, headLen, 0, key);              // decrypt the directory first
+  const cfgLen = rd32(region, 64 + 8);          // cfg_tool.bin entry: size field
+  const blk = headLen + APP + cfgLen;           // area block size (fm1pkg_make)
+  const encLen = ((blk + 31) >> 5) << 5;
+  sfc(region, headLen, encLen - headLen, 0, key); // decrypt the rest of the area
+
+  /* --- patch the app: data, zones, names, bank kind --- */
+  const app = region.subarray(headLen, headLen + APP);
+  const APP_BYTES = 20000;
+  items.forEach(({ a, disp }, k) => {
+    const blob = b64(a.adpcm);
+    app.set(blob, P.offsets.data + k * APP_BYTES);
+    const zo = P.offsets.zones + k * P.zone_stride;
+    const dv = new DataView(app.buffer, app.byteOffset + zo + P.zone_pred, 2);
+    dv.setInt16(0, a.pred, true);
+    app[zo + P.zone_idx] = a.idx & 0xFF;
+    const no = P.offsets.names + k * P.name_w;
+    app.fill(0, no, no + P.name_w);
+    const nm = new TextEncoder().encode(disp);
+    app.set(nm, no);
+    app[P.offsets.bank + k * P.bank_stride + P.bank_kind] = KIND_ID[a.cat] ?? 3;
+  });
+
+  /* --- CRC: app.bin entry, then the app_area_head over [32, blk) --- */
+  wr16(region, 32 + 2, crc16(app));
+  wr16(region, 32 + 0, crc16(region.subarray(32 + 2, 32 + 32)));
+  const head = entryBytes(crc16(region.subarray(32, blk)), 0x02000120, blk, 0x83, 0xFF, 0, "app_area_head");
+  region.set(head, 0);
+
+  sfc(region, 0, encLen, 0, key);                // re-encrypt the area
+  logical.set(flash, flashOff);
+
+  /* --- UFW: flash.bin data CRC, entry list and header CRC --- */
+  wr16(ents[fi], 4, crc16(flash));               // crc16(data) field of the file entry
+  const lst = new Uint8Array(ents.length * 0x50);
+  ents.forEach((e, i) => { enc(e, 0, 0x50); lst.set(e, i * 0x50); });
+  logical.set(lst, 0x40);
+  wr16(hdr, 2, crc16(lst));
+  wr16(hdr, 0, crc16(hdr.subarray(2, 0x40)));
+  enc(hdr, 0, 0x40);
+  logical.set(hdr, 0);
+
+  const out = addMarkers(logical, product);
+  verify(out, P);
+  return out;
+}
+
+/* self-check the result the way the device's loader and firmware do */
+function verify(fwsc, P) {
+  productOf(fwsc);
+  const logical = logicalImage(fwsc);
+  const hdr = logical.slice(0, 0x40); enc(hdr, 0, 0x40);
+  const nFiles = rd16(hdr, 8);
+  const lst = logical.slice(0x40, 0x40 + nFiles * 0x50);
+  if (crc16(lst) !== rd16(hdr, 2)) throw new Error("verify: UFW list CRC");
+  if (crc16(hdr.subarray(2, 0x40)) !== rd16(hdr, 0)) throw new Error("verify: UFW header CRC");
+  const key = P.chip_key, APP = P.app_slot;
+  for (let i = 0; i < nFiles; i++) {
+    const e = lst.slice(i * 0x50, (i + 1) * 0x50); enc(e, 0, 0x50);
+    const off = rd32(e, 8), len = rd32(e, 12);
+    const got = crc16(logical.subarray(off, off + len)), want = rd16(e, 4);
+    if (got !== want) throw new Error(`verify: file data CRC (entry ${i}, off ${off.toString(16)}, len ${len.toString(16)}, got ${got.toString(16)} want ${want.toString(16)})`);
+    if (off === P.logical_flash) {
+      const region = logical.slice(off, off + len).subarray(0x4000);
+      sfc(region, 0, 0x120, 0, key);
+      const blk = 0x120 + APP + rd32(region, 64 + 8);
+      sfc(region, 0x120, (((blk + 31) >> 5) << 5) - 0x120, 0, key);
+      if (rd16(region, 2) !== crc16(region.subarray(32, blk))) throw new Error("verify: app area CRC");
+      if (rd16(region, 34) !== crc16(region.subarray(0x120, 0x120 + APP))) throw new Error("verify: app CRC");
+    }
+  }
+  return true;
+}
+</script>
+<!-- The editor UI and the USB installer are appended below by the build; the
+     committed source keeps them in one module so the page is self-contained. -->
+<script>
+"use strict";
+/* ======================================================== the page ====== */
+const $ = (id) => document.getElementById(id);
+/* picked: catalog names in slot order; names: catalog name -> slot display name (default: itself) */
+const state = { bundle: null, patch: null, assets: null, picked: [], names: {}, busy: false, connected: null };
+const isPicked = (n) => state.picked.includes(n);
+const displayName = (n) => (state.names[n] ?? n).trim();
+function nameError() {          /* null, or why the 12 slot names cannot be installed */
+  const seen = new Set();
+  for (const cat of state.picked) {
+    const d = displayName(cat);
+    if (!d) return `slot "${cat}": name is empty`;
+    if (!/^[A-Za-z0-9 _\-\/&]+$/.test(d)) return `slot "${cat}": name "${d}" — letters, digits, spaces and - / & only`;
+    if (new TextEncoder().encode(d).length >= (state.patch?.name_w ?? 12)) return `slot "${cat}": name "${d}" — max ${(state.patch?.name_w ?? 12) - 1} characters`;
+    const k = d.toLowerCase();
+    if (seen.has(k)) return `duplicate name "${d}"`;
+    seen.add(k);
+  }
+  return null;
+}
+let baseFwsc = null, baseProduct = "";
+
+const logEl = $("log"), statusEl = $("status");
+function log(s, cls) {
+  const line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = s;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function status(s, cls) { statusEl.textContent = s; statusEl.className = "status " + (cls || ""); }
+function setProgress(p) { $("prog").style.width = Math.max(0, Math.min(100, p)) + "%"; }
+function setState(s) { $("state").textContent = s; }
+
+function render() {
+  const grid = $("grid");
+  grid.innerHTML = "";
+  for (const a of state.assets.instruments) {
+    const label = document.createElement("label");
+    label.className = "item" + (isPicked(a.name) ? " on" : "");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = isPicked(a.name);
+    cb.addEventListener("change", () => {
+      if (state.busy) { cb.checked = isPicked(a.name); return; }
+      if (cb.checked) {
+        if (state.picked.length >= 12) { cb.checked = false; return; }
+        state.picked.push(a.name);
+        state.names[a.name] = a.name;
+      } else {
+        state.picked = state.picked.filter((n) => n !== a.name);
+        delete state.names[a.name];
+      }
+      label.classList.toggle("on", cb.checked);
+      renderSlots();
+      refresh();
+    });
+    const div = document.createElement("div");
+    const n = document.createElement("div"); n.className = "name"; n.textContent = a.name;
+    const m = document.createElement("div"); m.className = "meta";
+    m.textContent = (KINDS[a.cat] || "PAD") + " · " + (DESC[a.name] || "Mellotron tape");
+    div.append(n, m);
+    label.append(cb, div);
+    grid.append(label);
+  }
+  renderSlots();
+  refresh();
+}
+
+function renderSlots() {
+  const list = $("slotList");
+  list.innerHTML = "";
+  const byName = new Map((state.assets?.instruments || []).map((a) => [a.name, a]));
+  if (!state.picked.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "No sounds selected yet — tick 12 instruments on the left.";
+    list.append(li);
+    return;
+  }
+  state.picked.forEach((cat, i) => {
+    const a = byName.get(cat);
+    const li = document.createElement("li");
+    li.className = "slot";
+    const no = document.createElement("span"); no.className = "no"; no.textContent = `${i + 1}.`;
+    const nm = document.createElement("div"); nm.className = "nm";
+    const inp = document.createElement("input");
+    inp.className = "nameEdit";
+    inp.value = state.names[cat] ?? cat;
+    inp.maxLength = 11;
+    inp.spellcheck = false;
+    inp.setAttribute("aria-label", `Slot ${i + 1} name`);
+    inp.disabled = state.busy;
+    inp.addEventListener("input", () => {
+      state.names[cat] = inp.value;
+      inp.classList.toggle("bad", !!slotNameError(cat));
+      renderSummary();
+      refresh();
+    });
+    const from = document.createElement("div");
+    from.className = "from";
+    from.textContent = `${cat} · ${a ? (KINDS[a.cat] || a.cat) : ""}`;
+    nm.append(inp, from);
+    const up = document.createElement("button");
+    up.className = "iconbtn"; up.textContent = "↑"; up.title = "Move up"; up.disabled = state.busy || i === 0;
+    up.onclick = () => swapSlots(i, i - 1);
+    const dn = document.createElement("button");
+    dn.className = "iconbtn"; dn.textContent = "↓"; dn.title = "Move down"; dn.disabled = state.busy || i === state.picked.length - 1;
+    dn.onclick = () => swapSlots(i, i + 1);
+    const rm = document.createElement("button");
+    rm.className = "iconbtn"; rm.textContent = "×"; rm.title = "Remove"; rm.disabled = state.busy;
+    rm.onclick = () => {
+      state.picked = state.picked.filter((n) => n !== cat);
+      delete state.names[cat];
+      render();
+    };
+    li.append(no, nm, up, dn, rm);
+    list.append(li);
+  });
+}
+
+function swapSlots(i, j) {
+  if (state.busy || j < 0 || j >= state.picked.length) return;
+  [state.picked[i], state.picked[j]] = [state.picked[j], state.picked[i]];
+  renderSlots();
+  refresh();
+}
+
+function slotNameError(cat) {
+  const d = displayName(cat);
+  if (!d || !/^[A-Za-z0-9 _\-\/&]+$/.test(d)) return true;
+  if (new TextEncoder().encode(d).length >= (state.patch?.name_w ?? 12)) return true;
+  const k = d.toLowerCase();
+  return state.picked.some((n) => n !== cat && displayName(n).toLowerCase() === k);
+}
+
+function renderSummary() {
+  const ol = $("summaryList");
+  if (!ol) return;
+  ol.innerHTML = "";
+  const byName = new Map((state.assets?.instruments || []).map((a) => [a.name, a]));
+  state.picked.forEach((cat) => {
+    const a = byName.get(cat);
+    const li = document.createElement("li");
+    li.textContent = `${displayName(cat)} — ${cat}${a ? ` (${KINDS[a.cat] || a.cat})` : ""}`;
+    ol.append(li);
+  });
+}
+
+function switchView(which) {
+  const install = which === "install";
+  $("viewSamples").hidden = install;
+  $("viewInstall").hidden = !install;
+  $("tabSamples").classList.toggle("on", !install);
+  $("tabInstall").classList.toggle("on", install);
+  try { history.replaceState(null, "", install ? "#install" : "#samples"); } catch (_) { /* file:// */ }
+}
+
+function refresh(keep) {
+  const n = state.picked.length;
+  $("count").textContent = n;
+  const pill = $("countPill");
+  pill.className = "pill" + (n === 12 ? " full" : n > 12 ? " over" : "");
+  const err = nameError();
+  const ready = n === 12 && !err && !state.busy && !!state.bundle;
+  $("install").disabled = !ready;
+  $("download").disabled = !ready;
+  $("toInstall").disabled = !ready;
+  $("connect").disabled = state.busy || !state.bundle;
+  renderSummary();
+  if (keep) return;
+  if (state.busy) { setState("working…"); return; }
+  if (err) { setState("check names"); status(err, "bad"); }
+  else if (n < 12) { setState(`select ${12 - n} more`); status(n ? `${n} selected — pick ${12 - n} more.` : "Select 12 sounds, then continue to Install.", "warn"); }
+  else if (n > 12) { setState("too many"); status("Exactly 12 sounds fit the FM-1.", "bad"); }
+  else { setState("ready"); status("Ready: 12 sounds selected.", "ok"); }
+}
+
+function loadDefaults() {
+  state.picked = [...(state.assets["default"] || state.assets.instruments.slice(0, 12).map((a) => a.name))];
+  state.names = {};
+  for (const n of state.picked) state.names[n] = n;
+  render();
+}
+
+/* --- USB update (fm1ota.js, inlined) ---------------------------------- */
+const HS_QUERY = [0xF0, 0x00, 0x32, 0x45, 0x00, 0x00, 0x00, 0x40, 0x7F, 0xF7];
+const UPGRADE = [0xF0, 0x22, 0x24, 0x35, 0x7F, 0xF7];
+const MAXDATA = 512;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const IS_OTA = (id) => /^ota-/i.test(id.model);
+const FM1_PORT = /fm-1|felucca|sloop|clipper|ota|composite|sinco|usb-midi/i;
+/* the update loader of FM-1 packages ("ota-FM-1_900", older builds "ota-FM-1_015"): a device left in
+   the update mode of another firmware is never written — its loader may lay the image out differently */
+const OUR_LOADER = (id) => /^ota-FM-1_\d+$/i.test(id.text);
+function fail(code, msg, detail = "") { const e = new Error(msg); e.code = code; e.detail = detail; return e; }
+function pack7(data) {
+  const out = []; let acc = 0, nb = 0;
+  for (const b of data) { acc |= b << nb; nb += 8; while (nb >= 7) { out.push(acc & 0x7F); acc >>>= 7; nb -= 7; } }
+  if (nb) out.push(acc & 0x7F);
+  return out;
+}
+function unpack7(s) {
+  const out = []; let acc = 0, nb = 0;
+  for (const b of s) { acc |= (b & 0x7F) << nb; nb += 7; while (nb >= 8) { out.push(acc & 0xFF); acc >>>= 8; nb -= 8; } }
+  return out;
+}
+function response(addr, data, fl = 0) {
+  const len = data.length;
+  const body = [0x00, 0x59, 0x30, (len + 8) & 0xFF, ((len + 8) >> 8) & 0xFF, 0, fl,
+    addr & 0xFF, (addr >>> 8) & 0xFF, (addr >>> 16) & 0xFF, (addr >>> 24) & 0xFF,
+    len & 0xFF, (len >> 8) & 0xFF, 0, ...data];
+  let s = 0;
+  for (let i = 6; i < body.length; i++) s += body[i];
+  body.push(~s & 0xFF);
+  return [0xF0, ...pack7(body), 0xF7];
+}
+function parseRequest(pkt) {
+  if (pkt[0] !== 0xF0 || pkt[pkt.length - 1] !== 0xF7) return null;
+  const u = unpack7(pkt.slice(1, -1));
+  if (u.length !== 15 || u[0] !== 0 || u[1] !== 0x59 || u[2] !== 0x30) return null;
+  let s = 0;
+  for (let i = 6; i < 14; i++) s += u[i];
+  if ((~s & 0xFF) !== u[14]) return null;
+  return { fl: u[6], addr: (u[7] | (u[8] << 8) | (u[9] << 16) | (u[10] << 24)) >>> 0, len: u[11] | (u[12] << 8) | (u[13] << 16) };
+}
+function parseIdentity(pkt) {
+  const d = unpack7(pkt.slice(1, -1));
+  if (d.length !== 34 || d[0] !== 0 || d[1] !== 0x59 || d[2] !== 0x11) return null;
+  const txt = String.fromCharCode(...d.slice(6, 33)).replace(/\0+$/, "");
+  const m = /^([^_]+)_(\d+)$/.exec(txt);
+  if (m) return { text: txt, model: m[1], version: parseInt(m[2], 10) };
+  /* a fork whose identity carries no plain version ("FM-1_V16", a bare name): the packet shape already
+     proves an FM-1-family updater answered, so accept the text as the model */
+  return /^[A-Za-z0-9][A-Za-z0-9\-_ ]*$/.test(txt) ? { text: txt, model: txt.split("_")[0], version: 0 } : null;
+}
+class Link {
+  constructor(input, output) {
+    this.input = input; this.output = output; this.q = []; this.waiter = null;
+    input.onmidimessage = (ev) => {
+      if (ev.data[0] !== 0xF0) return;
+      this.q.push(Array.from(ev.data));
+      if (this.waiter) { const w = this.waiter; this.waiter = null; w(); }
+    };
+  }
+  get lost() { return this.input.state === "disconnected" || this.output.state === "disconnected"; }
+  send(bytes) { try { this.output.send(bytes); return true; } catch (_) { return false; } }
+  drain() { this.q.length = 0; }
+  async read(ms) {
+    if (!this.q.length) {
+      let tm;
+      await Promise.race([new Promise((r) => { this.waiter = r; }), new Promise((r) => { tm = setTimeout(r, ms); })]);
+      clearTimeout(tm); this.waiter = null;
+    }
+    return this.q.shift() || null;
+  }
+  close() { this.input.onmidimessage = null; }
+}
+async function handshake(link, tries = 3) {
+  link.drain();
+  for (let t = 0; t < tries; t++) {
+    if (!link.send(HS_QUERY)) return null;
+    const end = Date.now() + 1000;
+    while (Date.now() < end) {
+      const p = await link.read(end - Date.now());
+      if (!p) break;
+      const id = parseIdentity(p);
+      if (id) return id;
+    }
+  }
+  return null;
+}
+class Updater {
+  constructor(access, log) { this.access = access; this.log = log || (() => {}); }
+  async probe(input, outs, filter) {
+    if (input.state === "disconnected") return null;
+    const live = outs.filter((o) => o.state !== "disconnected");
+    const nm = input.name || "";
+    const named = live.filter((o) => o.name === nm || (nm && o.name && (o.name.includes(nm) || nm.includes(o.name))));
+    for (const output of (named.length ? named : live)) {
+      try { await input.open(); await output.open(); } catch (_) { continue; }
+      const link = new Link(input, output);
+      const id = await handshake(link, 2);
+      if (id && (!filter || filter(id))) return { link, id, name: input.name };
+      link.close();
+    }
+    return null;
+  }
+  async find(filter, deep = false) {
+    const outs = [...this.access.outputs.values()];
+    const inputs = [...this.access.inputs.values()].filter((i) => i.state !== "disconnected");
+    for (const input of inputs) if (FM1_PORT.test(input.name || "")) {
+      const dev = await this.probe(input, outs, filter); if (dev) return dev;
+    }
+    if (deep) for (const input of inputs) if (!FM1_PORT.test(input.name || "")) {
+      const dev = await this.probe(input, outs, filter); if (dev) return dev;
+    }
+    return null;
+  }
+  seen() {
+    const names = [...this.access.inputs.values()].filter((p) => p.state !== "disconnected").map((p) => p.name || "?");
+    return names.length ? ` (MIDI: ${names.join(", ")})` : " (MIDI: none)";
+  }
+  async waitFor(filter, ms, deep = false) {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      const dev = await this.find(filter, deep);
+      if (dev) return dev;
+      await sleep(1000);
+    }
+    return null;
+  }
+  async serve(link, image, finishAddr, idleMs, onProgress) {
+    let served = 0, last = Date.now();
+    for (;;) {
+      const pkt = await link.read(1000);
+      if (!pkt) {
+        if (link.lost) return { served, finished: false, lost: true };
+        if (Date.now() - last > idleMs) return { served, finished: false };
+        continue;
+      }
+      const r = parseRequest(pkt);
+      if (!r) continue;
+      last = Date.now();
+      if (r.addr === 0xE0000000 || r.addr === 0xF0000000) {
+        link.send(response(r.addr, [...new TextEncoder().encode("success"), 0]));
+        if (r.addr === finishAddr) return { served, finished: true };
+        continue;
+      }
+      if (r.len > MAXDATA || r.addr + r.len > image.length) throw fail("badreq", `bad request ${r.addr.toString(16)}+${r.len}`);
+      await sleep(10);
+      if (!link.send(response(r.addr, Array.from(image.subarray(r.addr, r.addr + r.len)), r.fl)))
+        return { served, finished: false, lost: true };
+      served++;
+      if (onProgress) onProgress(served, r.addr);
+    }
+  }
+  async install(image, product, onStep) {
+    const step = onStep || (() => {});
+    /* Named ports first, then any port that answers the FM-1 handshake: the hundreds of FM-1 firmwares
+       (stock, Sloop/Felucca, Clipper, Echofield, forks) name their USB MIDI port and identity differently,
+       but every update-capable one answers this protocol — that answer, not the name, is the gate. */
+    let dev = await this.find((id) => !IS_OTA(id));
+    if (!dev) dev = await this.find((id) => !IS_OTA(id), true);
+    if (!dev) throw fail("notfound", `FM-1 not found${this.seen()} — if the current firmware has no USB update, power off, hold OCT- while turning on (USB RESCUE), replug and press Install again`);
+    const [model] = product.split("_");
+    if (dev.id.model !== model)
+      this.log(`device reports ${dev.id.text} (a different FM-1 firmware) — installing ${product} over it`);
+    step("start", dev.id.text);
+    dev.link.send(UPGRADE);
+    await sleep(2000);
+    const s1 = await this.serve(dev.link, image, 0xE0000000, 8000, (n) => step("verify", n));
+    dev.link.close();
+    if (!s1.finished) throw fail(s1.lost ? "lost" : "stopped", `device ${s1.lost ? "disconnected" : "stopped"} after ${s1.served} requests${s1.served ? "" : ": this firmware did not start a USB update (nothing was written) — power off, hold OCT- while turning on (USB RESCUE), replug and press Install again to resume"}`);
+    step("loader");
+    await sleep(3000);
+    const ota = await this.waitFor(IS_OTA, 60000, true);
+    if (!ota) throw fail("noloader", "the update loader did not appear — replug USB and press Install again");
+    const s2 = await this.write(ota, image, step);
+    if (!s2.finished) throw fail(s2.lost ? "lost" : "stopped", `loader ${s2.lost ? "disconnected" : "stopped"} after ${s2.served} requests — replug and resume`);
+    step("reboot");
+    await sleep(3000);
+    const back = await this.waitFor((id) => !IS_OTA(id), 60000);
+    if (!back) throw fail("noreturn", "the FM-1 did not come back — power-cycle it");
+    back.link.close();
+    if (back.id.text !== product) throw fail("mismatch", `installed, but the FM-1 reports ${back.id.text}`);
+    step("done", back.id.text);
+    return back.id.text;
+  }
+  async write(ota, image, step) {
+    ota.link.send(UPGRADE);
+    await sleep(2000);
+    const s2 = await this.serve(ota.link, image, 0xF0000000, 180000, (n) => step("write", n));
+    ota.link.close();
+    return s2;
+  }
+  /* resume: the device is already in update mode (loader) -> true when the write finished.
+     Only our own loader (ota-FM-1_9XX) is resumed; a foreign loader is refused (fm1ota.js). */
+  async resume(image, onStep, opts = {}) {
+    const ota = await this.find(IS_OTA, true);
+    if (!ota) return false;
+    if (!OUR_LOADER(ota.id) && !opts.product) {
+      ota.link.close();
+      throw fail("foreign", `the FM-1 is in the update mode of another firmware (${ota.id.text}): finish that update with its own updater`, ota.id.text);
+    }
+    const step = onStep || (() => {});
+    if (!(await this.write(ota, image, step)).finished) return false;
+    if (opts.product) {
+      step("reboot");
+      await sleep(3000);
+      const back = await this.waitFor((id) => !IS_OTA(id), 60000);
+      if (!back) throw fail("noreturn", "the FM-1 did not come back after the write: power-cycle it");
+      back.link.close();
+      if (back.id.text !== opts.product) throw fail("mismatch", `written, but the FM-1 reports ${back.id.text}`, back.id.text);
+      step("done", back.id.text);
+    }
+    return true;
+  }
+}
+
+/* --- actions ---------------------------------------------------------- */
+function buildImage() {
+  const choices = state.picked.map((cat) => ({ catalog: cat, name: displayName(cat) }));
+  return patchFirmware(baseFwsc, choices, state.patch, state.assets);
+}
+
+function deviceLine(text, cls) {
+  const ds = $("deviceState");
+  ds.textContent = text;
+  ds.className = "device" + (cls ? " " + cls : "");
+}
+
+$("tabSamples").onclick = () => switchView("samples");
+$("tabInstall").onclick = () => switchView("install");
+$("toInstall").onclick = () => switchView("install");
+$("toSamples").onclick = () => switchView("samples");
+
+$("connect").onclick = async () => {
+  if (state.busy) return;
+  if (!navigator.requestMIDIAccess) {
+    deviceLine("WebMIDI unavailable — use Chrome or Edge, or use Download .fwsc", "bad");
+    log("this browser cannot use WebMIDI — use Chrome or Edge", "bad");
+    return;
+  }
+  deviceLine("Waiting for the FM-1… (allow MIDI access)");
+  try {
+    const access = await navigator.requestMIDIAccess({ sysex: true });
+    const up = new Updater(access, log);
+    const dev = await up.find((id) => !IS_OTA(id), true);
+    if (dev) {
+      dev.link.close();
+      state.connected = dev.id.text;
+      deviceLine(`Connected: ${dev.id.text}`, "ok");
+      log(`connected: ${dev.id.text}`, "ok");
+      return;
+    }
+    const ota = await up.find(IS_OTA, true);
+    if (ota) {
+      ota.link.close();
+      state.connected = ota.id.text;
+      deviceLine(`In update mode: ${ota.id.text} — press Install selected to resume`, "ok");
+      log(`update loader: ${ota.id.text}`, "ok");
+      return;
+    }
+    deviceLine(`FM-1 not found${up.seen()}`, "bad");
+    log(`FM-1 not found${up.seen()}`, "bad");
+  } catch (e) {
+    deviceLine(e.message || String(e), "bad");
+    log(e.message || String(e), "bad");
+  }
+};
+
+$("install").onclick = async () => {
+  if (state.busy) return;
+  state.busy = true; refresh();
+  logEl.innerHTML = "";
+  setProgress(0);
+  try {
+    log("building image…");
+    const fwsc = buildImage();
+    log(`image ready: ${(fwsc.length / 1024).toFixed(0)} KiB, identity ${productOf(fwsc)}`, "ok");
+    if (!navigator.requestMIDIAccess) throw fail("nomidi", "this browser cannot use WebMIDI — use Chrome or Edge");
+    status("Waiting for the FM-1…");
+    let access;
+    try { access = await navigator.requestMIDIAccess({ sysex: true }); }
+    catch (e) { throw fail("nomidi", "MIDI permission was refused (allow sysex MIDI access)"); }
+    const up = new Updater(access, log);
+    const image = logicalImage(fwsc);
+    const total = image.length;
+    const step = (kind, arg) => {
+      if (kind === "start") { status(`Updating ${arg}…`); setState("staging"); log(`connected: ${arg}`); }
+      else if (kind === "verify") { setState("verifying"); setProgress(Math.min(20, (arg / 1200) * 20)); }
+      else if (kind === "loader") { status("Switching to update mode…"); setState("loader"); setProgress(22); log("update loader"); }
+      else if (kind === "write") { setState("writing"); setProgress(25 + (arg / (total / 512)) * 70); }
+      else if (kind === "reboot") { status("Rebooting…"); setState("reboot"); setProgress(98); }
+      else if (kind === "done") { status(`Installed: ${arg}`, "ok"); setState("done"); setProgress(100); log(`installed ${arg}`, "ok"); }
+    };
+    if (await up.resume(image, step)) {
+      status("Installed (resumed in update mode).", "ok");
+      setState("done"); setProgress(100);
+      log("installed (resumed)", "ok");
+      deviceLine("Installed — the FM-1 is rebooting", "ok");
+    } else {
+      const back = await up.install(image, baseProduct, step);
+      log(`done: ${back}`, "ok");
+      state.connected = back;
+      deviceLine(`Connected: ${back}`, "ok");
+    }
+  } catch (e) {
+    const msg = e.message || String(e);
+    const extra = e.detail && !msg.includes(e.detail) ? ` (${e.detail})` : "";
+    log(msg + extra, "bad");
+    status(msg + extra, "bad");
+    setState("error");
+  } finally {
+    state.busy = false;
+    refresh($("state").textContent === "done" || $("state").textContent === "error");
+  }
+};
+
+$("download").onclick = () => {
+  try {
+    const fwsc = buildImage();
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(new Blob([fwsc], { type: "application/octet-stream" }));
+    a.href = url;
+    a.download = "fmtron.fwsc";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    log("saved fmtron.fwsc — install it with M-UPGRADE if USB install is unavailable.");
+  } catch (e) { status(e.message, "bad"); }
+};
+
+$("selectDefault").onclick = () => { if (!state.busy) loadDefaults(); };
+$("clear").onclick = () => { if (!state.busy) { state.picked = []; state.names = {}; render(); } };
+
+(async () => {
+  switchView(location.hash === "#install" ? "install" : "samples");
+  try {
+    state.bundle = await loadBundle();
+    state.patch = state.bundle.patch;
+    state.assets = state.bundle.assets;
+    baseFwsc = b64(state.bundle.base_fwsc);
+    baseProduct = state.bundle.patch.product;
+    if (productOf(baseFwsc) !== baseProduct) throw new Error("base package identity mismatch");
+    loadDefaults();
+    log(`catalog: ${state.assets.instruments.length} instruments, ${state.assets.name_w}-byte names`, "ok");
+  } catch (e) {
+    status("Could not load the editor data: " + e.message, "bad");
+    log(e.message, "bad");
+  }
+})();
+</script>
+</body>
+</html>

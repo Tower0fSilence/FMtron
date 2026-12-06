@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMtron — cheat sheet</title>
+<style>
+  :root{
+    --bg:#000; --panel:#0b0a10; --line:#2a2737; --ink:#ece9f4; --muted:#9b96a8;
+    --accent:#636287; --accent2:#8b88b8; --ice:#a8d8ea;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,"Segoe UI",monospace}
+  .wrap{max-width:1020px;margin:0 auto;padding:30px 22px 60px}
+  header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+  h1{margin:0;font-size:27px;letter-spacing:.16em;color:var(--accent2)}
+  h1 .tr{color:var(--ink)}
+  .sub{color:var(--muted);font-size:13px}
+  .rule{height:1px;background:linear-gradient(90deg,var(--accent),transparent);margin:16px 0 20px}
+  .intro{color:var(--ink);font-size:15px;max-width:760px;margin:0 0 14px}
+  .drums{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 14px;
+    color:var(--muted);font-size:12.5px;line-height:1.7;margin:0 0 8px}
+  .drums b{color:var(--ice);letter-spacing:.08em}
+  section{margin-top:26px}
+  h2{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2);
+    border-bottom:1px solid var(--line);padding-bottom:7px;margin:0 0 6px}
+  dl{margin:0}
+  .row{display:grid;grid-template-columns:230px 1fr;gap:6px 20px;padding:8px 2px;border-bottom:1px solid #17141f}
+  dt{font-weight:700;color:var(--ink)}
+  dd{margin:0;color:#cfc9dd}
+  ul{margin:6px 0 0;padding-left:20px}
+  li{margin-bottom:7px;color:#cfc9dd}
+  li b{color:var(--ink)}
+  .note{color:var(--muted);font-size:12.5px;margin-top:4px}
+  button{font:inherit;font-size:13px;border-radius:9px;padding:8px 14px;cursor:pointer;
+    border:1px solid var(--line);background:transparent;color:var(--ink)}
+  button:hover{border-color:var(--accent2)}
+  footer{margin-top:34px;color:var(--muted);font-size:12px;line-height:1.65}
+  @media (max-width:680px){.row{grid-template-columns:1fr}}
+  @media print{ body{background:#fff;color:#111} .row{border-color:#ddd} dt{color:#111} dd,li{color:#222} h2{color:#444} .drums{background:#f4f4f8} button{display:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>FM<span class="tr">TRON</span></h1>
+    <div class="sub">CHEAT SHEET · FM-1</div>
+  </header>
+  <div class="sub">Mellotron rompler for the FM-1 · checked against the FMtron source</div>
+  <div class="rule"></div>
+
+  <p class="intro">A Mellotron-style tape groovebox: three tape tracks and Cassette drums.
+  ALGORITHM picks the track, PRESETS picks the tape instrument, the keys play it — one A3 tape
+  sample per instrument, pitched across the keyboard, with per-instrument tape varispeed.</p>
+  <p><button onclick="window.print()">Print</button></p>
+
+  <div class="drums"><b>DRUM TRACK (white keys 1–16):</b> kick · kick 2 · snare · flam · hat · open hat ·
+  snare long · rim · snare short · tom 1 · tom 2 · crash · ride · ride edge · splash · crash 2</div>
+
+  <section>
+    <h2>Getting around</h2>
+    <dl>
+      <div class="row"><dt>tap HOME</dt><dd>Back to the TRACKS screen.</dd></div>
+      <div class="row"><dt>turn ALGORITHM</dt><dd>Pick the track: 1–3 tape instruments, 4 drums. The selected line turns ice blue (reversed).</dd></div>
+      <div class="row"><dt>turn SELECT</dt><dd>Tempo on TRACKS; on other screens, the next page.</dd></div>
+      <div class="row"><dt>tap LFO</dt><dd>LFO pages; tap again for the next page.</dd></div>
+      <div class="row"><dt>hold FX + tap HOME</dt><dd>Lock a held layer open; any other button closes it.</dd></div>
+      <div class="row"><dt>hold HOME</dt><dd>Settings menu; OCT− closes it.</dd></div>
+      <div class="row"><dt>tap HOME + tap HOME</dt><dd>On TRACKS: full-screen Mellotron animation (the visualiser); SELECT cycles its styles, HOME again closes it. This is also the boot/start animation.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Playing</h2>
+    <dl>
+      <div class="row"><dt>turn PRESETS</dt><dd>Change the track's tape instrument (tracks 1–3), or the drum kit on track 4 (default: CASSETTE).</dd></div>
+      <div class="row"><dt>tap OCT−</dt><dd>Octave down; both OCT buttons together: back to 0.</dd></div>
+      <div class="row"><dt>hold OCT− + white key 1–16</dt><dd>Drum track: ghost hit (OCT+: hard hit).</dd></div>
+      <div class="row"><dt>hold SEL + white key 1–16</dt><dd>Set the song's key for all tape tracks.</dd></div>
+      <div class="row"><dt>hold SEL + turn KNOB 1</dt><dd>One-key chords: TRIAD, 7TH, 9TH, SUS4, POWER.</dd></div>
+      <div class="row"><dt>hold ARP + white key 1–16</dt><dd>Note repeat / drum roll; KNOB 1 sets its rate.</dd></div>
+      <div class="row"><dt>tap ARP + turn KNOB 1</dt><dd>Arpeggiator mode (OFF turns it off).</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Sound</h2>
+    <dl>
+      <div class="row"><dt>turn KNOB 2</dt><dd>On TRACKS: level of the selected track.</dd></div>
+      <div class="row"><dt>turn KNOB 1</dt><dd>On TRACKS: swing (KNOB 3 length, KNOB 4 pan).</dd></div>
+      <div class="row"><dt>tap EDIT</dt><dd>Tape pages: SET (instrument), TUNE, BITS, LOOP — then CUT, <b>VARIS</b>, DRV.</dd></div>
+      <div class="row"><dt>EDIT 2 · VARIS</dt><dd>Tape speed −10 % … +10 % (0 = nominal), continuous, per instrument — saved with the settings.</dd></div>
+      <div class="row"><dt>tap ENV</dt><dd>Envelope: attack, decay, sustain, release on KNOB 1–4.</dd></div>
+      <div class="row"><dt>hold GLO + turn KNOB 1</dt><dd>Level of track 1 (KNOB 2–4: tracks 2–4).</dd></div>
+      <div class="row"><dt>GLO · TEXTURE</dt><dd>Tape hiss bed: SRC OFF/TAPE (default TAPE), LEVEL (default 32), TONE, MOVE; TEXTURE 2: RATE, WHEN, DUCK. The hiss is under the tape tracks only — never on the drum track.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Sequencer / patterns</h2>
+    <dl>
+      <div class="row"><dt>tap PLAY</dt><dd>Start / stop all four tracks.</dd></div>
+      <div class="row"><dt>tap REC</dt><dd>Playing: record now, on top. Stopped: arm, first note starts.</dd></div>
+      <div class="row"><dt>tap REC</dt><dd>Empty song: play freely, REC on the next 1 closes the loop.</dd></div>
+      <div class="row"><dt>hold REC</dt><dd>Hold 2 seconds: clear the selected track.</dd></div>
+      <div class="row"><dt>hold EDIT + tap OCT−</dt><dd>Undo (OCT+: redo).</dd></div>
+      <div class="row"><dt>hold SEQ + white key 1–16</dt><dd>Set or clear steps 1–16.</dd></div>
+      <div class="row"><dt>hold SEQ + turn KNOB 4</dt><dd>Pattern length (KNOB 2 step size, KNOB 3 swing).</dd></div>
+      <div class="row"><dt>hold EDIT + white key 1–16</dt><dd>Erase that note or drum sound from the loop.</dd></div>
+      <div class="row"><dt>hold GLO + white key 1–4</dt><dd>Mute tracks 1–4 (keys 5–8: solo).</dd></div>
+      <div class="row"><dt>hold GLO + white key 16</dt><dd>Tap tempo.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Effects</h2>
+    <dl>
+      <div class="row"><dt>hold FX + white key 1–16</dt><dd>Punch-in effect while held (loops, stutter, reverse…).</dd></div>
+      <div class="row"><dt>hold FX + black key 1–11</dt><dd>More punch-ins: kills, rewind, freeze, fade out…</dd></div>
+      <div class="row"><dt>hold FX + turn KNOB 1</dt><dd>Master DJ filter (KNOB 2 dust, KNOB 3 duck).</dd></div>
+      <div class="row"><dt>hold FX + turn KNOB 4</dt><dd>Filter (HP/LP) of the selected track.</dd></div>
+      <div class="row"><dt>tap FX</dt><dd>Track sends: drive, chorus, delay, reverb.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Saving &amp; loading</h2>
+    <dl>
+      <div class="row"><dt>hold SAVE + white key 5–8</dt><dd>Save the loop as section A–D (used: press twice).</dd></div>
+      <div class="row"><dt>hold SAVE + white key 1–4</dt><dd>Play section A–D (on the next bar if playing).</dd></div>
+      <div class="row"><dt>tap SAVE</dt><dd>On TRACKS: song screen; elsewhere: presets and section pages.</dd></div>
+      <div class="row"><dt>Sample editor</dt><dd><b>fmtron-editor.html</b> in Chrome/Edge: Sample edit (pick, order and name your 12 tape instruments; Cassette drums fixed) → Install (Connect → Install selected over USB, from any FM-1 firmware). Download .fwsc works too.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Recovery</h2>
+    <dl>
+      <div class="row"><dt>hold OCT− + power on</dt><dd>USB rescue mode: reinstall from the web installer.</dd></div>
+      <div class="row"><dt>hold OCT− + hold OCT+ + power on</dt><dd>Hardware calibration: teach each button and knob.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul>
+      <li><b>Default 12:</b> CHOIR, ORCHESTRA, VIBES, BASSOON, CELLO, CHURCH ORG, KEYS A, COMB BRASS, FLUTE, WOODWIND, TROMBONE, TENOR SAX — changeable in the sample editor (24 instruments in the library).</li>
+      <li>Keys play the tape instrument on tracks 1–3 (one A3 sample pitched across the keyboard); on track 4 the white keys are the 16 Cassette drum sounds.</li>
+      <li>The drums are 8 kHz with 0.7 s tails, a hidden low-pass and gentle bus saturation — comfortably lo-fi, hiss-free.</li>
+      <li>Every function button is a layer: hold it and the keys and knobs change job.</li>
+      <li>Autosave: stop and leave it 2.5 s; it comes back as you left it at power-on.</li>
+      <li>A short tap of FX, SEL, EDIT, GLO, ARP, SEQ or SAVE opens its pages instead.</li>
+      <li>The REC screen (REC while stopped): KNOB 1 free / tempo, KNOB 2 bars, KNOB 3 count-in.</li>
+      <li>Everything is played live: there are no factory patterns.</li>
+    </ul>
+  </section>
+
+  <footer>
+    A community cheat sheet modeled on The Firmware Hub's SLOOP sheet — when in doubt, the source is right.
+    FMtron is free software under the GNU GPL-3.0, based on Felucca / SLOOP by Leo Kuroshita (@kurogedelic)
+    and the AC79 SDK. Samples are from the DecenTron library. Unofficial firmware: install at your own risk.
+  </footer>
+</div>
+</body>
+</html>

@@ -90,10 +90,11 @@ UI_SMALL static void fmtron_splash(void)
         v += 6;                                         /* "SLOOP 1.0" -> "1.0" under the wordmark */
 #endif
     cv_begin(240, 36, C_BLACK);
-    cv_text(120 - text_w(&FONT_S, v) / 2, 0, &FONT_S, v, RGB(196, 196, 204));
 #ifdef FMTRON
-    cv_text(120 - text_w(&FONT_S, "based on sloop-fm1") / 2, 18, &FONT_S, "based on sloop-fm1", RGB(96, 96, 104));
+    cv_text(120 - text_w(&FONT_S, v) / 2, 0, &FONT_S, v, RGB(198, 176, 240));
+    cv_text(120 - text_w(&FONT_S, "based on sloop-fm1") / 2, 18, &FONT_S, "based on sloop-fm1", RGB(110, 96, 150));
 #else
+    cv_text(120 - text_w(&FONT_S, v) / 2, 0, &FONT_S, v, RGB(196, 196, 204));
     cv_text(120 - text_w(&FONT_S, "based on felucca") / 2, 18, &FONT_S, "based on felucca", RGB(96, 96, 104));
 #endif
     cv_blit(0, 202);

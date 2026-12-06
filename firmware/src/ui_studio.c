@@ -44,6 +44,8 @@ UI_SMALL static int on_drum_page(void) { return !ui.home && cur_page()->scope ==
 /* ---------------------------------------------------------------- style --- */
 /* TE_G1 .. TE_G4: the greys (tiles, empty steps, labels, secondary text), gfx.c (2.7: on a theme's background) */
 #define TE_RED RGB(255, 44, 52)          /* recording, erasing */
+#define TE_ICE RGB(168, 216, 234)        /* FMtron: the selected track's whole line on TRACKS (ice blue, reversed) */
+#define TE_ICEDIM RGB(96, 144, 176)      /* the reversed line's mid tone (empty steps, level track) */
 /* TE_COL, TE_MID, TE_DIM: the tracks' colours, gfx.c (2.7: a theme may set them) */
 #define TE_DRUM TE_COL[3]
 
@@ -250,7 +252,11 @@ UI_SMALL static void studio_tracks_draw(void)
             te_lower(e, "drums", sizeof e);
         } else {
             trk_short_name(i, b);
+#ifdef FMTRON
+            e[0] = 0;               /* FMtron HOME/TRACKS: no "sample" engine label next to the preset */
+#else
             te_lower(e, ENGINES[t->eng_req % NENGINES]->name, sizeof e);
+#endif
         }
         b[13] = 0;
         h = studio_hash(selected + level * 7u + silent * 997u + rec * 1999u + solo * 4999u + len * 37u +
@@ -259,14 +265,28 @@ UI_SMALL static void studio_tracks_draw(void)
         if (!ui.force && h == rows[i]) continue;
         rows[i] = h;
         cv_begin(240, 36, C_BLACK);
-        cv_rect(2, 3, 26, 30, selected ? col : dim);   /* the track tile */
-        {
+        if (selected)
+            cv_rect(0, 0, 240, 36, TE_ICE);   /* reversed line: ice-blue ground, dark drawing on top */
+        {   /* the track number on a tape reel (was a plain tile) */
+            int32_t cx = 15, cy = 18, r = 12, k;
+            uint16_t rc = selected ? C_BLACK : col;
             char n[2] = {(char)('1' + i), 0};
-            cv_text(11, 10, &FONT_S, n, selected ? C_BLACK : col);
+            for (k = -r; k <= r; k++) {
+                int32_t j = 0;
+                while ((j + 1) * (j + 1) + k * k <= r * r)
+                    j++;
+                cv_rect(cx - j, cy + k, 1, 1, rc);
+                cv_rect(cx + j, cy + k, 1, 1, rc);
+            }
+            cv_line(cx, cy, cx, cy - r + 1, rc);          /* spokes */
+            cv_line(cx, cy, cx - 10, cy + 6, rc);
+            cv_line(cx, cy, cx + 10, cy + 6, rc);
+            cv_rect(cx - 4, cy - 5, 9, 10, selected ? TE_ICE : C_BLACK);   /* hub, cleared for the number */
+            cv_text(cx - 2, cy - 4, &FONT_S, n, rc);
         }
-        cv_text(34, 1, &FONT_S, b, selected ? C_WHITE : TE_G4);
+        cv_text(34, 1, &FONT_S, b, selected ? C_BLACK : TE_G4);
         if (34 + text_w(&FONT_S, b) + 6 + text_w(&FONT_S, e) < 196)
-            cv_text(34 + text_w(&FONT_S, b) + 6, 1, &FONT_S, e, selected ? col : TE_G3);
+            cv_text(34 + text_w(&FONT_S, b) + 6, 1, &FONT_S, e, selected ? C_BLACK : TE_G3);
         if (rec) {
             cv_rect(200, 2, 36, 15, TE_RED);
             cv_text(206, 1, &FONT_S, "rec", C_WHITE);
@@ -274,7 +294,7 @@ UI_SMALL static void studio_tracks_draw(void)
             cv_rect(200, 2, 36, 15, C_WHITE);
             cv_text(202, 1, &FONT_S, "solo", C_BLACK);
         } else if (silent) {
-            cv_text(204, 1, &FONT_S, "mute", TE_G3);
+            cv_text(204, 1, &FONT_S, "mute", selected ? C_BLACK : TE_G3);
         }
         for (j = 0; j < 16u; j++) {                    /* the 16 steps in view */
             uint32_t p = bank * 16u + j, on = 0;
@@ -290,15 +310,17 @@ UI_SMALL static void studio_tracks_draw(void)
                 }
             }
             cv_rect(34 + (int32_t)j * 10, 21, 8, 9,
-                    !on ? C_BLACK : on == 2u ? (silent ? TE_G3 : selected ? col : dim) : TE_G1);
+                    !on ? (selected ? TE_ICE : C_BLACK) :
+                    on == 2u ? (silent ? (selected ? TE_ICEDIM : TE_G3) : (selected ? C_BLACK : dim)) :
+                               (selected ? TE_ICEDIM : TE_G1));
             if (on == 2u && !selected && !silent)
                 cv_rect(34 + (int32_t)j * 10, 21, 8, 2, col);
             if (song.playing && p == pos)
-                cv_rect(34 + (int32_t)j * 10, 31, 8, 2, C_WHITE);
+                cv_rect(34 + (int32_t)j * 10, 31, 8, 2, selected ? (on == 2u ? C_WHITE : C_BLACK) : C_WHITE);
         }
-        cv_rect(198, 23, 38, 5, TE_G1);                /* the level */
+        cv_rect(198, 23, 38, 5, selected ? TE_ICEDIM : TE_G1);                /* the level */
         if (!silent)
-            cv_rect(198, 23, (int32_t)level * 38 / 127, 5, selected ? col : TE_G3);
+            cv_rect(198, 23, (int32_t)level * 38 / 127, 5, selected ? C_BLACK : TE_G3);
         cv_blit(0, 40 + i * 36);
     }
     {   /* KNOB 1 swing (the global groove), 2 level, 3 steps, 4 pan of the selected track */
