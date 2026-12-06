@@ -43,6 +43,13 @@
   .objs .nm{flex:1}
   .objs .meta{color:var(--muted);font-size:11.5px}
   .objs li.empty{opacity:.55}
+  .arrRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);
+    border-radius:8px;background:var(--panel2);margin-bottom:6px}
+  .arrRow .idx{color:var(--muted);width:26px;text-align:right}
+  .arrRow input[type=number]{font:inherit;font-size:13px;background:var(--panel2);color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;width:64px;padding:4px 6px}
+  .arrRow button{padding:4px 9px}
+  .arrRow.emptySec{border-color:var(--warn)}
   .log{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.5;color:var(--muted);
     min-height:64px;max-height:220px;overflow:auto;padding:10px 12px;border-radius:9px;
     background:#060509;border:1px solid var(--line)}
@@ -69,7 +76,7 @@
       <a href="../cheatsheet.html">Cheat sheet</a>
     </nav>
   </header>
-  <div class="sub">BACKUP, RESTORE &amp; LIVE CAPTURE · FM-1</div>
+  <div class="sub">BACKUP, RESTORE, ARRANGEMENT &amp; LIVE CAPTURE · FM-1</div>
   <div class="rule"></div>
 
   <section class="panel">
@@ -108,6 +115,25 @@
       </div>
     </section>
   </div>
+
+  <section class="panel">
+    <h2>Arrangement (song order)</h2>
+    <p class="hint">The FM-1's stored song order (the SONG screen): sections A–D, each held for a number of
+    bars. Read it from the device, edit it here — <b>every change is written to the FM-1 at once</b> and you
+    see the device's new order echoed back. Stop playback on the device first: the firmware only accepts a
+    new song order while stopped. Amber rows use a section that holds nothing yet (stored in Backup above).</p>
+    <div class="bar">
+      <button id="arrRefresh" disabled>Read arrangement from FM-1</button>
+      <span class="device" id="arrState">not read yet</span>
+    </div>
+    <div id="arrEditor" hidden>
+      <div id="arrRows"></div>
+      <div class="bar" style="margin-top:10px">
+        <button id="arrAdd">+ Add entry</button>
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="arrLoop"> Loop song</label>
+      </div>
+    </div>
+  </section>
 
   <section class="panel">
     <h2>Live record (WAV)</h2>
@@ -226,12 +252,12 @@ class EdClient {
     const proto = a[i++] ?? 0;
     return { version, nEng, pCount, gCount, nStep, engines, ntrk, proto };
   }
-  async bkList() {
-    try { await this.request(ED.PING, [], 3000); this.onLog("device ping ok — asking for the object list…"); }
-    catch (e) { this.onLog(`device ping timed out (${e.message}) — trying BK_LIST anyway`, "warn"); }
+  async bkList(quiet) {
+    try { await this.request(ED.PING, [], 3000); if (!quiet) this.onLog("device ping ok — asking for the object list…"); }
+    catch (e) { if (!quiet) this.onLog(`device ping timed out (${e.message}) — trying BK_LIST anyway`, "warn"); }
     let a;
     try { a = await this.request(ED.BK_LIST, [], 15000); }
-    catch (e) { this.onLog("BK_LIST timed out once, retrying…", "warn"); a = await this.request(ED.BK_LIST, [], 15000); }
+    catch (e) { if (!quiet) this.onLog("BK_LIST timed out once, retrying…", "warn"); a = await this.request(ED.BK_LIST, [], 15000); }
     if (a[0] !== 0) throw new Error(`BK_LIST refused (rc ${a[0]}${a[0] === 4 ? ": no flash / unknown flash chip" : ""})`);
     const count = a[1];
     const out = [];
@@ -442,6 +468,7 @@ $("connect").onclick = async () => {
       `Firmware ${info.version} · protocol v${info.proto} · ${info.ntrk} tracks · ${info.engines.join(", ") || "—"}`;
     $("downloadBackup").disabled = false;
     $("diagnoseBtn").disabled = false;
+    $("arrRefresh").disabled = false;
     $("restoreBtn").disabled = !$("backupFile").files.length;
     setState("connected");
     status(`Connected: ${info.version} (protocol v${info.proto}).`, "ok");
@@ -595,6 +622,123 @@ $("restoreBtn").onclick = async () => {
     setState("error");
   } finally { state.busy = false; }
 };
+
+/* ---- arrangement (song order): settings object bytes 48..83 (firmware persist_t + arranger.h) ----
+ * Edited over the backup protocol: LIST (snapshot) -> GET object 1 (settings) -> patch the
+ * 36-byte arrangement at offset 48 -> PUT object 1 back. settings_restore applies it at once
+ * (rc 3 while playing); we then re-read so the editor always shows the device's own order. */
+const ARR_OFF = 48, ARR_SEC = ["A", "B", "C", "D"];
+let arrData = null;          /* {loop, entries:[{scene,bars}]} as shown/edited */
+let arrReadyMask = 0;        /* sections A..D holding stored content (BK_LIST lens of objects 2..5) */
+let arrApplying = false;
+function arrParseSettings(s) {
+  const count = Math.max(0, Math.min(16, s[ARR_OFF] | 0));
+  const entries = [];
+  for (let i = 0; i < count; i++)
+    entries.push({ scene: (s[ARR_OFF + 4 + 2 * i] | 0) & 3, bars: Math.max(1, Math.min(64, s[ARR_OFF + 5 + 2 * i] | 0)) });
+  return { loop: !!s[ARR_OFF + 1], entries: entries.length ? entries : [{ scene: 0, bars: 4 }] };
+}
+function arrWriteSettings(base) {
+  const s = new Uint8Array(base);
+  s[ARR_OFF] = arrData.entries.length;
+  s[ARR_OFF + 1] = arrData.loop ? 1 : 0;
+  s[ARR_OFF + 2] = 0; s[ARR_OFF + 3] = 0;
+  arrData.entries.forEach((e, i) => {
+    s[ARR_OFF + 4 + 2 * i] = e.scene & 3;
+    s[ARR_OFF + 5 + 2 * i] = Math.max(1, Math.min(64, e.bars | 0));
+  });
+  return s;
+}
+async function arrReadBase() {   /* LIST (fresh snapshot) + the settings object */
+  const list = await state.client.bkList(true);
+  arrReadyMask = 0;
+  for (const o of list) if (o.id >= 2 && o.id <= 5 && o.len) arrReadyMask |= 1 << (o.id - 2);
+  const so = list.find((o) => o.id === 1);
+  if (!so || so.len < 84) throw new Error("device settings object has no arrangement (old firmware?)");
+  return state.client.bkGet(1, so.len);
+}
+function arrSummary() {
+  return arrData.entries.map((e) => ARR_SEC[e.scene] + "×" + e.bars).join(" ") + (arrData.loop ? " · loop" : "");
+}
+function arrRender() {
+  const box = $("arrRows"); box.innerHTML = "";
+  $("arrLoop").checked = arrData.loop;
+  arrData.entries.forEach((e, i) => {
+    const row = document.createElement("div");
+    row.className = "arrRow" + (((arrReadyMask >> e.scene) & 1) ? "" : " emptySec");
+    const idx = document.createElement("span"); idx.className = "idx"; idx.textContent = (i + 1) + ".";
+    const sel = document.createElement("select"); sel.title = "section";
+    ARR_SEC.forEach((nm, sc) => {
+      const op = document.createElement("option");
+      op.value = sc; op.textContent = nm + (((arrReadyMask >> sc) & 1) ? "" : " (empty)");
+      sel.append(op);
+    });
+    sel.value = e.scene;
+    sel.onchange = () => { arrData.entries[i].scene = +sel.value; arrApply(); };
+    const bars = document.createElement("input");
+    bars.type = "number"; bars.min = 1; bars.max = 64; bars.value = e.bars; bars.title = "bars";
+    bars.onchange = () => {
+      const v = Math.max(1, Math.min(64, Math.round(+bars.value) || 4));
+      arrData.entries[i].bars = v; bars.value = v; arrApply();
+    };
+    const barsLbl = document.createElement("span"); barsLbl.className = "device"; barsLbl.textContent = "bars";
+    const up = document.createElement("button"); up.textContent = "↑"; up.disabled = i === 0;
+    up.onclick = () => { const t = arrData.entries[i - 1]; arrData.entries[i - 1] = arrData.entries[i]; arrData.entries[i] = t; arrApply(); };
+    const dn = document.createElement("button"); dn.textContent = "↓"; dn.disabled = i === arrData.entries.length - 1;
+    dn.onclick = () => { const t = arrData.entries[i + 1]; arrData.entries[i + 1] = arrData.entries[i]; arrData.entries[i] = t; arrApply(); };
+    const del = document.createElement("button"); del.textContent = "×"; del.title = "remove entry";
+    del.disabled = arrData.entries.length <= 1;
+    del.onclick = () => { arrData.entries.splice(i, 1); arrApply(); };
+    row.append(idx, sel, bars, barsLbl, up, dn, del);
+    box.append(row);
+  });
+  $("arrAdd").disabled = arrData.entries.length >= 16;
+}
+async function arrApply() {
+  if (arrApplying || state.busy || !state.client || !arrData) return;
+  arrApplying = true; state.busy = true;
+  const st = $("arrState");
+  st.textContent = "writing to FM-1…";
+  try {
+    const base = await arrReadBase();
+    await state.client.bkPut(1, arrWriteSettings(base));
+    arrData = arrParseSettings(await arrReadBase());   /* show the device's own order after the write */
+    arrRender();
+    st.textContent = "on device: " + arrSummary();
+    log(`arrangement saved to FM-1: ${arrSummary()}`, "ok");
+    status("Arrangement saved to the FM-1.", "ok");
+  } catch (e) {
+    const stopped = /rc 3|stop playback/i.test(e.message || "");
+    log(stopped ? "FM-1 refused the arrangement change (rc 3) — stop playback on the device, then edit again"
+                : (e.message || String(e)), "bad");
+    status(stopped ? "Stop playback on the FM-1 to apply arrangement changes." : (e.message || String(e)), "bad");
+    st.textContent = "on device (unchanged)";
+    try { arrData = arrParseSettings(await arrReadBase()); arrRender(); } catch (_) {}
+  } finally { arrApplying = false; state.busy = false; }
+}
+$("arrRefresh").onclick = async () => {
+  if (state.busy || !state.client) return;
+  state.busy = true; $("arrState").textContent = "reading…";
+  try {
+    arrData = arrParseSettings(await arrReadBase());
+    let note = "";
+    try { const l = await state.client.request(77, [0], 3000); if (l[1] & 1) note = " · device is playing — changes apply once stopped"; } catch (_) {}
+    arrRender();
+    $("arrEditor").hidden = false;
+    $("arrState").textContent = "on device: " + arrSummary() + note;
+    log("arrangement read from FM-1", "ok");
+  } catch (e) {
+    $("arrState").textContent = "read failed";
+    log(e.message || String(e), "bad");
+  } finally { state.busy = false; }
+};
+$("arrAdd").onclick = () => {
+  if (arrData && arrData.entries.length < 16) {
+    arrData.entries.push({ scene: arrData.entries[arrData.entries.length - 1].scene, bars: 4 });
+    arrApply();
+  }
+};
+$("arrLoop").onchange = () => { if (arrData) { arrData.loop = $("arrLoop").checked; arrApply(); } };
 
 /* ---- live capture (USB audio in -> WAV) ---- */
 const cap = { ctx: null, stream: null, worklet: null, analyser: null, recording: false, chunksL: [], chunksR: [], frames: 0, t0: 0, timer: null, raf: 0, wavBlob: null };
