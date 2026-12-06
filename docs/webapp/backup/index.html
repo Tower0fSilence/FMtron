@@ -187,20 +187,22 @@ function crc32(bytes) {
   for (let i = 0; i < bytes.length; i++) c = CRC32_T[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
-const ED = { INFO: 1, SMP_BEGIN: 11, SMP_WRITE: 12, SMP_END: 13, SMP_ERASE: 14, BK_LIST: 34, BK_GET: 35, BK_PUT: 36 };
+const ED = { INFO: 1, SMP_BEGIN: 11, SMP_WRITE: 12, SMP_END: 13, SMP_ERASE: 14, PING: 25, BK_LIST: 34, BK_GET: 35, BK_PUT: 36 };
 const BK_NAMES = { 0: "Working project (current song)", 1: "Settings", 2: "Section A", 3: "Section B",
   4: "Section C", 5: "Section D", 6: "User presets bank 1", 7: "User presets bank 2",
   8: "FM6 patch bank", 9: "SYN drum kits", 10: "MIDI learn & channels", 11: "Theme",
   32: "User sample USR1", 33: "User sample USR2", 34: "User sample USR3", 35: "User sample USR4" };
 class EdClient {
-  constructor(link) { this.link = link; }
+  constructor(link, onLog) { this.link = link; this.onLog = onLog || (() => {}); }
   async request(cmd, args, timeout = 4000) {
-    this.link.send([0xF0, 0x7D, 0x46, 0x4C, cmd, ...args, 0xF7]);
+    const rx0 = this.link.rx || 0;
+    if (!this.link.send([0xF0, 0x7D, 0x46, 0x4C, cmd, ...args, 0xF7]))
+      throw new Error(`MIDI send failed for command ${cmd} (port gone? replug the FM-1, then Connect again)`);
     const end = Date.now() + timeout;
     for (;;) {
       const left = end - Date.now();
-      if (left <= 0) throw new Error(`timeout waiting for reply to command ${cmd}` +
-        (this.link.debug?.length ? ` (last packets: ${this.link.debug.slice(-6).join(" | ")})` : ""));
+      if (left <= 0) throw new Error(`timeout waiting for reply to command ${cmd} (${(this.link.rx || 0) - rx0} packet(s) arrived) ` +
+        (this.link.debug?.length ? `(last packets: ${this.link.debug.slice(-6).join(" | ")})` : ""));
       const pkt = await this.link.recv(left);
       if (!pkt) continue;
       if (pkt[0] !== 0xF0 || pkt[pkt.length - 1] !== 0xF7 || pkt.length < 6) continue;
@@ -224,9 +226,11 @@ class EdClient {
     return { version, nEng, pCount, gCount, nStep, engines, ntrk, proto };
   }
   async bkList() {
+    try { await this.request(ED.PING, [], 3000); this.onLog("device ping ok — asking for the object list…"); }
+    catch (e) { this.onLog(`device ping timed out (${e.message}) — trying BK_LIST anyway`, "warn"); }
     let a;
-    try { a = await this.request(ED.BK_LIST, [], 8000); }
-    catch (e) { a = await this.request(ED.BK_LIST, [], 8000); }   /* one retry: a dropped first reply must not kill the backup */
+    try { a = await this.request(ED.BK_LIST, [], 15000); }
+    catch (e) { this.onLog("BK_LIST timed out once, retrying…", "warn"); a = await this.request(ED.BK_LIST, [], 15000); }
     if (a[0] !== 0) throw new Error(`BK_LIST refused (rc ${a[0]}${a[0] === 4 ? ": no flash / unknown flash chip" : ""})`);
     const count = a[1];
     const out = [];
@@ -334,9 +338,10 @@ function parseIdentity(pkt) {
 class MidiLink {
   constructor(input, output) {
     this.input = input; this.output = output; this.q = []; this.waiters = [];
-    this.frag = null; this.debug = [];
+    this.frag = null; this.debug = []; this.rx = 0;
     input.onmidimessage = (ev) => {
       const d = Array.from(ev.data);
+      this.rx++;
       this.debug.push(d.slice(0, 10).join(" ") + (d.length > 10 ? ` …(${d.length}B)` : ""));
       if (this.debug.length > 40) this.debug.shift();
       if (d[0] === 0xF0) this.frag = d.slice();
@@ -420,7 +425,7 @@ $("connect").onclick = async () => {
       log("FM-1 not found (see MIDI ports line above)", "bad");
       return;
     }
-    const client = new EdClient(dev.link);
+    const client = new EdClient(dev.link, log);
     let info = dev.info;
     try { if (!info) info = await client.info(); }
     catch (e) {
