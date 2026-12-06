@@ -5,10 +5,11 @@ Free and open source (GPL-3.0), based on <a href="https://github.com/hugelton/Fe
 </p>
 
 <p align="center">
-<a href="docs/webapp/cheatsheet.html"><b>Cheat sheet</b></a> ·
-<a href="#install">Install</a> ·
-<a href="#building">Building</a> ·
-<a href="../../releases">Releases</a>
+<a href="https://tower0fsilence.github.io/FMtron/webapp/emulator/"><b>Try FMtron online</b></a> ·
+<a href="https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html">Sample editor &amp; installer</a> ·
+<a href="https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html">Cheat sheet</a> ·
+<a href="https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc">Download firmware</a> ·
+<a href="https://github.com/Tower0fSilence/FMtron/releases">Releases</a>
 </p>
 
 ---
@@ -32,10 +33,20 @@ instruments and a fixed Cassette drum kit**, keeping the full SLOOP sequencer wo
 Boot and HOME both show the Mellotron tape animation; on the TRACKS screen the selected
 track's line is reversed ice blue. Everything is played live — no factory patterns.
 
+## Try it in your browser
+
+- **Emulator (FMtron preinstalled):** https://tower0fsilence.github.io/FMtron/webapp/emulator/
+- **Sample editor &amp; installer:** https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html
+- **Cheat sheet:** https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html
+- **Firmware package:** https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc
+- **Repository:** https://github.com/Tower0fSilence/FMtron
+- **Release v1.0.0:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.0.0
+
 ## Install
 
-Use the **web sample editor** (`fmtron-editor.html`, built with the firmware — see
-[Building](#building)) in Chrome or Edge:
+Use the **web sample editor** — live at
+https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html
+(or the locally built `fmtron-editor.html`, see [Building](#building)) in Chrome or Edge:
 
 1. **Sample edit** — tick exactly 12 instruments, reorder with ↑ ↓, rename if you like.
    Cassette drums are always included.
@@ -78,7 +89,7 @@ see `tools/gen_fmtron_samples.py`).
 
 ## Documentation
 
-- [Cheat sheet](docs/webapp/cheatsheet.html) — controls at a glance
+- [Cheat sheet](https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html) — controls at a glance ([source](docs/webapp/cheatsheet.html))
 - `GUIDE.md` / `SLOOP.md` — the upstream SLOOP manuals; the sequencer workflow,
   layers, saving and effects are shared with FMtron (differences are in the cheat sheet)
 
