@@ -7,6 +7,7 @@ Free and open source (GPL-3.0), based on <a href="https://github.com/hugelton/Fe
 <p align="center">
 <a href="https://tower0fsilence.github.io/FMtron/webapp/emulator/"><b>Try FMtron online</b></a> ·
 <a href="https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html">Sample editor &amp; installer</a> ·
+<a href="https://tower0fsilence.github.io/FMtron/webapp/backup/">Backup, arrangement &amp; record</a> ·
 <a href="https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html">Cheat sheet</a> ·
 <a href="https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc">Download firmware</a> ·
 <a href="https://github.com/Tower0fSilence/FMtron/releases">Releases</a>
@@ -37,7 +38,8 @@ track's line is reversed ice blue. Everything is played live — no factory patt
 
 - **Emulator (FMtron preinstalled):** https://tower0fsilence.github.io/FMtron/webapp/emulator/
 - **Sample editor &amp; installer:** https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html
-- **Backup &amp; live capture:** https://tower0fsilence.github.io/FMtron/webapp/backup/
+- **Backup, arrangement &amp; live capture:** https://tower0fsilence.github.io/FMtron/webapp/backup/
+  (save/restore everything, edit the song order live on the device, record the USB audio output to WAV)
 - **Cheat sheet:** https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html
 - **Firmware package:** https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc
 - **Repository:** https://github.com/Tower0fSilence/FMtron
