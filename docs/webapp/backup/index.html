@@ -90,6 +90,7 @@
       sections A–D, user preset banks, SYN drum kits, MIDI learn, your theme and the user
       sample slots — one <code>.fmtron-backup.json</code> file.</p>
       <div class="bar"><button class="primary" id="downloadBackup" disabled>Download backup</button></div>
+      <div class="bar" id="backupLinkBar" hidden><a id="backupDownloadLink" href="#" download>↓ backup</a></div>
       <ul class="objs" id="backupList"></ul>
     </section>
 
@@ -208,8 +209,8 @@ class EdClient {
       return pkt.slice(5, -1);
     }
   }
-  async info() {
-    const a = await this.request(ED.INFO, [], 3000);
+  async info(timeout = 3000) {
+    const a = await this.request(ED.INFO, [], timeout);
     let i = 0;
     const str = () => { let s = ""; while (i < a.length && a[i]) s += String.fromCharCode(a[i++]); i++; return s; };
     const version = str();
@@ -350,9 +351,24 @@ class MidiLink {
   }
   close() { this.input.onmidimessage = null; }
 }
-async function findDevice(access) {
+async function handshakeId(link, tries = 3) {
+  link.q.length = 0;
+  for (let t = 0; t < tries; t++) {
+    if (!link.send(HS_QUERY)) return null;
+    const end = Date.now() + 1000;
+    while (Date.now() < end) {
+      const pkt = await link.recv(end - Date.now());
+      if (!pkt) break;
+      const id = parseIdentity(pkt);
+      if (id) return id;
+    }
+  }
+  return null;
+}
+async function findDevice(access, log) {
   const outs = [...access.outputs.values()];
   const inputs = [...access.inputs.values()].filter((i) => i.state !== "disconnected");
+  log(`MIDI ports: in=[${inputs.map((i) => i.name || "?").join(", ")}] out=[${outs.map((o) => o.name || "?").join(", ")}]`);
   const named = /fm-1|felucca|sloop|clipper|ota|composite|sinco|usb-midi|hadal/i;
   const ordered = [...inputs.filter((i) => named.test(i.name || "")), ...inputs.filter((i) => !named.test(i.name || ""))];
   for (const input of ordered) {
@@ -362,12 +378,12 @@ async function findDevice(access) {
     for (const output of (cands.length ? cands : live)) {
       try { await input.open(); await output.open(); } catch (_) { continue; }
       const link = new MidiLink(input, output);
-      for (let t = 0; t < 2; t++) {
-        link.send(HS_QUERY);
-        const pkt = await link.recv(1000);
-        const id = pkt ? parseIdentity(pkt) : null;
-        if (id) return { link, id, name: input.name };
-      }
+      /* editor INFO first (the app and USB RESCUE answer it), OTA handshake as fallback */
+      let info = null;
+      try { info = await new EdClient(link).info(1200); } catch (_) { /* not an editor-protocol port */ }
+      if (info) return { link, id: { text: info.version, model: "FM-1", version: 0 }, name: input.name, info };
+      const id = await handshakeId(link);
+      if (id) return { link, id, name: input.name, info: null };
       link.close();
     }
   }
@@ -386,15 +402,15 @@ $("connect").onclick = async () => {
   deviceLine("Waiting for the FM-1… (allow MIDI access)");
   try {
     const access = await navigator.requestMIDIAccess({ sysex: true });
-    const dev = await findDevice(access);
+    const dev = await findDevice(access, log);
     if (!dev) {
       deviceLine("FM-1 not found — USB cable connected and powered on?", "bad");
-      log("FM-1 not found (no device answered the handshake)", "bad");
+      log("FM-1 not found (see MIDI ports line above)", "bad");
       return;
     }
     const client = new EdClient(dev.link);
-    let info;
-    try { info = await client.info(); }
+    let info = dev.info;
+    try { if (!info) info = await client.info(); }
     catch (e) {
       dev.link.close();
       deviceLine(`${dev.id.text} is in update mode — power-cycle it into FMtron, then Connect again`, "warn");
@@ -455,9 +471,18 @@ $("downloadBackup").onclick = async () => {
       setProgress(list.length ? (done / list.length) * 100 : 100);
     }
     const file = { format: "fmtron-backup", version: 1, firmware: state.info?.version || "?", date: new Date().toISOString(), objects };
-    download(`fmtron-backup-${stamp()}.json`, new Blob([JSON.stringify(file)], { type: "application/json" }));
-    log(`backup saved (${objects.length} objects)`, "ok");
-    status("Backup saved.", "ok");
+    /* A visible link, not a programmatic click: browsers block file saves triggered from async code
+       (after seconds of chunk transfers) as non-gesture downloads. The user's click on this link always works. */
+    const name = `fmtron-backup-${stamp()}.json`;
+    const link = $("backupDownloadLink");
+    if (link.href.startsWith("blob:")) URL.revokeObjectURL(link.href);
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: "application/json" }));
+    link.download = name;
+    link.textContent = `↓ ${name} (${(JSON.stringify(file).length / 1024).toFixed(1)} KiB) — click to save`;
+    link.hidden = false;
+    $("backupLinkBar").hidden = false;
+    log(`backup ready (${objects.length} objects) — click the download link to save it`, "ok");
+    status("Backup ready — click the download link to save.", "ok");
     setState("ready");
   } catch (e) {
     log(e.message || String(e), "bad");
