@@ -78,6 +78,7 @@
     editor protocol (SysEx). Restore writes flash — stop playback on the device first.</p>
     <div class="bar">
       <button class="primary" id="connect">Connect FM-1</button>
+      <button id="diagnoseBtn" disabled>Diagnose connection</button>
       <span class="device" id="deviceState">Not connected</span>
     </div>
     <div class="device" id="deviceInfo"></div>
@@ -440,6 +441,7 @@ $("connect").onclick = async () => {
     $("deviceInfo").textContent =
       `Firmware ${info.version} · protocol v${info.proto} · ${info.ntrk} tracks · ${info.engines.join(", ") || "—"}`;
     $("downloadBackup").disabled = false;
+    $("diagnoseBtn").disabled = false;
     $("restoreBtn").disabled = !$("backupFile").files.length;
     setState("connected");
     status(`Connected: ${info.version} (protocol v${info.proto}).`, "ok");
@@ -449,6 +451,23 @@ $("connect").onclick = async () => {
     deviceLine(e.message || String(e), "bad");
     log(e.message || String(e), "bad");
   }
+};
+
+$("diagnoseBtn").onclick = async () => {
+  if (!state.client || state.busy) return;
+  state.busy = true;
+  const steps = [[ED.PING, "PING (7 B reply)"], [ED.INFO, "INFO (~31 B)"], [4, "DUMP (~234 B)"], [ED.BK_LIST, "BK_LIST (~173 B)"]];
+  for (const [cmd, name] of steps) {
+    const t0 = Date.now();
+    try {
+      const a = await state.client.request(cmd, [], cmd === ED.BK_LIST ? 15000 : 6000);
+      log(`${name}: reply in ${Date.now() - t0} ms, ${a.length} arg bytes`, "ok");
+    } catch (e) {
+      log(`${name}: FAILED — ${e.message}`, "bad");
+      break;
+    }
+  }
+  state.busy = false;
 };
 
 /* ---- backup / restore ---- */
