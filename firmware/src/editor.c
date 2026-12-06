@@ -102,6 +102,39 @@ UI_SMALL static void ed_pack7(const uint8_t *p, uint32_t n)      /* pack7: a top
     }
 }
 static uint8_t ed_smp_buf[512] __attribute__((aligned(4)));
+#if FELUCCA_FLASH
+/* CRC of a flash range read through the SPI driver (st_read), in 256-byte windows, never by
+ * dereferencing the XIP window: on a P25Q80 unit the preset-bank CRC read through XIP hung the
+ * CPU (watchdog reboot) in BK_LIST although the same bytes read fine at boot. The SPI path is the
+ * one storage.c itself uses. ed_crc_upd is st_crc32's inner loop, for chunked running CRCs. */
+UI_SMALL static uint32_t ed_crc_upd(uint32_t c, const uint8_t *p, uint32_t n)
+{
+    static const uint32_t T[16] = {   /* identical to storage.c st_crc32's table */
+        0x00000000u, 0x1DB71064u, 0x3B6E20C8u, 0x26D930ACu, 0x76DC4190u, 0x6B6B51F4u, 0x4DB26158u, 0x5005713Cu,
+        0xEDB88320u, 0xF00F9344u, 0xD6D6A3E8u, 0xCB61B38Cu, 0x9B64C2B0u, 0x86D3D2D4u, 0xA00AE278u, 0xBDBDF21Cu};
+    while (n--) {
+        c ^= *p++;
+        c = (c >> 4) ^ T[c & 15u];
+        c = (c >> 4) ^ T[c & 15u];
+    }
+    return c;
+}
+UI_SMALL static uint32_t ed_flash_crc(uint32_t off, uint32_t len)
+{
+    static uint8_t buf[256] __attribute__((aligned(4)));   /* its own: callers keep ed_smp_buf live */
+    uint32_t c = 0xFFFFFFFFu;
+    while (len) {
+        uint32_t k = len > 256u ? 256u : len;
+        if (st_read(off, buf, k))
+            break;
+        c = ed_crc_upd(c, buf, k);
+        off += k;
+        len -= k;
+        fm1_wdt_feed();
+    }
+    return ~c;
+}
+#endif
 static uint8_t ed_smp_open[SMP_USER_SLOTS];        /* SMP_BEGIN done, END not yet: WRITE / END may act */
 UI_SMALL static uint32_t ed_smp_slot(uint32_t k) { return SMP_USER_OFF(k); }
 UI_SMALL static void ed_smp_inval(uint32_t k)
@@ -140,8 +173,16 @@ UI_SMALL static int ed_smp_end(uint32_t k, const uint8_t *a, uint32_t na)
             return 2;
     ed_smp_open[k] = 0;
     ed_smp_inval(k);
+#if FELUCCA_FLASH
+    {   /* the header sits in ed_smp_buf, which the SPI CRC reuses chunk by chunk: take its CRC out first */
+        uint32_t want = h->crc;
+        if (ed_flash_crc(ed_smp_slot(k) + SMP_USER_DATA, h->data_len) != want)
+            return 3;
+    }
+#else
     if (st_crc32(smp_user_xip(k) + SMP_USER_DATA, h->data_len) != h->crc)
         return 3;
+#endif
     if (fl_write(ed_smp_slot(k), ed_smp_buf, sizeof(smp_user_hdr_t)))
         return 4;
     ed_smp_inval(k);
@@ -574,6 +615,50 @@ UI_SMALL static uint32_t ed_bk_commit(void)
     return 1;
 }
 
+/* Flash-backed backup objects (the preset banks 6/7 and the user sample slots 32..35) are read over
+ * SPI (storage.c's st_current / st_read), never through the XIP window: BK_LIST rebooted a unit in
+ * the bank CRC read where the bank lies. 1: flash-backed; *len 0 = absent/empty; *crc only when asked. */
+UI_SMALL static int ed_bk_flash(uint32_t id, uint32_t *len, uint32_t *crc)
+{
+    *len = 0;
+    if (crc)
+        *crc = 0;
+    if (id == 6u || id == 7u) {
+        st_hdr_t h;
+        if (st_current(OBJ_UPRESET0 + id - 6u, &h) >= 0 && up_bank_ok((const up_bank_t *)st_buf, (int)h.len)) {
+            *len = h.len;                                   /* st_current already CRC-checked it into st_buf */
+            if (crc)
+                *crc = h.crc;
+        }
+        return 1;
+    }
+    if (id >= 32u && id < 32u + SMP_USER_SLOTS) {
+        const smp_user_hdr_t *hh = (const smp_user_hdr_t *)ed_smp_buf;
+        uint32_t dl = 0;
+        int valid = !st_read(SMP_USER_OFF(id - 32u), ed_smp_buf, SMP_USER_DATA) &&
+                    hh->magic == SMP_USER_MAGIC && hh->version == 1u && hh->nz && hh->nz <= 16u &&
+                    hh->data_len <= SMP_USER_SIZE - SMP_USER_DATA;
+        if (valid)
+            dl = hh->data_len;                              /* out before the CRC reuses the buffer */
+        if (valid) {
+            *len = SMP_USER_DATA + dl;
+            if (crc)
+                *crc = ed_flash_crc(SMP_USER_OFF(id - 32u), *len);
+        }
+        return 1;
+    }
+    return 0;
+}
+UI_SMALL static void ed_bk_flash_read(uint32_t id, uint32_t off, uint8_t *dst, uint32_t n)
+{
+    if (id == 6u || id == 7u) {
+        st_hdr_t h;
+        if (st_current(OBJ_UPRESET0 + id - 6u, &h) >= 0 && off + n <= h.len)
+            memcpy(dst, st_buf + off, n);
+        return;
+    }
+    st_read(SMP_USER_OFF(id - 32u) + off, dst, n);
+}
 UI_SMALL static int ed_backup(uint32_t cmd, const uint8_t *a, uint32_t na)   /* 1: a backup command (reply built) */
 {
     uint32_t i, len, rc;
@@ -591,10 +676,18 @@ UI_SMALL static int ed_backup(uint32_t cmd, const uint8_t *a, uint32_t na)   /* 
         ed_b(rc ? 0u : (uint32_t)sizeof ED_BK_IDS - (ed_bk_obj(10u, &len) && !len ? 1u : 0u) -
                            (ed_bk_obj(11u, &len) && !len ? 1u : 0u));
         for (i = 0; !rc && i < sizeof ED_BK_IDS; i++) {
-            p = ed_bk_obj(ED_BK_IDS[i], &len);
-            if ((ED_BK_IDS[i] == 10u || ED_BK_IDS[i] == 11u) && !len)
+            uint32_t id = ED_BK_IDS[i], crc;
+            if (ed_bk_flash(id, &len, &crc)) {              /* a preset bank / sample slot: SPI reads, no XIP */
+                ed_b(id);
+                ed_bk_u32(len);
+                ed_bk_u32(crc);
+                fm1_wdt_feed();
+                continue;
+            }
+            p = ed_bk_obj(id, &len);
+            if ((id == 10u || id == 11u) && !len)
                 continue;                                 /* (nothing learned / no theme: not in the list) */
-            ed_b(ED_BK_IDS[i]);
+            ed_b(id);
             ed_bk_u32(len);
             ed_bk_u32(st_crc32(p, len));
             fm1_wdt_feed();                               /* (a sample slot: up to 80 KiB through the CRC) */
@@ -603,7 +696,8 @@ UI_SMALL static int ed_backup(uint32_t cmd, const uint8_t *a, uint32_t na)   /* 
     }
     if (cmd == ED_BK_GET) {                               /* id, off (5), count (2) -> id, rc, off, count, data */
         uint32_t off = na >= 6u ? ed_bk_r32(a + 1) : 0u, count = na >= 8u ? (uint32_t)a[6] | (uint32_t)a[7] << 7 : 0u;
-        p = na >= 1u ? ed_bk_obj(a[0], &len) : 0;
+        int flash = na >= 1u && ed_bk_flash(a[0], &len, 0);   /* a preset bank / sample slot: read over SPI */
+        p = flash ? (const uint8_t *)ed_smp_buf : (na >= 1u ? ed_bk_obj(a[0], &len) : 0);
         rc = na != 8u || !p || !count || count > 256u || off > len || count > len - off ? 1u
              : !ed_bk_valid || (a[0] == 0u && ed_bk_put) ? 5u : 0u;   /* 5: LIST first (the snapshot is gone) */
         ed_b(na ? a[0] : 127u);
@@ -611,8 +705,13 @@ UI_SMALL static int ed_backup(uint32_t cmd, const uint8_t *a, uint32_t na)   /* 
         ed_bk_u32(off);
         ed_b(rc ? 0u : count & 127u);
         ed_b(rc ? 0u : count >> 7);
-        if (!rc)
-            ed_pack7(p + off, count);
+        if (!rc) {
+            if (flash) {
+                ed_bk_flash_read(a[0], off, ed_smp_buf, count);
+                ed_pack7(ed_smp_buf, count);
+            } else
+                ed_pack7(p + off, count);
+        }
         return 1;
     }
     if (cmd == ED_BK_PUT) {                               /* op, id, ... -> op, id, rc */
