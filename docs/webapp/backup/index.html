@@ -199,7 +199,8 @@ class EdClient {
     const end = Date.now() + timeout;
     for (;;) {
       const left = end - Date.now();
-      if (left <= 0) throw new Error(`timeout waiting for reply to command ${cmd}`);
+      if (left <= 0) throw new Error(`timeout waiting for reply to command ${cmd}` +
+        (this.link.debug?.length ? ` (last packets: ${this.link.debug.slice(-6).join(" | ")})` : ""));
       const pkt = await this.link.recv(left);
       if (!pkt) continue;
       if (pkt[0] !== 0xF0 || pkt[pkt.length - 1] !== 0xF7 || pkt.length < 6) continue;
@@ -223,7 +224,9 @@ class EdClient {
     return { version, nEng, pCount, gCount, nStep, engines, ntrk, proto };
   }
   async bkList() {
-    const a = await this.request(ED.BK_LIST, [], 8000);
+    let a;
+    try { a = await this.request(ED.BK_LIST, [], 8000); }
+    catch (e) { a = await this.request(ED.BK_LIST, [], 8000); }   /* one retry: a dropped first reply must not kill the backup */
     if (a[0] !== 0) throw new Error(`BK_LIST refused (rc ${a[0]}${a[0] === 4 ? ": no flash / unknown flash chip" : ""})`);
     const count = a[1];
     const out = [];
@@ -331,10 +334,19 @@ function parseIdentity(pkt) {
 class MidiLink {
   constructor(input, output) {
     this.input = input; this.output = output; this.q = []; this.waiters = [];
+    this.frag = null; this.debug = [];
     input.onmidimessage = (ev) => {
-      if (ev.data[0] !== 0xF0) return;
-      this.q.push(Array.from(ev.data));
-      this.waiters.splice(0).forEach((w) => w());
+      const d = Array.from(ev.data);
+      this.debug.push(d.slice(0, 10).join(" ") + (d.length > 10 ? ` …(${d.length}B)` : ""));
+      if (this.debug.length > 40) this.debug.shift();
+      if (d[0] === 0xF0) this.frag = d.slice();
+      else if (this.frag && d[0] < 0x80) this.frag.push(...d);
+      else return;
+      if (this.frag && this.frag[this.frag.length - 1] === 0xF7) {
+        this.q.push(this.frag);
+        this.frag = null;
+        this.waiters.splice(0).forEach((w) => w());
+      }
     };
   }
   send(bytes) { try { this.output.send(bytes); return true; } catch (_) { return false; } }
