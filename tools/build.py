@@ -380,6 +380,10 @@ def write_editor(pkg, pm):
     (OUT / "fmtron-editor.html").write_text(html, encoding="utf-8")
     # The non-injected template can load this when served from the same folder.
     (OUT / "fmtron-editor-data.json").write_text(json.dumps(bundle, separators=(",", ":")))
+    # GitHub Pages copies (docs/ is the published site: the emulator page loads
+    # docs/firmware/fmtron.fwsc, the editor page is the built self-contained file).
+    (SRC / "docs" / "firmware" / "fmtron.fwsc").write_bytes(pkg)
+    (SRC / "docs" / "webapp" / "editor" / "fmtron-editor.html").write_text(html, encoding="utf-8")
     print(f"editor   {OUT / 'fmtron-editor.html'}  {len(html)} B")
 
 

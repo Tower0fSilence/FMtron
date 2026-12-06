@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     FMtron web emulator page, modeled on the emulator pages of other FM-1 firmwares
+     (SHIFL, Echofield): an FM-1 emulator iframe with FMtron preinstalled. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMtron — try in browser</title>
+<style>
+  :root{ --bg:#000; --fg:#ece9f4; --dim:#9b96a8; --line:#2a2737; --accent:#636287; --accent2:#8b88b8; --ice:#a8d8ea; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,"Segoe UI",monospace}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:14px 20px;border-bottom:1px solid var(--line)}
+  .logo{font-size:19px;font-weight:700;letter-spacing:.16em;color:var(--accent2);text-decoration:none}
+  .logo .tr{color:var(--fg)}
+  nav{display:flex;gap:16px;font-size:13px}
+  nav a{color:var(--dim);text-decoration:none}
+  nav a:hover{color:var(--fg)}
+  nav a.here{color:var(--ice)}
+  .strip{display:flex;height:3px}
+  .strip i{flex:1}
+  .strip i:nth-child(1){background:var(--accent)}
+  .strip i:nth-child(2){background:var(--accent2)}
+  .strip i:nth-child(3){background:var(--ice)}
+  .intro{max-width:640px;margin:24px auto 14px;padding:0 20px}
+  .intro h1{font-size:13px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 6px}
+  .intro p{font-size:15px;color:var(--dim);margin:0}
+  .intro a{color:var(--accent2)}
+  .emu-wrap{width:100%;max-width:1100px;margin:0 auto;padding:0 0 8px}
+  iframe#emu{display:block;width:100%;border:none;height:calc(100vh - 190px);min-height:520px}
+  #loading{text-align:center;padding:60px 20px;color:var(--dim);font-size:14px}
+  .foot{max-width:640px;margin:0 auto;padding:6px 20px 36px;color:var(--dim);font-size:12.5px;line-height:1.6}
+  .foot a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="logo" href="../../">FM<span class="tr">TRON</span></a>
+  <nav>
+    <a href="../editor/fmtron-editor.html">Sample editor</a>
+    <a href="../cheatsheet.html">Cheat sheet</a>
+    <a class="here" href="./">Try online</a>
+  </nav>
+</div>
+<div class="strip"><i></i><i></i><i></i></div>
+<div class="intro">
+  <h1>Try FMtron in your browser</h1>
+  <p>Running FMtron <span id="ver"></span> in the
+     <a href="https://github.com/joakimeriksson/fm1-emu" target="_blank" rel="noopener">FM-1 emulator</a> —
+     press <b>Start</b> there to boot it (sound needs that click), then play with the computer keyboard,
+     mouse or touch. No install needed; download the real firmware when you want it on hardware.</p>
+</div>
+<div class="emu-wrap">
+  <div id="loading">Loading emulator…</div>
+  <iframe id="emu" allow="autoplay; midi" title="FMtron FM-1 emulator" hidden></iframe>
+</div>
+<p class="foot">Emulator not loading? Open the <a href="https://joakimeriksson.github.io/fm1-emu/" target="_blank" rel="noopener">full-page FM-1 emulator</a>
+and choose <b>Open .fwsc…</b> with <a href="../../firmware/fmtron.fwsc" download>fmtron.fwsc</a>.
+FMtron is free software under the GNU GPL-3.0, based on Felucca / SLOOP by Leo Kuroshita (@kurogedelic).
+The emulator is Joakim Eriksson's fm1-emu (MIT), running the unchanged firmware package.</p>
+<script>
+const meta = {"version": "1.0", "product": "FM-1_900", "pkg": "../../firmware/fmtron.fwsc", "sha256": "75d6b731a0a7e2b707e342dc8364767dfbc0e9a3b1e5770a718189ed710e2fe2"};
+document.getElementById("ver").textContent = meta.version;
+const fwUrl = new URL(meta.pkg, location.href).href;
+const emu = document.getElementById("emu");
+emu.src = "https://joakimeriksson.github.io/fm1-emu/?embed=1&name=" + encodeURIComponent("FMtron") + "&package=" + encodeURIComponent(fwUrl);
+emu.addEventListener("load", () => {
+  const l = document.getElementById("loading");
+  if (l) l.remove();
+  emu.hidden = false;
+});
+</script>
+</body>
+</html>
