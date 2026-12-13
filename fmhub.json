@@ -1,0 +1,12 @@
+{
+  "what": "Mellotron-style tape rompler for the M-VAVE FM-1: 12 selectable DecenTron tape instruments (web sample editor), Cassette drums, full Sloop groovebox workflow, per-instrument varispeed, Broken Machine, tape hiss.",
+  "displayname": "FMTRON",
+  "author": "Tower0f Silence",
+  "kinds": ["groove"],
+  "play": "https://tower0fsilence.github.io/FMtron/webapp/emulator/",
+  "editor": "https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html",
+  "cheat": "https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html",
+  "image": "docs/card.png",
+  "color": "#A8D8EA",
+  "sounds": "licensed: DecenTron 1.0.0 Samples library, user-owned local library"
+}
