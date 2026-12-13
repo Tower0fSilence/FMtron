@@ -74,7 +74,7 @@ $env:JIELI_DOCKER_IMAGE='debian:bookworm-slim'
 python tools/build.py
 ```
 
-Outputs in `build/`: `fmtron.fwsc` (package, identity `FM-1_900`), `fmtron.bin`,
+Outputs in `build/`: `fmtron.fwsc` (package, identity `FM-1_9210`), `fmtron.bin`,
 `fmtron-editor.html` (self-contained sample editor + installer) and
 `fmtron-editor-data.json`.
 
