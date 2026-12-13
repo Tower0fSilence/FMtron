@@ -8,5 +8,6 @@
   "cheat": "https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html",
   "image": "docs/card.png",
   "color": "#A8D8EA",
-  "sounds": "licensed: Pianobook DecenTron + Cassette Drums packs (Taijigui Mellotron samples via Stefano Garuti; drums by Dan Keen); CC0 tape hiss by stecman (Freesound 375984)"
+  "sounds": "licensed: Pianobook DecenTron + Cassette Drums packs (Taijigui Mellotron samples via Stefano Garuti; drums by Dan Keen); CC0 tape hiss by stecman (Freesound 375984); CC0: upstream preview bank in assets/ (see the ATTRIBUTION files there)",
+  "verify": "hub-0091276b"
 }
