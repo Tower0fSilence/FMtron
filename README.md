@@ -100,7 +100,10 @@ see `tools/gen_fmtron_samples.py`).
 
 FMtron is free software under the **GNU GPL-3.0**, based on Felucca / SLOOP by
 Leo Kuroshita (@kurogedelic) and the JieLi AC79 SDK. Tape samples are from the
-DecenTron library (`tools/gen_fmtron_samples.py`); Cassette drums likewise (converted
-and processed at build time).
+Pianobook packs [DecenTron](https://www.pianobook.co.uk/packs/decentron/)
+(Mellotron samples by Taijigui, packaged by Stefano Garuti) and
+[Cassette Drums](https://www.pianobook.co.uk/packs/cassette-drums/) by Dan Keen;
+the tape-hiss loop is CC0 by stecman (Freesound 375984), via the DecenTron pack.
+All converted and processed at build time (`tools/gen_fmtron_samples.py`).
 
 Unofficial firmware, without warranty: you install it at your own risk.
