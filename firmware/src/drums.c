@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* GM drum part (track 4): the SAMPLE engine's PERC set (the Cassette kit, tools/gen_fmtron_samples.py), played by
+/* GM drum part (track 4): the SAMPLE engine's PERC set (the CC0 kit, tools/gen_fmtron_samples.py), played by
  * its step pattern, the keys when track 4 is selected, and its own MIDI channel (GLO -> DRUMS, default 10). Its own
  * voices (outside the parts' voice budget). One-shots: note-offs are ignored; a closed or pedal hi-hat chokes the
  * open one. LEVEL / REV / DLY: GLO > DRUMS (G_DRLVL, G_DRREV, G_DRDLY); PAN and MUTE: the drum track's P_PAN /
@@ -25,7 +25,7 @@
 #define DRUM_PAIR (DRUM_USR + SMP_USER_SLOTS)   /* USR3+4: one kit in two slots (the editor splits it), ~15 s */
 #define DRUM_SYN (DRUM_PAIR + 1u)                /* SLOOP 2.5: SYN1..SYN4, your synthesised kits (drum_synth.c dsu) */
 #ifdef FMTRON
-/* FMtron ships one sampled kit, the Cassette drums (the PERC set); 1..4 are the same samples with the
+/* FMtron ships one sampled kit, the CC0 drums (the PERC set); 1..4 are the same samples with the
  * filter / drive / dust treatments SLOOP had. The synth and user kits are not part of the product. */
 #define DRUM_KITS 5u
 static const char *const DRUM_KIT_NAMES[] = {"TAPE", "DEEP", "TIGHT", "BRIGHT", "DUST"};
@@ -41,7 +41,7 @@ static const char *const DRUM_KIT_STYLES[] = {"STUDIO", "SOFT", "PUNCHY", "BRIGH
 #endif
 _Static_assert(sizeof(DRUM_KIT_NAMES) / sizeof(DRUM_KIT_NAMES[0]) == DRUM_KITS, "a name per kit");
 static uint32_t drum_kit(void) { return (uint32_t)clamp(TDRUM->p[P_E0], 0, DRUM_KITS - 1); }
-#define DRUM_DEFAULT_KIT 0u             /* power-on: the Cassette kit (the PERC sample set) */
+#define DRUM_DEFAULT_KIT 0u             /* power-on: the CC0 kit (the PERC sample set) */
 
 static struct {
     voice_t v[NDRUM];
@@ -51,7 +51,7 @@ static struct {
     int32_t peak;                /* largest |output| since the UI last looked (TRACKS meter) */
     uint8_t kit[NDRUM];
     int32_t filter[NDRUM], env[NDRUM], denv[NDRUM];   /* denv (2.7): the DECAY's fade, Q15 */
-    int32_t lpf2[NDRUM];                              /* FMtron: hidden 2nd LPF pole, Cassette kit (kit 0) */
+    int32_t lpf2[NDRUM];                              /* FMtron: hidden 2nd LPF pole, CC0 kit (kit 0) */
     int32_t prev[NDRUM];                              /* FMtron: cubic interpolation's p0 (sample before s[2]) */
     uint8_t xend[NDRUM];                              /* FMtron: cubic lookahead ran past the zone end (s[6] repeats s[3]) */
     uint16_t dk[NDRUM];          /* (2.7) its factor a sample (DECAY_K), 0: none */
@@ -489,7 +489,7 @@ static inline void drums_mix(int32_t *ml, int32_t *mr, int32_t *rev, int32_t *dl
                 drums.filter[k] += (s - drums.filter[k]) >> (drums.kit[k] == 1u ? 2 : 1);
                 s = drums.filter[k];
                 if (drums.kit[k] == 4u) s = (s >> 8) * 256;
-            } else if (drums.kit[k] == 0u) {          /* FMtron: hidden 2-pole LPF on the 8 kHz Cassette kit (masks resampling imaging) */
+            } else if (drums.kit[k] == 0u) {          /* FMtron: hidden 2-pole LPF on the 8 kHz CC0 kit (masks resampling imaging) */
                 drums.filter[k] += (s - drums.filter[k]) >> 1;
                 drums.lpf2[k] += (drums.filter[k] - drums.lpf2[k]) >> 1;
                 s = drums.lpf2[k];

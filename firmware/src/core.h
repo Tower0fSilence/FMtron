@@ -20,13 +20,13 @@ enum { V_POLY, V_MONO, V_LEGATO, V_UNISON };   /* P_VOICE */
 /* SLOOP 2.4: FM6 (eng_fm6.c) is engine 9 in every build; SLICE, when built, comes last (10). Projects and user
  * presets store the engine index as a byte, and no shipped SLOOP was built with SLICE, so its number is stored
  * nowhere: FM6 may take 9 and SLICE moves up (engines.c ENGINES[], params.c N_ENGNAME follow this order) */
-/* FMtron is the product of this tree: the SAMPLE engine (the Mellotron bank and the Cassette kit) and the
+/* FMtron is the product of this tree: the SAMPLE engine (the CC0 bank and the CC0 kit) and the
  * drum track, without the synth engines. Define FMTRON=0 to build the original SLOOP engine set (reference). */
 #ifndef FMTRON
 #define FMTRON 1
 #endif
 #ifdef FMTRON
-/* FMtron: a Mellotron rompler. The SAMPLE engine (the Mellotron bank and the Cassette kit) is the only engine;
+/* FMtron: a Mellotron rompler. The SAMPLE engine (the CC0 bank and the CC0 kit) is the only engine;
  * the synth engines are not compiled in (engines.c), so the sound bank, the flash and every engine list hold
  * just it. The drum track plays the PERC set, as in SLOOP. */
 #define NENGINES 1u

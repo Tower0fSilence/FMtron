@@ -147,7 +147,7 @@ MELLO_ONESHOT_S = 2.80      # decaying instruments keep this much, no loop
 MELLO_PEAK = 30000          # int16 ceiling
 MELLO_RMS = 0.085           # target RMS (~ -21.4 dBFS) before the peak ceiling
 
-DRUM_RATE = 8000            # Hz; the Cassette kit is lo-fi at 8 kHz (smaller bank; hats/cymbals duller)
+DRUM_RATE = 8000            # Hz; the CC0 kit is lo-fi at 8 kHz (smaller bank; hats/cymbals duller)
 DRUM_MAX_S = 0.70           # cymbals; longer tails are capped here (50 ms fade-out on the cut, add_drum)
 
 # Texture (TAPE hiss fx): looped lofi sample -- stecman's CC0 cassette hiss (Freesound 375984),
