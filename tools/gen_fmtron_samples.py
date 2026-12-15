@@ -49,6 +49,17 @@ DECENTRON = Path(os.environ.get(
     "FMTRON_DECENTRON", r"C:\Users\User\Desktop\decent samples\DecenTron 1.0.0\Samples"))
 CASSETTE = Path(os.environ.get(
     "FMTRON_CASSETTE", r"C:\Users\User\Desktop\decent samples\Cassette Drums (DS)\Samples"))
+# mojomills TAPE packs (Freesound, CC BY/CC0 per file): pack folder name -> display name (no TAPE prefix)
+MOJOMILLS = Path(os.environ.get(
+    "FMTRON_MOJOMILLS", r"C:\Users\User\Desktop\decent samples\mojomills"))
+MOJOMILLS_CATALOG = [
+    ("el_guitar", "EL GUITAR", "BK_KEYS"),
+    ("piano", "PIANO", "BK_KEYS"),
+    ("bass", "BASS GTR", "BK_BASS"),
+    ("ac_guitar", "AC GUITAR", "BK_KEYS"),
+    ("slide_guitar", "SLIDE GTR", "BK_LEAD"),
+    ("kalimba", "KALIMBA", "BK_PLUCK"),
+]
 
 # (source folder, short name for the FM-1 UI, source file, bank category)
 MELLOTRON = [
@@ -331,6 +342,21 @@ class Bank:
         z["lo"] = z["hi"] = gm_note
         self.zones.append(z)
 
+    def add_mojomills(self, folder, name, cat):
+        """One single-note zone (root A3) from the file with the lowest Freesound id in the pack
+        folder (files are named <id>__jordanielmills__*.wav); optional when the folder is absent."""
+        d = MOJOMILLS / folder
+        wavs = sorted(d.glob("*.wav")) if d.is_dir() else []
+        if not wavs:
+            print(f"  ! mojomills {folder}: no wavs in {d} (skipped)")
+            return
+        p = wavs[0]
+        self._src = p
+        sr, x = sio.read_any_wav(p)
+        x = trim(x, sr)
+        x = sio.resample(x, sr, MELLO_RATE)
+        self.add_mellotron(name, x, MELLO_RATE, cat)
+
     def build(self, selection=None, rhythm=True):
         # Mellotron (selected instruments)
         items = selection if selection is not None else MELLOTRON
@@ -340,6 +366,9 @@ class Bank:
             x = trim(x, sr)
             x = sio.resample(x, sr, MELLO_RATE)
             self.add_mellotron(name, x, MELLO_RATE, cat)
+        # mojomills TAPE instruments (25-31 in the editor catalog; selectable, not in defaults)
+        for folder, name, cat in MOJOMILLS_CATALOG:
+            self.add_mojomills(folder, name, cat)
         if not rhythm:
             return
         # Drums: one PERC set, one zone per lane note (untouched)
@@ -454,10 +483,13 @@ class Bank:
 # --------------------------------------------------------------------------- main
 
 def _resolve_selection(select_arg):
-    by_name = {name: (folder, name, file, cat) for folder, name, file, cat in MELLOTRON}
+    by_name = {name: ("mojomills/" + folder, name, "", cat) for folder, name, cat in MOJOMILLS_CATALOG}
+    by_name.update({name: (folder, name, file, cat) for folder, name, file, cat in MELLOTRON})
     by_folder = {folder.lower(): (folder, name, file, cat) for folder, name, file, cat in MELLOTRON}
+    by_folder.update({folder.lower(): ("mojomills/" + folder, name, "", cat)
+                      for folder, name, cat in MOJOMILLS_CATALOG})
     if not select_arg or select_arg == "default":
-        names = DEFAULT_SELECT
+        names = DEFAULT_SELECT + [n for _, n, _ in MOJOMILLS_CATALOG][:0]  # mojomills are catalog-only (added in build)
     elif select_arg == "all":
         return list(MELLOTRON)
     else:
@@ -502,12 +534,16 @@ def main():
         for i, (folder, name, _file, _cat) in enumerate(MELLOTRON):
             mark = "*" if name in DEFAULT_SELECT else " "
             print(f" {mark} {i:2d}  {name:12}  ({folder})")
+        for j, (folder, name, _cat) in enumerate(MOJOMILLS_CATALOG):
+            print(f"    {24 + j:2d}  {name:12}  (mojomills/{folder})")
         return 0
 
     selection = _resolve_selection(args.select)
 
     missing = []
     for folder, _, file, _cat in selection:
+        if not file:
+            continue          # mojomills options are handled inside build() (optional)
         p = DECENTRON / folder / file
         if not p.exists():
             missing.append(str(p))
@@ -540,7 +576,7 @@ def main():
         # Every instrument, packed exactly as the firmware's slots are: the editor patches
         # a 12-slot base image (name + zone state + these bytes) before flashing it.
         allb = Bank()
-        allb.build(list(MELLOTRON), rhythm=False)
+        allb.build(list(MELLOTRON), rhythm=False)   # includes the mojomills instruments when present
         assets = []
         for i, p in enumerate(allb.presets):
             z = allb.zones[i]

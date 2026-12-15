@@ -99,11 +99,20 @@ see `tools/gen_fmtron_samples.py`).
 ## Credits and licence
 
 FMtron is free software under the **GNU GPL-3.0**, based on Felucca / SLOOP by
-Leo Kuroshita (@kurogedelic) and the JieLi AC79 SDK. Tape samples are from the
-Pianobook packs [DecenTron](https://www.pianobook.co.uk/packs/decentron/)
-(Mellotron samples by Taijigui, packaged by Stefano Garuti) and
-[Cassette Drums](https://www.pianobook.co.uk/packs/cassette-drums/) by Dan Keen;
-the tape-hiss loop is CC0 by stecman (Freesound 375984), via the DecenTron pack.
-All converted and processed at build time (`tools/gen_fmtron_samples.py`).
+Leo Kuroshita (@kurogedelic) and the JieLi AC79 SDK.
+
+Sample sources (converted and processed at build time, `tools/gen_fmtron_samples.py`):
+
+- **Mellotron instruments** — Pianobook [DecenTron](https://www.pianobook.co.uk/packs/decentron/):
+  Mellotron recordings by **Taijiguy** (leisureland.us), packaged by **Stefano Garuti**
+- **Cassette drums** — Pianobook [Cassette Drums](https://www.pianobook.co.uk/packs/cassette-drums/)
+  by **Dan Keen**
+- **Tape instruments (EL GUITAR, PIANO, BASS GTR, AC GUITAR, SLIDE GTR, KALIMBA)** —
+  the **mojomills TAPE** packs by **Jordan Daniel Mills** (Freesound, recorded on a
+  Tascam Porta 02 mkII 4-track cassette; CC BY/CC0 per file — see `SAMPLE_SOURCES.md`)
+- **Tape hiss** — CC0 by **stecman** (Freesound 375984), via the DecenTron pack
+
+See [`SAMPLE_SOURCES.md`](SAMPLE_SOURCES.md) for the full audit (licences, permissions,
+and cleared CC0/CC BY alternatives) and [`PERMISSION_EMAILS.md`](PERMISSION_EMAILS.md).
 
 Unofficial firmware, without warranty: you install it at your own risk.
