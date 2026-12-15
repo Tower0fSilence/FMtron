@@ -37,6 +37,39 @@ the samples in the release are declared, and the rights checkbox is the maker's 
 Rule of thumb (Freesound FAQ): CC0 = do anything; CC BY = credit the creator;
 CC BY-NC = never for commercial/distributed products. Check the licence **per file**.
 
+## 🥇 Priority: real Mellotron recordings
+
+The Mellotron itself is the priority source category — actual tape-replay recordings,
+not emulations. Two distributions of the same Taijigui recordings exist:
+
+1. **Sonic Bloom “SB Mellotron Samples”** (free, Gumroad): 10 instruments, each note
+   individually sampled. Madeleine Bloom states (comment thread, Jul 2019) the samples are
+   the Taijiguy/Leisureland set **“with his permission”**, and (Oct 2026) **“royalty free.”**
+   [sonicbloom.net/free-sb-mellotron-samples](https://sonicbloom.net/free-sb-mellotron-samples/)
+   A #2 pack and 18 Mellotron Live Packs exist too. This is the cleanest Mellotron source
+   to ask about: she already had Taijiguy's permission to distribute them royalty-free —
+   get her (and his) explicit OK for firmware embedding in writing.
+2. **Pianobook DecenTron** (Stefano Garuti): same Taijigui recordings, Decent Sampler format,
+   permission stated for free availability in that format only. Pianobook's own EULA forbids
+   embedding (see above) — the permission needed is Taijiguy's (+Garuti's), not Pianobook's.
+   [pianobook.co.uk/packs/decentron](https://www.pianobook.co.uk/packs/decentron/)
+
+**Ask first (in this order):** Taijiguy via leisureland.us (the sampler) → Madeleine Bloom
+(Sonic Bloom, already licensed them royalty-free) → Stefano Garuti (DecenTron packager).
+One short email each; mention: non-commercial GPL firmware for FM-1/Vibe, credited,
+loops derived/trimmed, no raw files redistributed.
+
+Ready-to-send template:
+
+> Subject: Permission to use your Mellotron samples in a free firmware (FMtron)
+>
+> Hi, I'm the maker of FMtron, a free open-source Mellotron-style firmware for the
+> M-VAVE FM-1 and VIBE FM. I'd like to include trimmed, looped excerpts of your Mellotron
+> recordings (as distributed via [Sonic Bloom / DecenTron]) in the firmware's sound bank.
+> The raw samples are never redistributed — only short processed loops inside the
+> firmware package — and you/Stefano/Madeleine will be credited in the project and on
+> its hub card. May I have your permission? Happy to send the exact excerpt list.
+
 ## 🎤 Tape-family instruments that exist (licence unclear — ask first)
 
 - **Microcassette Vocals** (Decent Samples, free): a man's voice sung into a Panasonic
