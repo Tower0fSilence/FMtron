@@ -173,6 +173,30 @@ Notes:
 - Freesound search recipe: tags `tape`, `cassette`, `reel-to-reel`, `dictaphone`,
   `portastudio`, licence filter **CC0** (or CC BY with credits kept per file).
 
+## 🎞️ "Record anything onto tape" — software that already does this
+
+The dedicated-Mellotron-emulator idea (every sample processed to Mellotron
+character; any recording becomes a tape instrument) exists in several forms:
+
+| Software | What it does | Relevance |
+|---|---|---|
+| **Arturia Mellotron V** (paid) | 65 original tape banks + **user sample import: "benefit from the Mellotron sound on any sample"** — tape transport/preamp modeling, flutter, saturation, mechanics noise, per-track ADSR | The commercial proof the concept sells; our Broken Machine + varispeed is the same idea in firmware |
+| **IK Multimedia SampleTron 2** | Mellotron/Chamberlin/Optigan/Orchestron + erosion/noise/wow-flutter controls | Same family |
+| **GForce M-Tron Pro IV** | Streetly master tapes, wow/flutter/Brake/Half-Speed/Reverse | Tape-trick playback model |
+| **UVI Mello** (free) | 3 machines' tapes, key/mechanical noise mix | Free reference sounds (iLok) |
+| **AIR Mellotron** | 6 tape sets, Dirty/Cleaned, Age/Formant | — |
+| **filliformes "Mello"** (open-source, Ableton Move) | **User WAV folders become tape banks** (note-name files), dual-bank layering, per-bank saturation/FX, auto level-match; ships with Leisureland/Sonic Bloom/90s-CD libraries as *user-supplied* folders ("Sample WAVs are not bundled… not the author's to redistribute") | Closest open-source cousin — same model as FMtron's web editor (user drops samples, firmware patches them in) |
+| **Tapeworm / Redtron SE / Tapeotronic** (free VSTs) | Classic freeware Mellotrons (Taijiguy samples), 8-second non-looping notes, tape-noise knobs; Redtron SE has the random "Mellotronic Click Switch" | Historical freeware lineage; same sample source |
+| **Memora / NIBBI / RE-1 / Tape Fiasco / Spool (VCV)** | Record/import audio, play it back through a virtual tape transport (varispeed, wow/flutter, saturation, wear) | The "any sound onto tape" engine, as looper/effect rather than keyboard |
+
+**FMtron's position:** it already *is* this emulator in firmware — every instrument
+(Mellotron multisamples, mojomills tape recordings, user editor picks) plays through
+the same tape character chain (varispeed + speed toggle, Broken Machine's Chua motor,
+saturation, damaged-strip filter, crackle, gated hiss). What's missing vs. the field:
+**user recording/import onto tape on-device** (the Vibe audio-in track is the seed of it)
+and a **published "process any sample" editor flow** (the web editor already patches
+chosen samples into the firmware — extend it to arbitrary user WAVs processed the same way).
+
 ## 🥇 Priority: real Mellotron recordings
 
 The Mellotron itself is the priority source category — actual tape-replay recordings,
