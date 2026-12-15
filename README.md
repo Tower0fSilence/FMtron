@@ -19,7 +19,7 @@ FMTRON turns the FM-1 into a four-track tape groovebox: **three tracks of Mellot
 instruments and a fixed CC0 drum kit**, keeping the full SLOOP sequencer workflow.
 
 - **12 tape instruments on the device, chosen by you.** The web sample editor holds
-  72 CC0 instruments (every instrument in the VSCO 2 CE + VCSL trees we carry, plus
+  125 CC0 instruments (every instrument in the VSCO 2 CE + VCSL trees we carry, plus
   single-recording CC0 finds under `extra/`, one A3
   tape sample each, pitched across the keyboard): pick any 12, put them in slot order,
   optionally rename the slots — the editor builds a custom 12-slot firmware and installs
@@ -53,7 +53,7 @@ track's line is reversed ice blue. Everything is played live — no factory patt
 - **Cheat sheet:** https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html
 - **Firmware package:** https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc
 - **Repository:** https://github.com/Tower0fSilence/FMtron
-- **Release v1.4.0:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.4.0
+- **Release v1.5.0:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.5.0
 
 ## Install
 

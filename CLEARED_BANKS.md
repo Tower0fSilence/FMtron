@@ -213,7 +213,7 @@ VSCO/VCSL CC0 drums and stecman's CC0 hiss. Sources live in local sparse
 checkouts (`FMTRON_CC0`, default `C:\Users\User\cc0-sources`); each generator
 records the exact picked file per instrument in its manifest/header.
 
-**Expanded (2026-12-15):** the FM-1 editor catalog now carries **72 instruments**
+**Expanded (2026-12-15):** the FM-1 editor catalog now carries **125 instruments**
 — every distinct instrument in the downloaded VSCO/VCSL trees (added: pizzicato
 strings ×5, tremolo violins, muted trumpet, old trombone, xylophone, tubular
 bells, saxello, soprano/tenor/bass recorders, ocarinas ×2, renaissance organ,
@@ -222,7 +222,10 @@ under `extra/` (didgeridoo + bowed vibraphone from VCSL raw files; harmonium,
 singing bowl, bullroarer, duduk, choir from Freesound CC0 previews; shakuhachi
 CC0 via Wikimedia; theremin from OpenGameArt's CC0 Moog Theremini pack; EBow
 guitar drone CC0; ukulele/hang/accordion/bagpipe from FreePats CC0 banks;
-baritone sax + erhu + war tuba from Karoryfer CC0; drawbar organ + distorted
+baritone sax + erhu + war tuba + bowed bass (Ergo) + alto sax (Weresax) from
+Karoryfer CC0; the remaining fetched VCSL tree (struck/plucked idiophones,
+dan tranh, one harpsichord, one Steinway grand, Knight upright, TX81Z
+Clavisynth); drawbar organ + distorted
 guitar from FreePats; ocean drum from VCSL; whirly tube CC0 via Wikimedia;
 tanpura, conch, sho slice and djembe from Freesound CC0). Numbered-file sources without
 note names (VSCO upright pianos/organ) and note-less toys (ball whistle, train
@@ -231,9 +234,10 @@ whistle, siren) are excluded — no reliable root pitch. Rhythm sections: six
 **ORCHESTRAL** timpani/concert, **FOUND** brake drum/anvil/log drum/ratchet,
 **GHANA** Karoryfer Gogodze bobobo drums, **RUSTY** Karoryfer Big Rusty kit) —
 FM-1 uploads exactly one (editor choice, uniform 2800 B lanes patched over the
-PERC set); Vibe switches at runtime (`drum_kit` parameter, three baked in).
-Vibe carries 33 multisampled instruments + 3 runtime kits (TAPE/ETHNIC/FOUND;
-ORCHESTRAL/GHANA/RUSTY remain FM-1 editor options) under the 4 MB wasm ceiling
+PERC set); Vibe bakes all six and switches at runtime (`drum_kit` parameter;
+the device cycles the default three — TAPE/ETHNIC/ORCHESTRAL — the Editor
+dropdown reaches all six).
+Vibe carries 33 multisampled instruments under the 4 MB wasm ceiling
 (newest additions at reduced root counts; Piccolo + Whirly are FM-1-only). Researched but not shipped: lur (BOOM's free pack bans
 redistribution as audio assets; no CC0 source found), wave organ (CC BY /
 unstated only), aeolian wind harp (CC BY-NC only), ney (CC BY-NC), glass
