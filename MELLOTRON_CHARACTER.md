@@ -1,0 +1,129 @@
+# Mellotron character — deep analysis & replication spec
+
+What a Mellotron does to *any* sound, so FMtron can impose it on any sample
+(Mellotron recordings, mojomills tape instruments, user editor picks, audio-in).
+
+## 1. The instrument is the processing
+
+A Mellotron is not a sampler with an effect at the end — it is 35 independent
+tape machines (one per key), each with its own head, felt pad and pinch roller,
+sharing one capstan/motor. Every artifact below is *mechanical*, which is why
+per-note and per-voice randomness matters more than any static EQ.
+
+## 2. Filtering / EQ character
+
+| Effect | Physics | Audible result |
+|---|---|---|
+| **Bandwidth ceiling ≈ 50 Hz – 12 kHz** (M400 manual: ±3 dB reproduce response) | Playback head **gap loss** (effective gap length) + spacing/azimuth losses; 7.5 ips tape wavelength losses | Dark, mellow top end; no air above ~12 kHz. This is the single biggest "Mellotron" cue after wow |
+| **Head bump** (low-end lift, ~45–100 Hz, machine-dependent) | Long wavelengths leak into the head core front/back/sides → constructive addition at low frequencies | Weight/warmth in the low mids-bass; interacts with saturation (more LF → more compression) |
+| **HF rolloff varies per key** | Individual pad heights, tape tensions, head azimuths | Ensemble "movement": chords never phase-lock; per-note HF varies |
+| **Contour/azimuth dullness** | Misaligned head azimuth = HF comb loss; worn heads, dirty heads | Some notes simply sound duller — tape-to-tape and key-to-key variance |
+
+Static EQ alone gets you maybe 40% of the character. The rest is time-varying.
+
+## 3. Time / pitch character (the heart of it)
+
+- **Wow (≲6 Hz speed variation)** — capstan eccentricity, belt, spring tension.
+  Slow pitch undulation; "seasick" on sustained notes.
+- **Flutter (6–15 Hz)** — motor/pinch-roller irregularity; badly-behaved vibrato.
+- **Scrape flutter** — high-frequency stiction vibration of tape against heads;
+  SOS's Hugh Robjohns argues this, not wow/flutter, is the most significant
+  subliminal tape element (adds roughness/harmonics around sustained tones).
+- **Attack pitch droop** — tape starts at rest; capstan acceleration takes a few ms,
+  so every note attacks slightly flat and settles to pitch. Faster/harder attacks
+  droop more. In chords each voice settles at a different moment — ensemble smear.
+- **Release artifact** — pinch roller lifts, tension snaps back: faint click /
+  pitch blip on release (players learned to lift gently).
+- **Torque sag** — pressing many keys instantaneously loads the capstan:
+  global pitch dips under dense chords, recovers after.
+- **Per-key rate offsets** — each of the 35 transports has its own tolerances:
+  sustained chords spread in tuning like a real string section (and each
+  recorded note on the source tapes already had its own pitch/timbre/volume
+  undulations from separate takes).
+
+## 4. Saturation & wear
+
+- **Tape saturation** — magnetic particles saturate asymmetrically → soft,
+  even-order-leaning harmonic distortion + HF compression (loud sounds lose top).
+  Pre-emphasis × de-emphasis interaction: saturation flattens the HF boost,
+  so driven material sounds darker (Strymon's "dynamic fatness").
+- **Wear** — oxide literally rubs off with every pass over the head: HF loss
+  grows, random pitch dropouts and crackle increase, eventually the tape
+  squeaks and tears. Arturia's Wear knob models pitch randomness + distortion.
+- **Print-through** — signal magnetizes adjacent tape layers (≈ −50 dB pre/post-echo
+  ghosts, worse on old, loud tapes). Subtle on Mellotron strips, present on worn tapes.
+- **Dropouts** — oxide damage & stretching: momentary level/pitch holes, wow spikes.
+
+## 5. Machine sounds (must be on the master, gated by transport)
+
+| Sound | Source | When |
+|---|---|---|
+| **Flywheel/motor run** | Heavy flywheel + motor, constant while powered | Always (very low) — Arturia's *Mechanics*, Tape MELLO-FI's *Mechanics* |
+| **Key-on click/thock** | Pinch roller + felt hitting the capstan at note start | Per note attack (Redtron's randomized "Mellotronic Click Switch") |
+| **Tape hiss** | Tape + electronics noise floor, constant | Always while powered; Arturia's *Noise Floor* is a recording of a real Mellotron's noise, with a **noise gate** option |
+| **Rewind spring return** | Sprung pulley pulling the played tape back on release | Note-off / end-of-tape (the classic Mellotron "sproing") |
+| **End-of-tape stall** | Tape exhausted after ≈8 s; sound dies, spring snaps back | Hard stop per note |
+
+## 6. The replication chain (any sample → Mellotron character)
+
+Order matters (record → tape → head → preamp), mirroring Arturia's
+Tape MELLO-FI segmentation (Preamp → Tape → Output):
+
+1. **Input gain + pre-emphasis** — HF shelf boost before saturation so driven
+   material darkens like real tape (pre↑ × saturation flattening × de↓).
+2. **Tape saturation** — soft-clip (tanh works), modest drive, auto gain-comp.
+3. **Wear/dropout layer** — slow random gain dips + tiny random pitch jumps,
+   amount scales with "tape age"; crackle via sparse transients.
+4. **Transport pitch modulation** — per-voice, never global-only:
+   wow (0.2–0.8 Hz slow sine/random walk, ±0.1–0.3%) + flutter (5–12 Hz, smaller)
+   + scrape flutter (bandpassed noise AM/FM, subtle) + **attack droop**
+   (first 30–80 ms: −20…−60 cents easing to nominal, velocity-scaled) +
+   **release blip** (last ~20 ms on note-off) + per-voice rate offset (±0.15%).
+5. **Playback EQ** — head bump (broad +2…+4 dB peak ≈60–90 Hz) + HF rolloff
+   to the 12 kHz ceiling (gentle 2nd-order LP ≈ 10–14 kHz, slightly wobbly
+   per voice) + subtle LF cut below ~40 Hz. This is the Mellotron's "tone" circuit.
+6. **Mechanics/noise bed (master, gated)** — flywheel hum loop + hiss loop,
+   both **gated by transport/voices** (no constant noise when stopped — the
+   lesson FMtron already learned), key clicks randomized per attack,
+   spring-return on release/end-of-tape.
+7. **Preamp/EQ brightness** — the Mellotron's own electronics add a slight
+   presence peak (Arturia's Tone circuit); keep small.
+8. **Varispeed/speed** — ½×/1×/2× + ±10 % varispeed resampling (pitch and
+   duration together, like real tape), motor Chua wander for the broken case.
+
+Arturia Mellotron V's published parameter set maps 1:1 onto this:
+Flutter · Tape Saturation · Mechanics · Noise Floor · Vel>Volume · AT>Flutter,
+plus Tape MELLO-FI's Drive/Tone/Wear/Wow/Flutter/Tape-Stop. GForce M-Tron Pro IV:
+Wow & Flutter (instability), Half Speed, Brake, Reverse, amp warmth/noise/saturation.
+
+## 7. FMtron today vs. the spec
+
+| Element | FMtron (FM-1 + Vibe) | Gap |
+|---|---|---|
+| Bandwidth | 16 kHz ADPCM + per-track LP (to 14 kHz) | Add fixed Mellotron ceiling ≈11–12 kHz + head bump |
+| Wow/flutter | LFO layer (sine, per track) + Chua motor (Broken) | Add attack droop, per-voice rate offsets, scrape flutter |
+| Saturation | Broken SAT (master tanh) | Add pre-emphasis interaction (drive before de-emphasis) |
+| Wear/dropouts | Broken filter dips + crackle (master) | Fine as master layer; add level-dropout per voice |
+| Hiss | Real loop, **gated** to transport/voices ✓ | Add flywheel/mechanics bed + key clicks |
+| Attack character | Tape ADSR samples keep natural attacks | Add droop layer for *any* sample (editor imports, audio-in) |
+| Print-through | — | Optional −50 dB 1-bar pre-echo ghost — probably skip |
+
+## 8. Implementation plan (both firmwares, shared chain)
+
+Master chain inserted before the existing FX/dry mix, driven by ONE
+"Mellotron character" amount plus the existing Broken Machine extras:
+
+1. Pre-emphasis HF shelf → saturation (existing drive) → de-emphasis
+2. Head bump peak (60–90 Hz) + fixed 12 kHz ceiling LP (per voice, slight wobble)
+3. Per-voice transport: wow + flutter + scrape + attack droop + release blip;
+   existing Chua motor stays as the extreme/Broken mode on top
+4. Master mechanics bed: flywheel hum + hiss (already gated) + randomized key
+   clicks (reuse the CC0 AviZiv/Patitodilluvio_ machine sounds, sliced in the
+   generator) + spring-return tick on note-off of looped voices
+5. Web editor "tape your own" import runs the same trim/loop/ADPCM packing,
+   so user WAVs inherit the identical character chain — the Arturia model.
+
+Sources: Artyuria Mellotron V manual & Tape MELLO-FI manual; SOS (Robjohns on scrape
+flutter; M4000 review); Tonalux physics breakdown; MTG/ARP journal Mellotron detection
+study; Echoes Mellotron Laboratories (how it works); Strymon tape dynamics white paper;
+MRL equalization fundamentals; Streetly/Mellotron service literature via mellotron.com.
