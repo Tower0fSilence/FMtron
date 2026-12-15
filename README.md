@@ -28,7 +28,8 @@ instruments and a fixed CC0 drum kit**, keeping the full SLOOP sequencer workflo
 - **Rhythm section, your choice of one:** at Install, pick ONE kit to upload with the
   firmware — **TAPE** (CC0 acoustic kit), **ETHNIC** (world hand percussion), **ORCHESTRAL**
   (timpani/concert percussion), **FOUND** (brake drum, anvil, log drum, ratchet…),
-  **GHANA** (bobobo drums) or **RUSTY** (Karoryfer Big Rusty kit).
+  **GHANA** (bobobo drums), **RUSTY** (Karoryfer Big Rusty kit) or **SWIRLY**
+  (Karoryfer brushed soft-jazz kit: brush stirs, flutters, brushed cymbals).
   16 lanes at 8 kHz, hidden low-pass and gentle bus saturation; the DEEP/TIGHT/BRIGHT/DUST
   treatments still apply on top.
 - **Per-instrument varispeed:** MkII-style tape speed, ±10 % continuous, saved per slot.
@@ -53,7 +54,7 @@ track's line is reversed ice blue. Everything is played live — no factory patt
 - **Cheat sheet:** https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html
 - **Firmware package:** https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc
 - **Repository:** https://github.com/Tower0fSilence/FMtron
-- **Release v1.7.1:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.7.1
+- **Release v1.8.0:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.8.0
 
 ## Install
 
@@ -119,7 +120,8 @@ Every sample in the bank is **CC0 1.0** — free for any use, no attribution req
   (99 of the 125 editor instruments, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND kits),
   picked note-per-instrument and processed through the tape character chain
 - **Karoryfer Samples (CC0)** — Bear Sax (BARI SAX), War Tuba, Weresax alto sax,
-  Ergo bowed bass, erhu; drum kits Gogodze I (GHANA) and Big Rusty (RUSTY)
+  Ergo bowed bass, erhu; drum kits Gogodze I (GHANA), Big Rusty (RUSTY) and
+  Swirly Drums brushed kit (SWIRLY)
 - **FreePats (CC0)** — accordion, bagpipe, drawbar organ, distorted guitar,
   ukulele, hang, tubular bells, xylophone
 - **Individual CC0 singles** — via Freesound (harmonium, singing bowl, bullroarer,

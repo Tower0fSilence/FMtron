@@ -393,8 +393,26 @@ KIT_RUSTY = [  # Karoryfer Big Rusty Drums (1980s Polish kit): the 16 lane picks
     (14, 63, "extra/rusty-lanes/lane14.wav", "SPLASH", "splash", -7.0),
     (15, 56, "extra/rusty-lanes/lane15.wav", "CRASH 2", "crash2", -7.0),
 ]
+KIT_SWIRLY = [  # Karoryfer Swirly Drums (CC0): the brushed soft-jazz kit -- the 16 lane picks in extra/swirly-lanes/
+    (0, 36, "extra/swirly-lanes/lane00_kick.wav", "KICK", "kick", -1.0),
+    (1, 35, "extra/swirly-lanes/lane01_kick2.wav", "KICK 2", "kick2", -1.0),
+    (2, 38, "extra/swirly-lanes/lane02_snare.wav", "SNARE", "snare", -1.0),
+    (3, 39, "extra/swirly-lanes/lane03_flam.wav", "FLAM", "flam", -2.0),
+    (4, 42, "extra/swirly-lanes/lane04_hat.wav", "HAT", "hat", -9.0),
+    (5, 46, "extra/swirly-lanes/lane05_openhat.wav", "OPEN HAT", "open", -9.0),
+    (6, 44, "extra/swirly-lanes/lane06_snrlg.wav", "SNR LONG", "snrlg", -3.0),
+    (7, 37, "extra/swirly-lanes/lane07_rim.wav", "RIM", "rim", -4.0),
+    (8, 40, "extra/swirly-lanes/lane08_snrsh.wav", "SNR SHT", "snrsht", -3.0),
+    (9, 43, "extra/swirly-lanes/lane09_tom1.wav", "TOM 1", "tom 1", -4.0),
+    (10, 48, "extra/swirly-lanes/lane10_tom2.wav", "TOM 2", "tom 2", -4.0),
+    (11, 49, "extra/swirly-lanes/lane11_crash.wav", "CRASH", "crash", -7.0),
+    (12, 51, "extra/swirly-lanes/lane12_ride.wav", "RIDE", "ride", -9.0),
+    (13, 70, "extra/swirly-lanes/lane13_rdedge.wav", "RIDE EDGE", "rdgedge", -9.0),
+    (14, 63, "extra/swirly-lanes/lane14_splash.wav", "SPLASH", "splash", -7.0),
+    (15, 56, "extra/swirly-lanes/lane15_crash2.wav", "CRASH 2", "crash2", -7.0),
+]
 KITS = {"TAPE": DRUM_LANES, "ETHNIC": KIT_ETHNIC, "ORCHESTRAL": KIT_ORCHESTRAL, "FOUND": KIT_FOUND,
-        "GHANA": KIT_GHANA, "RUSTY": KIT_RUSTY}
+        "GHANA": KIT_GHANA, "RUSTY": KIT_RUSTY, "SWIRLY": KIT_SWIRLY}
 KIT_DESCS = {
     "TAPE": "the CC0 acoustic kit (default)",
     "ETHNIC": "world hand percussion: frame drum, darbuka, conga, bongos, guiro",
@@ -402,6 +420,7 @@ KIT_DESCS = {
     "FOUND": "found/metal: brake drum, anvil, log drum, ratchet, bell tree",
     "GHANA": "Ghanaian bobobo drums (Karoryfer Gogodze Phu): bass/tenor/treble skins",
     "RUSTY": "Karoryfer Big Rusty Drums: oversized 1980s Polish kit, china + stack",
+    "SWIRLY": "Karoryfer Swirly Drums: brushed soft-jazz kit (stirs, flutters, brushed cymbals)",
 }
 
 # Mellotron: A3 = MIDI 57 (C4 = 60), one zone over the whole keyboard.
