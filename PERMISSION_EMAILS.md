@@ -12,7 +12,6 @@ only short processed loops inside the firmware package, with full credit.
 | **Madeleine Bloom** (Sonic Bloom) | Web form: https://sonicbloom.net/contact/ ("All emails go directly to Madeleine's inbox") — no public email address | She distributed the samples "with his permission" and calls them royalty-free. |
 | **Stefano Garuti** (DecenTron packager) | Pianobook profile (garubi): https://www.pianobook.co.uk/profile/garubi/ — message via Pianobook | DecenTron page states Taijigui's permission for free Decent Sampler distribution. |
 | **Dan Keen** (Cassette Drums) | Pianobook profile: https://www.pianobook.co.uk/profile/dan-keen/ | His own kit recording; no licence stated on the pack page. |
-| **Dave Hilowitz** (Decent Samples) | https://www.decentsamples.com (contact page) | Microcassette Vocals + Cassette PT-10 (free), MEMOS (paid). |
 
 ## Draft 1 — Taijiguy (send via Leisureland Contact page or KVR PM)
 
@@ -84,19 +83,14 @@ Subject: Permission for FMtron firmware use of the SB Mellotron Samples
 >
 > — Tower0f Silence
 
-## Draft 4 — Dave Hilowitz (Decent Samples, Microcassette Vocals / Cassette PT-10)
-
 > Hi Dave,
 >
 > I'm Tower0f Silence, maker of FMtron (GPL-3.0 firmware for the M-VAVE FM-1
-> and VIBE FM) — a Mellotron-style tape rompler. Your Microcassette Vocals and
-> Cassette PT-10 libraries (a voice and a Casio PT-10 sung/played into a
 > Panasonic microcassette dictaphone) are exactly the sound world FMtron lives
 > in, and I'd love to include trimmed excerpts as instruments in its sound bank.
 > The raw samples would never be redistributed — only short processed loops
 > inside the free firmware package, credited to Decent Samples by name.
 >
-> May I have your permission for Microcassette Vocals and Cassette PT-10?
 >
 > Project: https://github.com/Tower0fSilence/FMtron
 >

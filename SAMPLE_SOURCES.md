@@ -90,10 +90,6 @@ Licences are per-file (mixed) — check each sound page; CC0/CC BY ones are clea
 
 | Source | What | Licence for firmware embedding |
 |---|---|---|
-| **Microcassette Vocals** (Decent Samples, free) | Dave Hilowitz singing his vocal range into a Panasonic microcassette dictaphone — a "one-man Mellotron choir" | Free download; no redistribution licence stated → **ask Dave** (draft in PERMISSION_EMAILS.md) |
-| **Microcassette Piano** (Decent Samples, free) | Piano sampled every 6 notes on **four different microcassette recorders** (+iPhone) — each recorder its own library | Same as above → ask |
-| **Cassette PT-10** (Decent Samples, free) | Casio PT-10 (flute/fantasy/piano/violin) captured on a microcassette dictaphone | Same → ask |
-| **MEMOS** (Decent Samples × Venus Theory, paid) | The big microcassette library | Commercial → ask/licence |
 | **Dictaphone Orchestra** (Pianobook) | Trumpet, violin, clarinet, kalimba, toy piano, rajao — recorded direct to microcassette, re-pitched/stretched | Pianobook EULA (no embedding) → ask the samplist |
 | **AviZiv "tape cassette machines"** (Freesound pack 28242) | GE **microcassette dictaphone** handling/play/stop/FF/RWD/eject/battery (554520–554525) + Tascam 424 mkIII machine sounds — real microcassette machine recordings | Per-file badges (check each; CC0 ones cleared) |
 | **Patitodilluvio_ — microcassette recorder buttons (883393)** | Sony microcassette recorder: buttons, open/close, insert, play/stop (94 s) | **CC0 ✓** |
@@ -109,8 +105,28 @@ Licences are per-file (mixed) — check each sound page; CC0/CC BY ones are clea
 **Best clears today (no ask needed):** Patitodilluvio_ (883393, Sony microcassette, CC0),
 symphoid (159183), kyles (450524), AldebaranCW (132029), LaSonotheque s0571 — machine/
 transport sounds for Broken Machine texture and UI clicks; plus the AviZiv pack's CC0 files.
-**Best instruments (ask):** Microcassette Vocals + Microcassette Piano + Cassette PT-10
-(Dave Hilowitz, Decent Samples) — genuine dictaphone recordings, free libraries.
+
+## 🧲 Magnetic wire recordings (dedicated search, 2026-12-15)
+
+Wire recording (Poulsen's telegraphone, 1898; Webster-Chicago/Sound Mirror $\approx$1949,
+military wire recorders) is the pre-tape ancestor format. **No cleared wire-recorder
+sample library exists** — the medium survives almost only in archives and restorations:
+
+| Source | What | Licence / status |
+|---|---|---|
+| **Video Interchange wire sample** (smecc.org) | One raw 10 s MP3 of a wire recording (April 1952 Truman/Wage Stabilization Board commentary), unrestored | © the owner — **ask**; it's one clip, not a library |
+| **gentweb.co.uk Wire Recorder Project** | Nick's grandfather's $\approx$1949 home-built wire recorder; $\approx$20 family spools (his great-grandparents, radio, 78s) restored to MP3 clips on the site | Family recordings — **ask Nick** (site contact page); content is private family audio, not instruments |
+| **Mr. Carlson's 2025 wire recovery** (Hackaday/YouTube) | An $\approx$80-year-old wire spool played on a restored recorder — video only | © Mr. Carlson — ask if you want an excerpt; video audio quality is poor |
+| **AudioThing "Wires"** (Hainbach) | A *plugin modelling* a 1970s Soviet MN61 wire recorder (paid) | Emulation, not recordings; samples not extractable ❌ |
+| **University of Victoria Maker Lab — Magnetic Recording Kit** (GitHub) | Poulsen telegraphone replica experiment (photos/schematic, no audio library) | Repo assets only |
+| **Smithsonian NMAH** (Webster-Chicago 180-1) | The physical recorder (object record CC0 for the *photo* metadata) | Museum object — no audio |
+| **Freesound searches** (`wire recorder`, `telegraphone`, `wire recording`) | No wire-recorder *audio* found (hits are nagra/cassette machines, wire-stretching foley, snapping wires — CC BY-NC for the latter) | — |
+
+**Verdict:** wire recordings as a usable sample source effectively don't exist under a
+clear licence. If the wire *character* is wanted, the cleared substitutes are:
+(1) the CC0 microcassette/cassette machine sounds above, (2) the Video Interchange clip
+with permission (one 10 s texture), or (3) own recordings — a working Webster/Sound Mirror
+plays real wire and any new recordings you make on it are yours.
 
 ## ✅ Cleared for redistribution (verified licences)
 
@@ -136,9 +152,6 @@ CC BY-NC = never for commercial/distributed products. Check the licence **per fi
 | 5 | **Freesound CC BY sounds** (e.g. crz1990 reel-to-reel rewind 135871) | Reel-to-reel | CC BY 4.0 — redistribute **with credit** | ✅ Cleared w/ credit |
 | 6 | **VSCO 2 CE / VCSL** (Versilian) | Orchestral multisamples (not tape) | **CC0 1.0** | ✅ Cleared (process through tape emu) |
 | 7 | **Meta Open Sound** (piano/guitar multisamples) | Instruments (not tape) | CC0 1.0 | ✅ Cleared |
-| 8 | **Decent Samples — Microcassette Vocals** (Dave Hilowitz) | Dictaphone/microcassette voice choir | Free download; no redistribution licence stated | Ask |
-| 9 | **Decent Samples — Cassette PT-10** | Dictaphone-captured keyboard | Free download; same as above | Ask |
-| 10 | **Decent Samples — MEMOS** (with Venus Theory) | Microcassette library (paid) | Commercial licence — ask | Ask |
 | 11 | **ModeAudio Ambient Cassette Loops** (Yamaha MT4X 4-track) | 4-track loops + hiss loop | "Royalty-free" for music productions; firmware embedding unstated | Ask |
 | 12 | **Go Outside — Cassette Tape Organ** (Bandcamp) | Cassette organ multisamples | "Free to use in any way (except sell as your own pack)" + tag them | ✅ Mostly cleared (ask to confirm embedding) |
 | 13 | **BPB Cassette 808/606/909** (Bedroom Producers Blog) | Cassette-processed drums | Free for audio projects; **redistribution prohibited** | ❌ No |
@@ -195,12 +208,7 @@ Ready-to-send template:
 
 ## 🎤 Tape-family instruments that exist (licence unclear — ask first)
 
-- **Microcassette Vocals** (Decent Samples, free): a man's voice sung into a Panasonic
   microcassette dictaphone — literally a one-man Mellotron choir.
-  [decentsamples.com/product/microcassette-vocals](https://decentsamples.com/product/microcassette-vocals/)
-- **Cassette PT-10** (Decent Samples, free): Casio PT-10 captured on a microcassette dictaphone.
-  [decentsamples.com/product/casio-pt-10-dictaphone-free-sample-library](https://decentsamples.com/product/casio-pt-10-dictaphone-free-sample-library)
-- **MEMOS** (Decent Samples × Venus Theory): larger microcassette library (paid).
 - **SB Mellotron Samples** (Sonic Bloom, free): Taijigui's Mellotron samples again
   (10 instruments) — same source as DecenTron, same permission question.
   [sonicbloom.net/free-sb-mellotron-samples](https://sonicbloom.net/free-sb-mellotron-samples)
@@ -211,8 +219,6 @@ firmware needs each maker's explicit permission (ask; it's a short email).
 ## Recommended path to fully-cleared FMtron samples
 
 1. **Ask for permission** (one short email each): Taijigui (leisureland.us) and/or Stefano
-   Garuti (DecenTron), Dan Keen (Cassette Drums), Dave Hilowitz (Decent Samples:
-   Microcassette Vocals / Cassette PT-10). Free/fan projects usually say yes when credited.
 2. **Or rebuild from CC0**: Freesound CC0 tape recordings (noise/machinery) + VSCO 2 CE
    multisamples processed through tape saturation/wow/flutter — no permissions needed,
    declare `"sounds": "CC0: …"` verbatim on the hub card.
