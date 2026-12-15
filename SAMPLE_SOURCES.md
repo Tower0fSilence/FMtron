@@ -86,6 +86,32 @@ Licences are per-file (mixed) — check each sound page; CC0/CC BY ones are clea
 - **crz1990 — Reel-to-Reel Tape Recorder Rewind + Stop (135871)**: Sony TC-377 (1975),
   33.6 s stereo, CC BY 4.0 — credit "crz1990" wherever FMtron credits appear. ([sound](https://freesound.org/people/crz1990/sounds/135871/))
 
+## 🎙️ Microcassette / dictaphone recordings (dedicated search, 2026-12-15)
+
+| Source | What | Licence for firmware embedding |
+|---|---|---|
+| **Microcassette Vocals** (Decent Samples, free) | Dave Hilowitz singing his vocal range into a Panasonic microcassette dictaphone — a "one-man Mellotron choir" | Free download; no redistribution licence stated → **ask Dave** (draft in PERMISSION_EMAILS.md) |
+| **Microcassette Piano** (Decent Samples, free) | Piano sampled every 6 notes on **four different microcassette recorders** (+iPhone) — each recorder its own library | Same as above → ask |
+| **Cassette PT-10** (Decent Samples, free) | Casio PT-10 (flute/fantasy/piano/violin) captured on a microcassette dictaphone | Same → ask |
+| **MEMOS** (Decent Samples × Venus Theory, paid) | The big microcassette library | Commercial → ask/licence |
+| **Dictaphone Orchestra** (Pianobook) | Trumpet, violin, clarinet, kalimba, toy piano, rajao — recorded direct to microcassette, re-pitched/stretched | Pianobook EULA (no embedding) → ask the samplist |
+| **AviZiv "tape cassette machines"** (Freesound pack 28242) | GE **microcassette dictaphone** handling/play/stop/FF/RWD/eject/battery (554520–554525) + Tascam 424 mkIII machine sounds — real microcassette machine recordings | Per-file badges (check each; CC0 ones cleared) |
+| **Patitodilluvio_ — microcassette recorder buttons (883393)** | Sony microcassette recorder: buttons, open/close, insert, play/stop (94 s) | **CC0 ✓** |
+| **symphoid — cassette.wav (159183)** | Walkman cassette load/unload | **CC0 ✓** |
+| **kyles — cassette tape deck open/close/rewind (450524)** | Deck mechanics, 38 s | **CC0 ✓** |
+| **AldebaranCW — Tape Player Sounds (132029)** | Play/stop + loopable playing sound | **CC0 ✓** |
+| **LaSonotheque — Lecteur cassette (s0571)** | Cassette player open/close/load sounds | **CC0 ✓** (no account needed) |
+| **Internet Archive microcassette-bin** | Used found microcassettes (class recordings, conversations) digitised by the uploader | CC BY-SA 4.0 — share-alike on the *collection*; speech content, not instruments. **Not recommended** for a GPL bank (SA would infect distribution) |
+| **Timbre "microcassette-intro" (712069)** | A remix imitating microcassette (Sketch Cassette plugin) | CC BY-NC ✗ (and it's an emulation, not a recording) |
+| **Soundiron Tape** (paid Kontakt) | Destroyed cassette/microcassette percussion + 243 tape-recorder multisamples | Commercial library — no extraction/redistribution ❌ |
+| **PerforModule Microcassette Tape Instruments** (Subaqueous) | Hiss-machine + tape instruments from a microcassette transcriber (Live Pack) | Maker's terms unstated → ask |
+
+**Best clears today (no ask needed):** Patitodilluvio_ (883393, Sony microcassette, CC0),
+symphoid (159183), kyles (450524), AldebaranCW (132029), LaSonotheque s0571 — machine/
+transport sounds for Broken Machine texture and UI clicks; plus the AviZiv pack's CC0 files.
+**Best instruments (ask):** Microcassette Vocals + Microcassette Piano + Cassette PT-10
+(Dave Hilowitz, Decent Samples) — genuine dictaphone recordings, free libraries.
+
 ## ✅ Cleared for redistribution (verified licences)
 
 | Source | Licence | What | Where |
