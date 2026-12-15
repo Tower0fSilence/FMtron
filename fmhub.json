@@ -1,5 +1,5 @@
 {
-  "what": "Mellotron-style tape rompler for FM-1: 12 selectable CC0 instruments (125 in editor + your WAVs), 1 of 7 rhythm kits, Sloop groovebox, SAT/WOW/FLUT/WEAR.",
+  "what": "Mellotron-style tape rompler for FM-1: 12 selectable CC0 instruments (125 in editor + your WAVs), 1 of 8 rhythm kits, Sloop groovebox, SAT/WOW/FLUT/WEAR.",
   "displayname": "FMTRON",
   "author": "Tower0f Silence",
   "kinds": ["groove"],
@@ -8,6 +8,6 @@
   "cheat": "https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html",
   "image": "docs/card.png",
   "color": "#A8D8EA",
-  "sounds": "CC0 1.0 throughout. Instruments: VSCO 2 CE + VCSL by Versilian Studios (99 of 125); Karoryfer CC0 packs (Bear Sax, War Tuba, Weresax alto sax, Ergo bowed bass, erhu); FreePats CC0 banks (accordion, bagpipe, drawbar organ, distorted guitar, ukulele, hang, tubular bells, xylophone); individual CC0 singles via Freesound (harmonium, singing bowl, bullroarer, duduk, choir, tanpura, conch, sho, djembe, EBow guitar), Wikimedia Commons (shakuhachi, whirly tube) and OpenGameArt (theremin); didgeridoo, bowed vibraphone and ocean drum from VCSL raw files. Drums: VSCO/VCSL kits TAPE/ETHNIC/ORCHESTRAL/FOUND, Karoryfer Gogodze I (GHANA), Karoryfer Big Rusty (RUSTY), Karoryfer Swirly Drums brushed kit (SWIRLY). Tape hiss: stecman CC0 (Freesound 375984). Full inventory in CLEARED_BANKS.md.",
+  "sounds": "CC0 1.0 throughout. Instruments: VSCO 2 CE + VCSL by Versilian Studios (99 of 125); Karoryfer CC0 packs (Bear Sax, War Tuba, Weresax alto sax, Ergo bowed bass, erhu); FreePats CC0 banks (accordion, bagpipe, drawbar organ, distorted guitar, ukulele, hang, tubular bells, xylophone); individual CC0 singles via Freesound (harmonium, singing bowl, bullroarer, duduk, choir, tanpura, conch, sho, djembe, EBow guitar), Wikimedia Commons (shakuhachi, whirly tube) and OpenGameArt (theremin); didgeridoo, bowed vibraphone and ocean drum from VCSL raw files. Drums: VSCO/VCSL kits TAPE/ETHNIC/ORCHESTRAL/FOUND, Karoryfer Gogodze I (GHANA), Karoryfer Big Rusty (RUSTY), Karoryfer Swirly Drums brushed kit (SWIRLY), Big Rusty brush articulations (RUSTY BRUSH). Tape hiss: stecman CC0 (Freesound 375984). Full inventory in CLEARED_BANKS.md.",
   "verify": "hub-0091276b"
 }

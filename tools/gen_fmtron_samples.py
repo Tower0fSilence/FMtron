@@ -411,8 +411,26 @@ KIT_SWIRLY = [  # Karoryfer Swirly Drums (CC0): the brushed soft-jazz kit -- the
     (14, 63, "extra/swirly-lanes/lane14_splash.wav", "SPLASH", "splash", -7.0),
     (15, 56, "extra/swirly-lanes/lane15_crash2.wav", "CRASH 2", "crash2", -7.0),
 ]
+KIT_RUSTYBRUSH = [  # Karoryfer Big Rusty brush articulations -- the 16 lane picks, decoded to extra/rustybrush-lanes/
+    (0, 36, "extra/rustybrush-lanes/lane00_kick.wav", "KICK", "kick", -1.0),
+    (1, 35, "extra/rustybrush-lanes/lane01_kick2.wav", "KICK 2", "kick2", -1.0),
+    (2, 38, "extra/rustybrush-lanes/lane02_snare.wav", "SNARE", "snare", -1.0),
+    (3, 39, "extra/rustybrush-lanes/lane03_flam.wav", "FLAM", "flam", -2.0),
+    (4, 42, "extra/rustybrush-lanes/lane04_hat.wav", "HAT", "hat", -9.0),
+    (5, 46, "extra/rustybrush-lanes/lane05_openhat.wav", "OPEN HAT", "open", -9.0),
+    (6, 44, "extra/rustybrush-lanes/lane06_snrlg.wav", "SNR LONG", "snrlg", -3.0),
+    (7, 37, "extra/rustybrush-lanes/lane07_rim.wav", "RIM", "rim", -4.0),
+    (8, 40, "extra/rustybrush-lanes/lane08_snrsh.wav", "SNR SHT", "snrsht", -3.0),
+    (9, 43, "extra/rustybrush-lanes/lane09_tom1.wav", "TOM 1", "tom 1", -4.0),
+    (10, 48, "extra/rustybrush-lanes/lane10_tom2.wav", "TOM 2", "tom 2", -4.0),
+    (11, 49, "extra/rustybrush-lanes/lane11_crash.wav", "CRASH", "crash", -7.0),
+    (12, 51, "extra/rustybrush-lanes/lane12_ride.wav", "RIDE", "ride", -9.0),
+    (13, 70, "extra/rustybrush-lanes/lane13_rdedge.wav", "RIDE EDGE", "rdgedge", -9.0),
+    (14, 63, "extra/rustybrush-lanes/lane14_splash.wav", "SPLASH", "splash", -7.0),
+    (15, 56, "extra/rustybrush-lanes/lane15_crash2.wav", "CRASH 2", "crash2", -7.0),
+]
 KITS = {"TAPE": DRUM_LANES, "ETHNIC": KIT_ETHNIC, "ORCHESTRAL": KIT_ORCHESTRAL, "FOUND": KIT_FOUND,
-        "GHANA": KIT_GHANA, "RUSTY": KIT_RUSTY, "SWIRLY": KIT_SWIRLY}
+        "GHANA": KIT_GHANA, "RUSTY": KIT_RUSTY, "SWIRLY": KIT_SWIRLY, "RUSTY BRUSH": KIT_RUSTYBRUSH}
 KIT_DESCS = {
     "TAPE": "the CC0 acoustic kit (default)",
     "ETHNIC": "world hand percussion: frame drum, darbuka, conga, bongos, guiro",
@@ -421,6 +439,7 @@ KIT_DESCS = {
     "GHANA": "Ghanaian bobobo drums (Karoryfer Gogodze Phu): bass/tenor/treble skins",
     "RUSTY": "Karoryfer Big Rusty Drums: oversized 1980s Polish kit, china + stack",
     "SWIRLY": "Karoryfer Swirly Drums: brushed soft-jazz kit (stirs, flutters, brushed cymbals)",
+    "RUSTY BRUSH": "Karoryfer Big Rusty brushes: the oversized Polish kit played with brushes (stir/flutter/dig)",
 }
 
 # Mellotron: A3 = MIDI 57 (C4 = 60), one zone over the whole keyboard.
@@ -592,7 +611,7 @@ def pack_mellotron(x, sr):
                 return 0.0
             j = abs(math.log(h30 / p30)) if p30 > 1e-12 else 0.0
             if atk30 > 1e-12:
-                j += 0.5 * abs(math.log(h30 / atk30))
+                j += 1.5 * abs(math.log(h30 / atk30))
             return j
         # candidates from mid-attack to 1 s past it (a decaying source's flat sustain may
         # only start after the attack point; the aligned junction morph handles o > attack),
@@ -609,9 +628,9 @@ def pack_mellotron(x, sr):
             seam = abs(x[cand + loop_len - 1] - x[cand]) / den
             lev = abs(math.log(re_ / rs))
             coh = _coh(cand + loop_len - jf0, cand - jf0, jf0) / den
-            jlev = abs(math.log(rs / r_atk)) if (cand < attack and r_atk > 1e-9) else 0.0
+            jlev = abs(math.log(rs / r_atk)) if r_atk > 1e-9 else 0.0
             jcoh = (_coh(attack - jf0, cand - jf0, jf0) / den) if cand < attack else 0.0
-            sc = 0.3 * seam + coh + 0.7 * lev + 0.7 * jlev + 0.7 * jcoh + _leak(cand) + _jhead(cand)
+            sc = 0.3 * seam + coh + 0.7 * lev + 2.0 * jlev + 0.7 * jcoh + _leak(cand) + _jhead(cand)
             if best_sc is None or sc < best_sc:
                 best_sc, best_o = sc, cand
         # conservative: only move the loop point if the search beats the plain continuous
@@ -623,14 +642,15 @@ def pack_mellotron(x, sr):
                 den = r_atk if r_atk > 1e-9 else rs
                 base_sc = (0.3 * abs(x[attack + loop_len - 1] - x[attack]) / den
                            + _coh(attack + loop_len - jf0, attack - jf0, jf0) / den
-                           + 0.7 * abs(math.log(re_ / rs)) + _leak(attack) + _jhead(attack))
+                           + 0.7 * abs(math.log(re_ / rs)) + _leak(attack) + _jhead(attack)
+                           + 2.0 * (abs(math.log(rs / r_atk)) if r_atk > 1e-9 else 0.0))
             if base_sc is None or best_sc > 0.7 * base_sc:
                 best_o = attack
         # Stage B: per-sample refinement of (o, xf) by direct morph simulation. The coarse
         # search above scores proxies on a 5 ms grid; the ear hears the morphs themselves
         # (steps, dips, level jumps), and pitch periods (~70 samples) are finer than the
         # coarse grid -- so o is fine-searched +-5 ms around the coarse pick and the
-        # crossover length xf is chosen per sample (10..100 ms), scored on simulated splices.
+        # crossover length xf is chosen per sample (10..30 ms; longer reads as echo), scored on simulated splices.
         def _sim(o_c, xf_c):
             jf_c = min(xf_c, attack, o_c)
             win = min(2000, attack - jf_c)
@@ -666,14 +686,19 @@ def pack_mellotron(x, sr):
             junc_step = abs(W[ls_i] - W[ls_i - 1]) / max(1e-9, _med(W, ls_i))
             d_seam = _dip(S, win, win + xf_c, _srms(S[:win]), _srms(S[le_i + 1:le_i + 1 + win]))
             d_junc = _dip(W, win, ls_i, _srms(W[:win]), _srms(W[ls_i:ls_i + win]))
-            head30 = _srms(W[ls_i:ls_i + jf0]); pre30 = _srms(W[ls_i - jf0:ls_i]); end30 = _srms(S[le_i - jf0 + 1:le_i + 1])
-            jl = abs(math.log(head30 / pre30)) if head30 > 1e-12 and pre30 > 1e-12 else 0.0
+            head30 = _srms(W[ls_i:ls_i + jf0]); end30 = _srms(S[le_i - jf0 + 1:le_i + 1])
+            # junction level measured against the RAW attack tail (atk30), not the blended
+            # morph window, which hides the drop the ear hears (strong weight: ducking after
+            # the attack was the top complaint against the previous scoring)
+            jl = abs(math.log(head30 / atk30)) if head30 > 1e-12 and atk30 > 1e-12 else 0.0
             wl = abs(math.log(head30 / end30)) if head30 > 1e-12 and end30 > 1e-12 else 0.0
-            return seam_step + junc_step + 3.0 * (1.0 - d_seam) + 3.0 * (1.0 - d_junc) + 0.7 * jl + 0.7 * wl + 0.5 * _leak(o_c)
+            return seam_step + junc_step + 3.0 * (1.0 - d_seam) + 3.0 * (1.0 - d_junc) + 2.5 * jl + 1.5 * wl + 0.5 * _leak(o_c)
         xf_def = xf
         base_sim = _sim(attack, xf_def)
         cand_o = sorted(set(range(max(lo_cand, best_o - 80), min(hi_cand, best_o + 80) + 1, 8)) | {best_o, attack})
-        xf_set = sorted(set([max(8, int(s * sr)) for s in (0.010, 0.020, 0.030, 0.060, 0.100)] + [xf_def]))
+        # crossover capped at 30 ms for pitched material: longer morphs smear two versions
+        # of the tone together and read as a delay-echo at every wrap (xf_def kept for hiss)
+        xf_set = sorted(set([max(8, int(s * sr)) for s in (0.010, 0.020, 0.030)] + [xf_def]))
         sim_best, sim_pair = None, (best_o, xf_def)
         for o_c in cand_o:
             for xf_c in xf_set:

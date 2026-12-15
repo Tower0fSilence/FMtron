@@ -47,7 +47,8 @@ Vibe 23/33, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND drum kits (VSCO/VCSL lanes):
 
 **Karoryfer Samples (CC0)** — FM-1: Bear Sax (BARI SAX), War Tuba, Weresax
 (ALTO SAX), Ergo (BOWED BASS), erhu. Vibe: Bear Sax, erhu. Kits on both:
-Gogodze I (GHANA), Big Rusty (RUSTY), Swirly Drums brushed kit (SWIRLY).
+Gogodze I (GHANA), Big Rusty (RUSTY), Swirly Drums brushed kit (SWIRLY),
+Big Rusty brush articulations (RUSTY BRUSH).
 
 **FreePats (CC0)** — FM-1: accordion, bagpipe, drawbar organ, distorted guitar,
 ukulele, hang, tubular bells, xylophone. Vibe: distorted guitar, hang.
@@ -265,15 +266,16 @@ Clavisynth); drawbar organ + distorted
 guitar from FreePats; ocean drum from VCSL; whirly tube CC0 via Wikimedia;
 tanpura, conch, sho slice and djembe from Freesound CC0). Numbered-file sources without
 note names (VSCO upright pianos/organ) and note-less toys (ball whistle, train
-whistle, siren) are excluded — no reliable root pitch. Rhythm sections: seven
+whistle, siren) are excluded — no reliable root pitch. Rhythm sections: eight
 16-lane CC0 kits (**TAPE** acoustic, **ETHNIC** world hand percussion,
 **ORCHESTRAL** timpani/concert, **FOUND** brake drum/anvil/log drum/ratchet,
 **GHANA** Karoryfer Gogodze bobobo drums, **RUSTY** Karoryfer Big Rusty kit,
-**SWIRLY** Karoryfer Swirly Drums brushed soft-jazz kit) —
+**SWIRLY** Karoryfer Swirly Drums brushed soft-jazz kit, **RUSTY BRUSH**
+Big Rusty brush articulations) —
 FM-1 uploads exactly one (editor choice, uniform 2800 B lanes patched over the
-PERC set); Vibe bakes all seven and switches at runtime (`drum_kit` parameter;
+PERC set); Vibe bakes all eight and switches at runtime (`drum_kit` parameter;
 the device cycles the default three — TAPE/ETHNIC/ORCHESTRAL — the Editor
-dropdown reaches all seven).
+dropdown reaches all eight).
 Vibe carries 33 multisampled instruments under the 4 MB wasm ceiling
 (newest additions at reduced root counts; Piccolo + Whirly are FM-1-only). Researched but not shipped: lur (BOOM's free pack bans
 redistribution as audio assets; no CC0 source found), wave organ (CC BY /
