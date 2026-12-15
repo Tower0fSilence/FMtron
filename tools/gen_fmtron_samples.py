@@ -719,7 +719,10 @@ def pack_mellotron(x, sr):
                 cont = cont_d / cont_r if cont_r > 1e-12 else 0.0
             else:
                 cont = 0.5
-            return seam_step + 3.0 * (1.0 - d_seam) + 1.5 * wl + 2.0 * (1.0 - cs) * (xf_c / (0.03 * sr)) + 6.0 * cont
+            # spectral-flux proxy: the timbre jump at the splice spread over the morph
+            # duration (measured: wider morphs at aligned points cut peak flux ~50-70%)
+            flux = 2.0 * cont * (480.0 / xf_c)
+            return seam_step + 3.0 * (1.0 - d_seam) + 1.5 * wl + 2.0 * (1.0 - cs) * (xf_c / (0.03 * sr)) + 6.0 * cont + flux
         def _total(o_c, xf_c, jf_c):
             j = _junc(o_c, jf_c); s = _seam(o_c, xf_c)
             if j is None or s is None:
@@ -764,8 +767,8 @@ def pack_mellotron(x, sr):
         dz = int(0.1 * sr)
         cand_o = sorted({o for o in (set(range(max(lo_cand, best_o - 80), min(hi_cand, best_o + 80) + 1, 4)) | set(cand_extra) | {best_o, attack})
                          if o == attack or abs(o - attack) > dz})
-        xf_set = sorted(set([max(8, int(s * sr)) for s in (0.003, 0.006, 0.010, 0.020, 0.030)] + [xf_def]))
-        jf_set = sorted(set([max(8, int(s * sr)) for s in (0.030, 0.060, 0.100)]))
+        xf_set = sorted(set([max(8, int(s * sr)) for s in (0.003, 0.006, 0.010, 0.030, 0.100, 0.200)] + [xf_def]))
+        jf_set = sorted(set([max(8, int(s * sr)) for s in (0.030, 0.060, 0.100, 0.200)]))
         sim_best, sim_pair = None, (best_o, xf_def, jf_def)
         for o_c in cand_o:
             bj = min((_junc(o_c, jf_c), jf_c) for jf_c in jf_set if _junc(o_c, jf_c) is not None) if any(_junc(o_c, jf_c) is not None for jf_c in jf_set) else (None, jf_def)
