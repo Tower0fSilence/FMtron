@@ -213,15 +213,27 @@ VSCO/VCSL CC0 drums and stecman's CC0 hiss. Sources live in local sparse
 checkouts (`FMTRON_CC0`, default `C:\Users\User\cc0-sources`); each generator
 records the exact picked file per instrument in its manifest/header.
 
-**Expanded (2026-12-15):** the FM-1 editor catalog now carries **47 instruments**
+**Expanded (2026-12-15):** the FM-1 editor catalog now carries **63 instruments**
 — every distinct instrument in the downloaded VSCO/VCSL trees (added: pizzicato
 strings ×5, tremolo violins, muted trumpet, old trombone, xylophone, tubular
 bells, saxello, soprano/tenor/bass recorders, ocarinas ×2, renaissance organ,
-harmonicas ×3, concert/folk harps, strumstick). Numbered-file sources without
+harmonicas ×3, concert/folk harps, strumstick) plus single-recording CC0 finds
+under `extra/` (didgeridoo + bowed vibraphone from VCSL raw files; harmonium,
+singing bowl, bullroarer, duduk, choir from Freesound CC0 previews; shakuhachi
+CC0 via Wikimedia; theremin from OpenGameArt's CC0 Moog Theremini pack; EBow
+guitar drone CC0; ukulele/hang/accordion/bagpipe from FreePats CC0 banks;
+baritone sax + erhu from Karoryfer CC0). Numbered-file sources without
 note names (VSCO upright pianos/organ) and note-less toys (ball whistle, train
-whistle, siren) are excluded — no reliable root pitch. Rhythm sections: four
+whistle, siren) are excluded — no reliable root pitch. Rhythm sections: six
 16-lane CC0 kits (**TAPE** acoustic, **ETHNIC** world hand percussion,
-**ORCHESTRAL** timpani/concert, **FOUND** brake drum/anvil/log drum/ratchet) —
+**ORCHESTRAL** timpani/concert, **FOUND** brake drum/anvil/log drum/ratchet,
+**GHANA** Karoryfer Gogodze bobobo drums, **RUSTY** Karoryfer Big Rusty kit) —
 FM-1 uploads exactly one (editor choice, uniform 2800 B lanes patched over the
-PERC set); Vibe switches at runtime (`drum_kit` parameter). Vibe keeps its
-curated 24 multisampled instruments (4 MB wasm ceiling).
+PERC set); Vibe switches at runtime (`drum_kit` parameter, all six baked in).
+Vibe carries 31 multisampled instruments (4 MB wasm ceiling; the newest seven
+at reduced root counts). Researched but not shipped: lur (BOOM's free pack bans
+redistribution as audio assets; no CC0 source found), wave organ (CC BY /
+unstated only), aeolian wind harp (CC BY-NC only), ney (CC BY-NC), bowed bass
+guitar (Karoryfer Ergo CC0 exists — contrabass arco already covers bowed bass),
+Karoryfer Unruly Drums / Gogodze II (similar kits to RUSTY/GHANA, downloaded
+options for later), Cowsynth bagpipes (FreePats bagpipe shipped instead).

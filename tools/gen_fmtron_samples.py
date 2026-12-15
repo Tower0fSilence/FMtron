@@ -37,6 +37,7 @@ import json
 import math
 import os
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -63,6 +64,19 @@ def _vel_rank(name):
     return 99
 
 
+def _note_any(stem):
+    """Note number from a file name, uppercase (sampleio) or lowercase (Karoryfer-style names)."""
+    n = sio.note_from_name(stem, -1)
+    if n >= 0:
+        return n
+    m = re.search(r"(?<![A-Za-z])([a-g])([#b]?)(-?\d)(?!\d)", stem)
+    if not m:
+        return -1
+    pc = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}[m.group(1)]
+    pc += 1 if m.group(2) == "#" else -1 if m.group(2) == "b" else 0
+    return max(0, min(127, (int(m.group(3)) + 1) * 12 + pc))
+
+
 def pick_note_file(dirpath, target=57, exclude=(), include=""):
     """The sustain sample nearest `target` (MIDI) under dirpath (recursive), best velocity preferred."""
     best = None
@@ -71,14 +85,19 @@ def pick_note_file(dirpath, target=57, exclude=(), include=""):
             continue
         if any(x in p.name for x in exclude):
             continue
-        note = sio.note_from_name(p.stem, -1)
+        note = _note_any(p.stem)
         if note < 0:
             continue
         key = (abs(note - target), _vel_rank(p.name), str(p))
         if best is None or key < best[0]:
             best = (key, p)
     if best is None:
-        raise FileNotFoundError(f"no note-named wav under {dirpath} (exclude={exclude})")
+        # No note-named samples (a single drone/texture recording): take the longest match.
+        cands = [p for p in dirpath.rglob("*.wav")
+                 if (not include or include in p.name) and not any(x in p.name for x in exclude)]
+        if not cands:
+            raise FileNotFoundError(f"no wav under {dirpath} (exclude={exclude}, include={include!r})")
+        return max(cands, key=lambda p: p.stat().st_size)
     return best[1]
 
 # (source folder under CC0, short name for the FM-1 UI, bank category, file-name exclude)
@@ -132,6 +151,26 @@ MELLOTRON = [
     (f"{VC}/Chordophones/Composite Chordophones/Concert Harp", "CONC HARP", "BK_PLUCK", "", ""),
     (f"{VC}/Chordophones/Composite Chordophones/Folk Harp", "FOLK HARP", "BK_PLUCK", "", ""),
     (f"{VC}/Chordophones/Composite Chordophones/Strumstick/Finger", "STRUMSTICK", "BK_PLUCK", "", ""),
+    # extra/ holds single-recording CC0 sources fetched individually (see CLEARED_BANKS.md):
+    # Freesound CC0 previews, VCSL raw files, OpenGameArt (theremin) -- decoded to wav there.
+    ("extra/didgeridoo", "DIDGERIDOO", "BK_PAD", "", "Sus"),
+    ("extra/vibraphone-bowed", "VIBES", "BK_PLUCK", "", ""),
+    ("extra/harmonium", "HARMONIUM", "BK_ORGAN", "", ""),
+    ("extra/singing-bowl", "BOWL", "BK_PLUCK", "", ""),
+    ("extra/bullroarer", "BULLROARER", "BK_FX", "", ""),
+    ("extra/duduk", "DUDUK", "BK_LEAD", "", ""),
+    ("extra/choir", "CHOIR", "BK_PAD", "", ""),
+    ("extra/shakuhachi", "SHAKUHACHI", "BK_LEAD", "", ""),
+    ("extra/theremin-pick", "THEREMIN", "BK_LEAD", "", ""),
+    ("extra/ebow-guitar", "EBOW GTR", "BK_LEAD", "", ""),
+    # FreePats banks (CC0, downloaded as release 7z): ukulele / hang / button accordion / bagpipe
+    ("extra/ukulele", "UKULELE", "BK_PLUCK", "", ""),
+    ("extra/hang-full", "HANG", "BK_PLUCK", "", ""),
+    ("extra/accordion", "ACCORDION", "BK_KEYS", "", ""),
+    ("extra/bagpipe", "BAGPIPE", "BK_LEAD", "", ""),
+    # Karoryfer CC0 libraries (release zips under extra/zips, unzipped under extra/):
+    ("extra/bear-sax/Bear_Sax/Samples", "BARI SAX", "BK_LEAD", "", "looped"),
+    ("extra/erhu/Samples/sus", "ERHU", "BK_LEAD", "", ""),
 ]
 
 # Default 12-instrument selection (high-quality build). Pick by name with --select.
@@ -218,12 +257,51 @@ KIT_FOUND = [  # found / metal: brake drum / anvil / log drum / ratchet / sleigh
     (14, 63, f"{VS}/Percussion/Sleighbells_Hit_v1_rr2_Mid.wav", "SPLASH", "splash", -7.0),
     (15, 56, f"{VS}/Percussion/gongscrape_mf.wav", "CRASH 2", "crash2", -7.0),
 ]
-KITS = {"TAPE": DRUM_LANES, "ETHNIC": KIT_ETHNIC, "ORCHESTRAL": KIT_ORCHESTRAL, "FOUND": KIT_FOUND}
+KIT_GHANA = [  # Karoryfer Gogodze Phu Vol I: Ghanaian bobobo drums (bass / tenor / treble skins)
+    (0, 36, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_bass_vl3_rr1.wav", "KICK", "kick", -1.0),
+    (1, 35, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_bass_vl2_rr1.wav", "KICK 2", "kick2", -2.0),
+    (2, 38, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_tenor_s_vl3_rr1.wav", "SNARE", "snare", -1.0),
+    (3, 39, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_tenor_s_vl2_rr1.wav", "FLAM", "flam", -2.0),
+    (4, 42, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_treble_s_vl2_rr1.wav", "HAT", "hat", -9.0),
+    (5, 46, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_tenor_l_vl2_rr1.wav", "OPEN HAT", "open", -9.0),
+    (6, 44, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_tenor_l_vl3_rr1.wav", "SNR LONG", "snrlg", -3.0),
+    (7, 37, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_treble_s_vl1_rr1.wav", "RIM", "rim", -4.0),
+    (8, 40, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_treble_s_vl3_rr1.wav", "SNR SHT", "snrsht", -3.0),
+    (9, 43, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_tenor_l_vl3_rr2.wav", "TOM 1", "tom 1", -4.0),
+    (10, 48, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_bass_vl3_rr2.wav", "TOM 2", "tom 2", -4.0),
+    (11, 49, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_treble_l_vl3_rr1.wav", "CRASH", "crash", -7.0),
+    (12, 51, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_treble_l_vl2_rr1.wav", "RIDE", "ride", -9.0),
+    (13, 70, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_treble_s_vl3_rr2.wav", "RIDE EDGE", "rdgedge", -9.0),
+    (14, 63, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_treble_s_vl1_rr2.wav", "SPLASH", "splash", -7.0),
+    (15, 56, "extra/gogodze1/Gogodze_Phu_vol_I/Samples/bobobo/bobobo_bass_vl2_rr2.wav", "CRASH 2", "crash2", -7.0),
+]
+KIT_RUSTY = [  # Karoryfer Big Rusty Drums (1980s Polish kit): the 16 lane picks, decoded to extra/rusty-lanes/
+    (0, 36, "extra/rusty-lanes/lane00.wav", "KICK", "kick", -1.0),
+    (1, 35, "extra/rusty-lanes/lane01.wav", "KICK 2", "kick2", -1.0),
+    (2, 38, "extra/rusty-lanes/lane02.wav", "SNARE", "snare", -1.0),
+    (3, 39, "extra/rusty-lanes/lane03.wav", "FLAM", "flam", -2.0),
+    (4, 42, "extra/rusty-lanes/lane04.wav", "HAT", "hat", -9.0),
+    (5, 46, "extra/rusty-lanes/lane05.wav", "OPEN HAT", "open", -9.0),
+    (6, 44, "extra/rusty-lanes/lane06.wav", "SNR LONG", "snrlg", -3.0),
+    (7, 37, "extra/rusty-lanes/lane07.wav", "RIM", "rim", -4.0),
+    (8, 40, "extra/rusty-lanes/lane08.wav", "SNR SHT", "snrsht", -3.0),
+    (9, 43, "extra/rusty-lanes/lane09.wav", "TOM 1", "tom 1", -4.0),
+    (10, 48, "extra/rusty-lanes/lane10.wav", "TOM 2", "tom 2", -4.0),
+    (11, 49, "extra/rusty-lanes/lane11.wav", "CRASH", "crash", -7.0),
+    (12, 51, "extra/rusty-lanes/lane12.wav", "RIDE", "ride", -9.0),
+    (13, 70, "extra/rusty-lanes/lane13.wav", "RIDE EDGE", "rdgedge", -9.0),
+    (14, 63, "extra/rusty-lanes/lane14.wav", "SPLASH", "splash", -7.0),
+    (15, 56, "extra/rusty-lanes/lane15.wav", "CRASH 2", "crash2", -7.0),
+]
+KITS = {"TAPE": DRUM_LANES, "ETHNIC": KIT_ETHNIC, "ORCHESTRAL": KIT_ORCHESTRAL, "FOUND": KIT_FOUND,
+        "GHANA": KIT_GHANA, "RUSTY": KIT_RUSTY}
 KIT_DESCS = {
     "TAPE": "the CC0 acoustic kit (default)",
     "ETHNIC": "world hand percussion: frame drum, darbuka, conga, bongos, guiro",
     "ORCHESTRAL": "concert percussion: timpani, bass drum, triangles, suspended cymbal, gong",
     "FOUND": "found/metal: brake drum, anvil, log drum, ratchet, bell tree",
+    "GHANA": "Ghanaian bobobo drums (Karoryfer Gogodze Phu): bass/tenor/treble skins",
+    "RUSTY": "Karoryfer Big Rusty Drums: oversized 1980s Polish kit, china + stack",
 }
 
 # Mellotron: A3 = MIDI 57 (C4 = 60), one zone over the whole keyboard.

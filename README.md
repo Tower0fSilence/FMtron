@@ -19,14 +19,16 @@ FMTRON turns the FM-1 into a four-track tape groovebox: **three tracks of Mellot
 instruments and a fixed CC0 drum kit**, keeping the full SLOOP sequencer workflow.
 
 - **12 tape instruments on the device, chosen by you.** The web sample editor holds
-  47 CC0 instruments (every instrument in the VSCO 2 CE + VCSL trees we carry, one A3
+  63 CC0 instruments (every instrument in the VSCO 2 CE + VCSL trees we carry, plus
+  single-recording CC0 finds under `extra/`, one A3
   tape sample each, pitched across the keyboard): pick any 12, put them in slot order,
   optionally rename the slots — the editor builds a custom 12-slot firmware and installs
   it over USB. You can also drop in your **own WAVs** ("Your own tapes"): trimmed,
   looped and packed like the library.
 - **Rhythm section, your choice of one:** at Install, pick ONE kit to upload with the
   firmware — **TAPE** (CC0 acoustic kit), **ETHNIC** (world hand percussion), **ORCHESTRAL**
-  (timpani/concert percussion) or **FOUND** (brake drum, anvil, log drum, ratchet…).
+  (timpani/concert percussion), **FOUND** (brake drum, anvil, log drum, ratchet…),
+  **GHANA** (bobobo drums) or **RUSTY** (Karoryfer Big Rusty kit).
   16 lanes at 8 kHz, hidden low-pass and gentle bus saturation; the DEEP/TIGHT/BRIGHT/DUST
   treatments still apply on top.
 - **Per-instrument varispeed:** MkII-style tape speed, ±10 % continuous, saved per slot.
@@ -51,7 +53,7 @@ track's line is reversed ice blue. Everything is played live — no factory patt
 - **Cheat sheet:** https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html
 - **Firmware package:** https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc
 - **Repository:** https://github.com/Tower0fSilence/FMtron
-- **Release v1.2.0:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.2.0
+- **Release v1.3.0:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.3.0
 
 ## Install
 
@@ -61,7 +63,7 @@ https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html
 
 1. **Sample edit** — tick exactly 12 instruments, reorder with ↑ ↓, rename if you like
    (or tape your own WAVs in "Your own tapes" first).
-2. **Install** — choose the rhythm section (TAPE / ETHNIC / ORCHESTRAL / FOUND — one kit
+2. **Install** — choose the rhythm section (TAPE / ETHNIC / ORCHESTRAL / FOUND / GHANA / RUSTY — one kit
    is uploaded), connect the FM-1 by USB, **Connect FM-1**, then **Install selected**.
    This works from any FM-1 firmware (stock, Sloop/Felucca, Clipper, Echofield, forks):
    the device stages the update loader, is written, and reboots. If it is already in
