@@ -37,6 +37,41 @@ the samples in the release are declared, and the rights checkbox is the maker's 
 Rule of thumb (Freesound FAQ): CC0 = do anything; CC BY = credit the creator;
 CC BY-NC = never for commercial/distributed products. Check the licence **per file**.
 
+## 📋 Options matrix (expanded search, 2026-12-15)
+
+| # | Source | Category | Licence for embedding in firmware | Status |
+|---|---|---|---|---|
+| 1 | **Sonic Bloom SB Mellotron Samples + #2** (Taijiguy recordings) | Mellotron (real) | Madeleine Bloom: "royalty free", distributed "with his permission" — for music; firmware embedding needs her/Taijiguy's written OK | **Ask (priority)** |
+| 2 | **Pianobook DecenTron** (same Taijiguy recordings, Garuti packaging) | Mellotron (real) | Pianobook EULA §5: license only inside your own recordings; **forbids** distribution as sounds in a sampler/microchip/device; resampling a pack needs the owner's permission | Ask Taijiguy/Garuti |
+| 3 | **Pianobook Cassette Drums** (Dan Keen) | Cassette drums | Same EULA — no embedding without Dan Keen's permission | Ask |
+| 4 | **Freesound CC0 tape sounds** (per-file: tape hiss/noise, cassette load/rewind, dictaphone-era recordings, mojomills TAPE packs on 4-track Porta 02, etc.) | Tape / 4-track / dictaphone textures | **CC0 1.0 — redistribute freely**, no credit | ✅ Cleared |
+| 5 | **Freesound CC BY sounds** (e.g. crz1990 reel-to-reel rewind 135871) | Reel-to-reel | CC BY 4.0 — redistribute **with credit** | ✅ Cleared w/ credit |
+| 6 | **VSCO 2 CE / VCSL** (Versilian) | Orchestral multisamples (not tape) | **CC0 1.0** | ✅ Cleared (process through tape emu) |
+| 7 | **Meta Open Sound** (piano/guitar multisamples) | Instruments (not tape) | CC0 1.0 | ✅ Cleared |
+| 8 | **Decent Samples — Microcassette Vocals** (Dave Hilowitz) | Dictaphone/microcassette voice choir | Free download; no redistribution licence stated | Ask |
+| 9 | **Decent Samples — Cassette PT-10** | Dictaphone-captured keyboard | Free download; same as above | Ask |
+| 10 | **Decent Samples — MEMOS** (with Venus Theory) | Microcassette library (paid) | Commercial licence — ask | Ask |
+| 11 | **ModeAudio Ambient Cassette Loops** (Yamaha MT4X 4-track) | 4-track loops + hiss loop | "Royalty-free" for music productions; firmware embedding unstated | Ask |
+| 12 | **Go Outside — Cassette Tape Organ** (Bandcamp) | Cassette organ multisamples | "Free to use in any way (except sell as your own pack)" + tag them | ✅ Mostly cleared (ask to confirm embedding) |
+| 13 | **BPB Cassette 808/606/909** (Bedroom Producers Blog) | Cassette-processed drums | Free for audio projects; **redistribution prohibited** | ❌ No |
+| 14 | **Cassette Tape Synths** (Brian Funk, Gumroad) | Cassette-recorded synths | Free edition exists; terms unstated | Ask |
+| 15 | **Cassette Collective Vol.1** (Robotic Bean, Portatron) | Community cassette packs/inc. drones | Free for Portatron use; firmware embedding unstated | Ask |
+| 16 | **Premier Sound Factory — Mellotron Premier / Hellotron** | Mellotron (real) | Free download (Battle of the mellotron samples era); terms unstated | Ask |
+| 17 | **Redtron / Tapeworm** (Artifake Labs/Tweakbench) | Mellotron plugins (Taijiguy samples inside) | Plugin licences — samples not extractable for redistribution without ask | ❌/Ask |
+| 18 | **UVI Mello** (free) | Commercial Mellotron library | iLok/commercial terms — no extraction | ❌ |
+| 19 | **Looperman mellotron loops** (community uploads) | Loops (not multisamples) | Per-uploader royalty-free for compositions; redistribution of raw files no | ❌ for firmware bank |
+| 20 | **LANDR / Splice Mellotron packs** | Commercial packs | Royalty-free for compositions; sample redistribution no | ❌ for firmware bank |
+
+Notes:
+- As a rule, "royalty-free/free download" licences cover **using sounds in your music**,
+  and almost universally **forbid redistributing the raw samples** — embedding derived
+  loops in firmware is redistribution of processed samples, so it needs the maker's
+  explicit OK (or a CC0/CC-BY licence, rows 4–7).
+- 8-track (multitrack tape) multisample sources: none found under a clear licence;
+  4-track cassette (MT4X, Porta 02) and reel-to-reel sources above cover that character.
+- Freesound search recipe: tags `tape`, `cassette`, `reel-to-reel`, `dictaphone`,
+  `portastudio`, licence filter **CC0** (or CC BY with credits kept per file).
+
 ## 🥇 Priority: real Mellotron recordings
 
 The Mellotron itself is the priority source category — actual tape-replay recordings,
