@@ -374,6 +374,12 @@ function patchFirmware(baseFwsc, choices, P, assets, drumKit) {
     const dv = new DataView(app.buffer, app.byteOffset + zo + P.zone_pred, 2);
     dv.setInt16(0, a.pred, true);
     app[zo + P.zone_idx] = a.idx & 0xFF;
+    /* one-shot assets (decaying sources): clear the zone looped flag (last byte of the
+       28-byte zone) and set le to the slot end, so the tape plays once and stops */
+    if (a.looped === false) {
+      app[zo + P.zone_stride - 1] = 0;
+      new DataView(app.buffer, app.byteOffset + zo + 12, 4).setUint32(0, 39999, true);
+    }
     const no = P.offsets.names + k * P.name_w;
     app.fill(0, no, no + P.name_w);
     const nm = new TextEncoder().encode(disp);

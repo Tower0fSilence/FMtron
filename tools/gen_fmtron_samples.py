@@ -533,6 +533,26 @@ def drum_pcm(path, peak_db):
     return s_i16
 
 
+def _envelope_decays(x, sr):
+    """True if the envelope decays away (Vibe's rule, plus short-clip form): looping such a
+    source repeats its attack transient every 2 s (envelope sawtooth + morph pre-rise --
+    the dominant audible seam on plucked/piano/percussive instruments), so they pack as
+    one-shots instead (zero-padded to the fixed slot in pack_mellotron)."""
+    def _r(v):
+        return math.sqrt(sum(t * t for t in v) / max(1, len(v)))
+    a, b, c, d = int(0.45 * sr), int(0.75 * sr), int(1.15 * sr), int(1.45 * sr)
+    if len(x) >= d:
+        e = _r(x[a:b]); l = _r(x[c:d])
+        return e > 1e-9 and l < 0.35 * e
+    if len(x) >= int(1.0 * sr):
+        e = _r(x[a:b]); l = _r(x[int(0.85 * sr):])
+        return e > 1e-9 and l < 0.35 * e
+    if len(x) >= int(0.2 * sr):
+        e = _r(x[:len(x) // 3]); l = _r(x[-len(x) // 5:])
+        return e > 1e-9 and l < 0.35 * e
+    return False
+
+
 def pack_mellotron(x, sr):
     """Attack + a crossfaded sustain loop -> (int16 samples, (ls, le) or None).
 
@@ -542,12 +562,21 @@ def pack_mellotron(x, sr):
     the jumps are continuous (details at the splice code below). Every
     instrument uses this fixed geometry
     (short clips are tiled to fill it, below): editor slots are exactly
-    attack+loop, so a decaying one-shot pack would not fit a slot.
+    attack+loop. Decaying sources instead pack as one-shots zero-padded to
+    the same slot size (looped=False; the editor patches the zone flag).
     """
 
     attack = int(MELLO_ATTACK_S * sr)
     loop_len = int(MELLO_LOOP_S * sr)
     xf = max(8, int(MELLO_XFADE_S * sr))
+    if _envelope_decays(x, sr):
+        s = list(x[:attack + loop_len])
+        if len(s) == attack + loop_len:   # truncated mid-decay: fade the cut
+            fade = min(int(0.05 * sr), len(s) // 2)
+            for i in range(fade):
+                s[-fade + i] *= 0.5 * (1.0 + math.cos(math.pi * (i + 1) / fade))
+        s += [0.0] * (attack + loop_len - len(s))
+        return to_i16(normalize_rms(s, MELLO_RMS), MELLO_PEAK), None
     if len(x) < attack + loop_len + 1:
         # A short clip (a mallet hit, a kalimba note) is tiled with 10 ms crossfaded joins to fill
         # the fixed tape geometry: editor slots are exactly attack+loop (20000 B, loop start =
@@ -722,7 +751,12 @@ def pack_mellotron(x, sr):
             # spectral-flux proxy: the timbre jump at the splice spread over the morph
             # duration (measured: wider morphs at aligned points cut peak flux ~50-70%)
             flux = 2.0 * cont * (480.0 / xf_c)
-            return seam_step + 3.0 * (1.0 - d_seam) + 1.5 * wl + 2.0 * (1.0 - cs) * (xf_c / (0.03 * sr)) + 6.0 * cont + flux
+            # pre-rise penalty: the morph forcing level UP into the seam (the echo swell
+            # heard just before every wrap on decaying loops)
+            rise_ref = _srms(S[win - 1600:win - 480]) if win >= 1600 else _srms(S[:win])
+            rise_last = _srms(S[le_i - 159:le_i + 1])
+            rise = max(0.0, math.log(rise_last / rise_ref)) if rise_ref > 1e-12 and rise_last > 1e-12 else 0.0
+            return seam_step + 3.0 * (1.0 - d_seam) + 1.5 * wl + 2.0 * (1.0 - cs) * (xf_c / (0.03 * sr)) + 6.0 * cont + flux + 2.0 * rise
         def _total(o_c, xf_c, jf_c):
             j = _junc(o_c, jf_c); s = _seam(o_c, xf_c)
             if j is None or s is None:
@@ -781,7 +815,7 @@ def pack_mellotron(x, sr):
         if os.environ.get("FMTRON_PACK_DEBUG"):
             print(f"pack-sim: stageA o={best_o} base_sim={base_sim} sim_best={sim_best} pair={sim_pair} refined={refined}")
         jf_chosen = jf_def
-        if sim_best is not None and base_sim is not None and sim_best < 0.9 * base_sim:
+        if sim_best is not None and base_sim is not None and sim_best < 0.8 * base_sim:
             best_o, xf, jf_chosen = sim_pair
         o = best_o
     if os.environ.get("FMTRON_PACK_DEBUG"):
@@ -1119,7 +1153,7 @@ def main():
             z = allb.zones[i]
             nb = (z["n"] + 1) // 2
             blob = bytes(allb.blob[z["off"]:z["off"] + nb])
-            assets.append(dict(name=p["name"], cat=p["cat"], pred=z["pred"], idx=z["idx"],
+            assets.append(dict(name=p["name"], cat=p["cat"], pred=z["pred"], idx=z["idx"], looped=bool(z["looped"]),
                                bytes=len(blob), adpcm=base64.b64encode(blob).decode("ascii")))
         # The rhythm sections: every lane of every kit, packed to the uniform 2800 B lane size
         # (see drum_pcm), so the editor can patch any one kit over the base image's PERC set.

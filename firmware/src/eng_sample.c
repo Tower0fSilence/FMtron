@@ -256,7 +256,7 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
             if (d16r < -3072)
                 d16r = -3072;
             f = pow2_q16(d16r) >> 8;                  /* Q8: 256 at the attack -> 0 */
-            stepq = (uint32_t)(((uint64_t)stepq * (65280u - 2u * f)) >> 16);
+            stepq = (uint32_t)(((uint64_t)stepq * (65536u - 3u * f)) >> 16);   /* asymptote exactly 1.0: (65280-2f) left a -6.77c offset that stepped to 0 at ls -- a pitch jump at every junction */
         }
     }
     if (v->s[6] || !z->n) {
