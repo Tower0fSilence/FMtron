@@ -197,7 +197,11 @@ quiet-tail loop heads (the sustain ducked away after the attack) and 100 ms
 crossovers (heard as a delay-echo smear at every wrap). Rebalanced with strong
 attack-tail level penalties in both stages and crossover capped at 30 ms:
 final measured median 0.94, worst 6.4, no steps >6; piano junction level
-1.47× (not 3.66×), tenor sax/harp/piano scores 0.25/0.93/0.84.
+1.47× (not 3.66×), tenor sax/harp/piano scores 0.25/0.93/0.84. Crossovers are
+also coherence-aware since then: when the two segments being morphed are
+phase-incoherent (correlation ≈0, the usual case), the morph drops to 3–6 ms
+instead of smearing two copies of the tone together (perceived as echo);
+69 of 125 instruments now splice in 3 ms.
 
 **Still deliberate gaps:** pre-emphasis → saturation → de-emphasis pairing
 (§8.1; SAT exists without the pre/de pair), scrape flutter, a mechanics bed
