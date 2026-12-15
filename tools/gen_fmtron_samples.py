@@ -580,6 +580,7 @@ def pack_mellotron(x, sr):
     def _srms(v):
         return math.sqrt(sum(t * t for t in v) / max(1, len(v)))
     o = attack
+    jf_chosen = None
     if len(x) >= attack + loop_len:
         # Score (lower better): wrap coherence (loop-end segment vs the segment that precedes the
         # loop head: phase match at the splice) + envelope flatness over the loop (no sawtooth
@@ -646,15 +647,33 @@ def pack_mellotron(x, sr):
                            + 2.0 * (abs(math.log(rs / r_atk)) if r_atk > 1e-9 else 0.0))
             if base_sc is None or best_sc > 0.7 * base_sc:
                 best_o = attack
-        # Stage B: per-sample refinement of (o, xf) by direct morph simulation. The coarse
-        # search above scores proxies on a 5 ms grid; the ear hears the morphs themselves
-        # (steps, dips, level jumps), and pitch periods (~70 samples) are finer than the
-        # coarse grid -- so o is fine-searched +-5 ms around the coarse pick and the
-        # crossover length xf is chosen per sample (10..30 ms; longer reads as echo), scored on simulated splices.
-        def _sim(o_c, xf_c):
-            jf_c = min(xf_c, attack, o_c)
+        if 0 < abs(best_o - attack) <= int(0.1 * sr):
+            best_o = attack   # dead zone: morphing into a near-copy of the attack tail only combs
+        # Stage B (decomposed): junction and seam are different events with different optima.
+        # The junction happens once per note (a longer morph smooths its level/timbre step);
+        # the seam repeats every 2 s (short morph + continuation match). Score them
+        # separately: junction continuation mismatch (loop head vs the attack's natural
+        # continuation) prices the pitch/level jump heard just after the attack; seam
+        # continuation mismatch prices the spectrum jump at every wrap.
+        def _med(arr, c):
+            st = sorted(abs(arr[i + 1] - arr[i]) for i in range(max(0, c - 800), min(len(arr) - 1, c + 800)))
+            return st[len(st) // 2] if st else 1.0
+        def _dip(arr, a0, a1, r0, r1):
+            ref = min(r0, r1)
+            if ref <= 1e-12:
+                return 1.0
+            w = min(160, max(8, (a1 - a0) // 2))
+            vals = [_srms(arr[s:s + w]) for s in range(a0, a1 - w + 1, max(8, w // 2))]
+            return min(1.0, (min(vals) if vals else ref) / ref)
+        def _pcorr(a0, b0, n):
+            ma = sum(x[a0:a0 + n]) / n; mb = sum(x[b0:b0 + n]) / n
+            num = sum((x[a0 + i] - ma) * (x[b0 + i] - mb) for i in range(n))
+            da = math.sqrt(sum((x[a0 + i] - ma) ** 2 for i in range(n)))
+            db = math.sqrt(sum((x[b0 + i] - mb) ** 2 for i in range(n)))
+            return num / (da * db) if da > 1e-12 and db > 1e-12 else 0.0
+        def _junc(o_c, jf_c):
             win = min(2000, attack - jf_c)
-            if win < 160 or jf_c < 8 or o_c + loop_len > len(x):
+            if win < 160 or jf_c < 8 or o_c + jf_c > len(x):
                 return None
             W = list(x[attack - jf_c - win:attack])
             for i in range(jf_c):
@@ -663,8 +682,24 @@ def pack_mellotron(x, sr):
                 W[win + i] = W[win + i] * a + x[o_c - jf_c + i] * b
             W += x[o_c:o_c + win]
             ls_i = win + jf_c
-            pred = (W[win + jf_c - xf_c:win + jf_c] if xf_c <= jf_c
-                    else list(x[attack - (xf_c - jf_c):attack - jf_c]) + W[win:win + jf_c])
+            junc_step = abs(W[ls_i] - W[ls_i - 1]) / max(1e-9, _med(W, ls_i))
+            d_junc = _dip(W, win, ls_i, _srms(W[:win]), _srms(W[ls_i:ls_i + win]))
+            head30 = _srms(W[ls_i:ls_i + jf0])
+            jl = abs(math.log(head30 / atk30)) if head30 > 1e-12 and atk30 > 1e-12 else 0.0
+            cj = _pcorr(attack - jf_c, o_c - jf_c, jf_c)
+            Wj = min(800, len(x) - o_c, len(x) - attack)
+            if Wj >= 200:
+                jr = _srms(x[o_c:o_c + Wj])
+                jd = math.sqrt(sum((x[o_c + i] - x[attack + i]) ** 2 for i in range(Wj)) / Wj)
+                jcont = jd / jr if jr > 1e-12 else 0.0
+            else:
+                jcont = 0.5
+            return junc_step + 1.0 * (1.0 - d_junc) + 3.5 * jl + 1.5 * (1.0 - cj) * (jf_c / (0.03 * sr)) + 2.0 * jcont
+        def _seam(o_c, xf_c):
+            win = 2000
+            if o_c + loop_len - xf_c - win < 0 or o_c + loop_len > len(x) or o_c - xf_c < 0:
+                return None
+            pred = x[o_c - xf_c:o_c]
             S = list(x[o_c + loop_len - xf_c - win:o_c + loop_len])
             for i in range(xf_c):
                 t = (i + 1) / xf_c
@@ -672,30 +707,11 @@ def pack_mellotron(x, sr):
                 S[win + i] = S[win + i] * a + pred[i] * b
             S += x[o_c:o_c + win]
             le_i = win + xf_c - 1
-            def _med(arr, c):
-                st = sorted(abs(arr[i + 1] - arr[i]) for i in range(max(0, c - 800), min(len(arr) - 1, c + 800)))
-                return st[len(st) // 2] if st else 1.0
-            def _dip(arr, a0, a1, r0, r1):
-                ref = min(r0, r1)
-                if ref <= 1e-12:
-                    return 1.0
-                w = min(160, max(8, (a1 - a0) // 2))
-                vals = [_srms(arr[s:s + w]) for s in range(a0, a1 - w + 1, max(8, w // 2))]
-                return min(1.0, (min(vals) if vals else ref) / ref)
-            def _pcorr(a0, b0, n):
-                ma = sum(x[a0:a0 + n]) / n; mb = sum(x[b0:b0 + n]) / n
-                num = sum((x[a0 + i] - ma) * (x[b0 + i] - mb) for i in range(n))
-                da = math.sqrt(sum((x[a0 + i] - ma) ** 2 for i in range(n)))
-                db = math.sqrt(sum((x[b0 + i] - mb) ** 2 for i in range(n)))
-                return num / (da * db) if da > 1e-12 and db > 1e-12 else 0.0
-            # smear penalty: blending two uncorrelated copies reads as a delay-echo/flange
-            # at the splice; the longer the morph and the lower the correlation, the worse.
-            # Coherent splices may keep a long crossover; incoherent ones go short.
+            seam_step = abs(S[le_i + 1] - S[le_i]) / max(1e-9, _med(S, le_i))
+            d_seam = _dip(S, win, win + xf_c, _srms(S[:win]), _srms(S[le_i + 1:le_i + 1 + win]))
+            head30 = _srms(S[le_i + 1:le_i + 1 + jf0]); end30 = _srms(S[le_i - jf0 + 1:le_i + 1])
+            wl = abs(math.log(head30 / end30)) if head30 > 1e-12 and end30 > 1e-12 else 0.0
             cs = _pcorr(o_c + loop_len - xf_c, o_c - xf_c, xf_c)
-            cj = _pcorr(attack - jf_c, o_c - jf_c, jf_c)
-            smear = 2.0 * (1.0 - cs) * (xf_c / (0.03 * sr)) + 1.5 * (1.0 - cj) * (jf_c / (0.03 * sr))
-            # continuation mismatch: waveform just after the wrap vs the source's natural
-            # continuation past the loop end -- this is the spectrum jump heard at the splice
             Wc = min(800, len(x) - (o_c + loop_len))   # 50 ms: the window the ear judges the splice by
             if Wc >= 200:
                 cont_r = _srms(x[o_c:o_c + Wc])
@@ -703,26 +719,16 @@ def pack_mellotron(x, sr):
                 cont = cont_d / cont_r if cont_r > 1e-12 else 0.0
             else:
                 cont = 0.5
-            seam_step = abs(S[le_i + 1] - S[le_i]) / max(1e-9, _med(S, le_i))
-            junc_step = abs(W[ls_i] - W[ls_i - 1]) / max(1e-9, _med(W, ls_i))
-            d_seam = _dip(S, win, win + xf_c, _srms(S[:win]), _srms(S[le_i + 1:le_i + 1 + win]))
-            d_junc = _dip(W, win, ls_i, _srms(W[:win]), _srms(W[ls_i:ls_i + win]))
-            head30 = _srms(W[ls_i:ls_i + jf0]); end30 = _srms(S[le_i - jf0 + 1:le_i + 1])
-            # junction level measured against the RAW attack tail (atk30), not the blended
-            # morph window, which hides the drop the ear hears (strong weight: ducking after
-            # the attack was the top complaint against the previous scoring)
-            jl = abs(math.log(head30 / atk30)) if head30 > 1e-12 and atk30 > 1e-12 else 0.0
-            wl = abs(math.log(head30 / end30)) if head30 > 1e-12 and end30 > 1e-12 else 0.0
-            if os.environ.get("FMTRON_PACK_TRACE") and (o_c == 12760 or abs(o_c - 43840) <= 64 or abs(o_c - 43328) <= 64):
-                print(f"sim o={o_c} xf={xf_c}: seam={seam_step:.2f} junc={junc_step:.2f} dS={d_seam:.2f} dJ={d_junc:.2f} jl={jl:.2f} wl={wl:.2f} leak={_leak(o_c):.2f} smear={smear:.2f} cont={cont:.2f} cs={cs:.2f} cj={cj:.2f}")
-            return seam_step + junc_step + 3.0 * (1.0 - d_seam) + 1.0 * (1.0 - d_junc) + 3.5 * jl + 1.5 * wl + 0.5 * _leak(o_c) + smear + 6.0 * cont
+            return seam_step + 3.0 * (1.0 - d_seam) + 1.5 * wl + 2.0 * (1.0 - cs) * (xf_c / (0.03 * sr)) + 6.0 * cont
+        def _total(o_c, xf_c, jf_c):
+            j = _junc(o_c, jf_c); s = _seam(o_c, xf_c)
+            if j is None or s is None:
+                return None
+            return j + s + 0.5 * _leak(o_c)
         xf_def = xf
-        base_sim = _sim(attack, xf_def)
-        # Stage C candidates: wide continuation-mismatch scan. The wrap splice is only
-        # inaudible when the source just after o+loop_len continues the loop head's waveform
-        # (phase + timbre + vibrato phase); near-attack grids rarely contain such a point on
-        # vibrato/swell tones. Coarse scan (50 ms window, strided), greedy top-3 separated,
-        # refined at 2-sample steps over a 200 ms window, then sim-scored with the rest.
+        jf_def = min(xf_def, attack)
+        base_sim = _total(attack, xf_def, jf_def)
+        # Stage C candidates: wide continuation-mismatch scan (as before).
         def _mismatch(o_c, W, stride):
             if o_c + loop_len + W > len(x):
                 return None
@@ -731,6 +737,7 @@ def pack_mellotron(x, sr):
                 dv = x[o_c + i] - x[b0 + i]; d += dv * dv; r += x[o_c + i] * x[o_c + i]
             return math.sqrt(d / r) if r > 1e-18 else 0.0
         cand_extra = []
+        refined = []
         wide_hi = len(x) - loop_len - 3200
         if wide_hi > lo_cand:
             scored = []
@@ -741,7 +748,6 @@ def pack_mellotron(x, sr):
                     scored.append((mm, oc))
                 oc += 32
             scored.sort()
-            refined = []
             for _, o0 in scored:
                 if any(abs(o0 - r0) < 512 for r0 in refined):
                     continue
@@ -755,20 +761,25 @@ def pack_mellotron(x, sr):
                     if mm is not None and (bm_ is None or mm < bm_):
                         bo_, bm_ = oc2, mm
                 cand_extra += list(range(max(lo_cand, bo_ - 8), min(wide_hi, bo_ + 8) + 1, 2))
-        cand_o = sorted(set(range(max(lo_cand, best_o - 80), min(hi_cand, best_o + 80) + 1, 4)) | set(cand_extra) | {best_o, attack})
-        # crossover capped at 30 ms for pitched material: longer morphs smear two versions
-        # of the tone together and read as a delay-echo at every wrap (xf_def kept for hiss)
+        dz = int(0.1 * sr)
+        cand_o = sorted({o for o in (set(range(max(lo_cand, best_o - 80), min(hi_cand, best_o + 80) + 1, 4)) | set(cand_extra) | {best_o, attack})
+                         if o == attack or abs(o - attack) > dz})
         xf_set = sorted(set([max(8, int(s * sr)) for s in (0.003, 0.006, 0.010, 0.020, 0.030)] + [xf_def]))
-        sim_best, sim_pair = None, (best_o, xf_def)
+        jf_set = sorted(set([max(8, int(s * sr)) for s in (0.030, 0.060, 0.100)]))
+        sim_best, sim_pair = None, (best_o, xf_def, jf_def)
         for o_c in cand_o:
-            for xf_c in xf_set:
-                sc = _sim(o_c, xf_c)
-                if sc is not None and (sim_best is None or sc < sim_best):
-                    sim_best, sim_pair = sc, (o_c, xf_c)
+            bj = min((_junc(o_c, jf_c), jf_c) for jf_c in jf_set if _junc(o_c, jf_c) is not None) if any(_junc(o_c, jf_c) is not None for jf_c in jf_set) else (None, jf_def)
+            bs = min((_seam(o_c, xf_c), xf_c) for xf_c in xf_set if _seam(o_c, xf_c) is not None) if any(_seam(o_c, xf_c) is not None for xf_c in xf_set) else (None, xf_def)
+            if bj[0] is None or bs[0] is None:
+                continue
+            sc = bj[0] + bs[0] + 0.5 * _leak(o_c)
+            if sim_best is None or sc < sim_best:
+                sim_best, sim_pair = sc, (o_c, bs[1], bj[1])
         if os.environ.get("FMTRON_PACK_DEBUG"):
-            print(f"pack-sim: stageA o={best_o} base_sim={base_sim} sim_best={sim_best} pair={sim_pair} refined={refined if 'refined' in dir() else '?'}")
+            print(f"pack-sim: stageA o={best_o} base_sim={base_sim} sim_best={sim_best} pair={sim_pair} refined={refined}")
+        jf_chosen = jf_def
         if sim_best is not None and base_sim is not None and sim_best < 0.9 * base_sim:
-            best_o, xf = sim_pair
+            best_o, xf, jf_chosen = sim_pair
         o = best_o
     if os.environ.get("FMTRON_PACK_DEBUG"):
         print(f"pack: sr={sr} len={len(x)} attack={attack} o={o} loop_len={loop_len} xf={xf}")
@@ -780,7 +791,7 @@ def pack_mellotron(x, sr):
         # x[o-jf:o] that immediately precedes the loop head, so the stored sample before ls is
         # the loop head's exact natural predecessor (no step, no level jump at the splice).
         # Applies for o > attack too (loop head taken from later in the file).
-        jf = min(xf, attack, o)   # junction follows the per-sample crossover length (stage B)
+        jf = jf_chosen if jf_chosen else min(xf, attack, o)   # stage B chooses junction length independently of seam xf
         for i in range(jf):
             t = (i + 1) / jf
             a = math.cos(t * math.pi * 0.5)
