@@ -343,21 +343,25 @@ class Bank:
         self.zones.append(z)
 
     def add_mojomills(self, folder, name, cat):
-        """One single-note zone (root A3) from the file with the lowest Freesound id in the pack
-        folder (files are named <id>__jordanielmills__*.wav); optional when the folder is absent."""
+        """One single-note zone (root A3) from the pack's file #1 (lowest note, cleanest take;
+        files are named *-N.wav); optional when the folder is absent."""
+        import re as _re
         d = MOJOMILLS / folder
         wavs = sorted(d.glob("*.wav")) if d.is_dir() else []
         if not wavs:
             print(f"  ! mojomills {folder}: no wavs in {d} (skipped)")
             return
-        p = wavs[0]
+        def _num(p):
+            m = _re.search(r"-(\d+)\.wav$", p.name)
+            return int(m.group(1)) if m else 1 << 30
+        p = min(wavs, key=_num)
         self._src = p
         sr, x = sio.read_any_wav(p)
         x = trim(x, sr)
         x = sio.resample(x, sr, MELLO_RATE)
         self.add_mellotron(name, x, MELLO_RATE, cat)
 
-    def build(self, selection=None, rhythm=True):
+    def build(self, selection=None, rhythm=True, mojomills=False):
         # Mellotron (selected instruments)
         items = selection if selection is not None else MELLOTRON
         for folder, name, file, cat in items:
@@ -366,9 +370,11 @@ class Bank:
             x = trim(x, sr)
             x = sio.resample(x, sr, MELLO_RATE)
             self.add_mellotron(name, x, MELLO_RATE, cat)
-        # mojomills TAPE instruments (25-31 in the editor catalog; selectable, not in defaults)
-        for folder, name, cat in MOJOMILLS_CATALOG:
-            self.add_mojomills(folder, name, cat)
+        # mojomills TAPE instruments (25-31 in the editor catalog only: the firmware's default
+        # 12-slot bank must not grow; the web-assets build passes mojomills=True)
+        if mojomills:
+            for folder, name, cat in MOJOMILLS_CATALOG:
+                self.add_mojomills(folder, name, cat)
         if not rhythm:
             return
         # Drums: one PERC set, one zone per lane note (untouched)
@@ -576,7 +582,7 @@ def main():
         # Every instrument, packed exactly as the firmware's slots are: the editor patches
         # a 12-slot base image (name + zone state + these bytes) before flashing it.
         allb = Bank()
-        allb.build(list(MELLOTRON), rhythm=False)   # includes the mojomills instruments when present
+        allb.build(list(MELLOTRON), rhythm=False, mojomills=True)   # full 30-instrument editor catalog
         assets = []
         for i, p in enumerate(allb.presets):
             z = allb.zones[i]
