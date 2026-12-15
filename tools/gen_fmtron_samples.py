@@ -694,6 +694,15 @@ def pack_mellotron(x, sr):
             cs = _pcorr(o_c + loop_len - xf_c, o_c - xf_c, xf_c)
             cj = _pcorr(attack - jf_c, o_c - jf_c, jf_c)
             smear = 2.0 * (1.0 - cs) * (xf_c / (0.03 * sr)) + 1.5 * (1.0 - cj) * (jf_c / (0.03 * sr))
+            # continuation mismatch: waveform just after the wrap vs the source's natural
+            # continuation past the loop end -- this is the spectrum jump heard at the splice
+            Wc = min(800, len(x) - (o_c + loop_len))   # 50 ms: the window the ear judges the splice by
+            if Wc >= 200:
+                cont_r = _srms(x[o_c:o_c + Wc])
+                cont_d = math.sqrt(sum((x[o_c + i] - x[o_c + loop_len + i]) ** 2 for i in range(Wc)) / Wc)
+                cont = cont_d / cont_r if cont_r > 1e-12 else 0.0
+            else:
+                cont = 0.5
             seam_step = abs(S[le_i + 1] - S[le_i]) / max(1e-9, _med(S, le_i))
             junc_step = abs(W[ls_i] - W[ls_i - 1]) / max(1e-9, _med(W, ls_i))
             d_seam = _dip(S, win, win + xf_c, _srms(S[:win]), _srms(S[le_i + 1:le_i + 1 + win]))
@@ -704,10 +713,49 @@ def pack_mellotron(x, sr):
             # the attack was the top complaint against the previous scoring)
             jl = abs(math.log(head30 / atk30)) if head30 > 1e-12 and atk30 > 1e-12 else 0.0
             wl = abs(math.log(head30 / end30)) if head30 > 1e-12 and end30 > 1e-12 else 0.0
-            return seam_step + junc_step + 3.0 * (1.0 - d_seam) + 3.0 * (1.0 - d_junc) + 2.5 * jl + 1.5 * wl + 0.5 * _leak(o_c) + smear
+            if os.environ.get("FMTRON_PACK_TRACE") and (o_c == 12760 or abs(o_c - 43840) <= 64 or abs(o_c - 43328) <= 64):
+                print(f"sim o={o_c} xf={xf_c}: seam={seam_step:.2f} junc={junc_step:.2f} dS={d_seam:.2f} dJ={d_junc:.2f} jl={jl:.2f} wl={wl:.2f} leak={_leak(o_c):.2f} smear={smear:.2f} cont={cont:.2f} cs={cs:.2f} cj={cj:.2f}")
+            return seam_step + junc_step + 3.0 * (1.0 - d_seam) + 1.0 * (1.0 - d_junc) + 3.5 * jl + 1.5 * wl + 0.5 * _leak(o_c) + smear + 6.0 * cont
         xf_def = xf
         base_sim = _sim(attack, xf_def)
-        cand_o = sorted(set(range(max(lo_cand, best_o - 80), min(hi_cand, best_o + 80) + 1, 4)) | {best_o, attack})
+        # Stage C candidates: wide continuation-mismatch scan. The wrap splice is only
+        # inaudible when the source just after o+loop_len continues the loop head's waveform
+        # (phase + timbre + vibrato phase); near-attack grids rarely contain such a point on
+        # vibrato/swell tones. Coarse scan (50 ms window, strided), greedy top-3 separated,
+        # refined at 2-sample steps over a 200 ms window, then sim-scored with the rest.
+        def _mismatch(o_c, W, stride):
+            if o_c + loop_len + W > len(x):
+                return None
+            d = 0.0; r = 0.0; b0 = o_c + loop_len
+            for i in range(0, W, stride):
+                dv = x[o_c + i] - x[b0 + i]; d += dv * dv; r += x[o_c + i] * x[o_c + i]
+            return math.sqrt(d / r) if r > 1e-18 else 0.0
+        cand_extra = []
+        wide_hi = len(x) - loop_len - 3200
+        if wide_hi > lo_cand:
+            scored = []
+            oc = lo_cand
+            while oc <= wide_hi:
+                mm = _mismatch(oc, 800, 4)
+                if mm is not None:
+                    scored.append((mm, oc))
+                oc += 32
+            scored.sort()
+            refined = []
+            for _, o0 in scored:
+                if any(abs(o0 - r0) < 512 for r0 in refined):
+                    continue
+                refined.append(o0)
+                if len(refined) >= 3:
+                    break
+            for o0 in refined:
+                bo_, bm_ = o0, _mismatch(o0, 800, 2)
+                for oc2 in range(max(lo_cand, o0 - 32), min(wide_hi, o0 + 32) + 1, 2):
+                    mm = _mismatch(oc2, 800, 2)
+                    if mm is not None and (bm_ is None or mm < bm_):
+                        bo_, bm_ = oc2, mm
+                cand_extra += list(range(max(lo_cand, bo_ - 8), min(wide_hi, bo_ + 8) + 1, 2))
+        cand_o = sorted(set(range(max(lo_cand, best_o - 80), min(hi_cand, best_o + 80) + 1, 4)) | set(cand_extra) | {best_o, attack})
         # crossover capped at 30 ms for pitched material: longer morphs smear two versions
         # of the tone together and read as a delay-echo at every wrap (xf_def kept for hiss)
         xf_set = sorted(set([max(8, int(s * sr)) for s in (0.003, 0.006, 0.010, 0.020, 0.030)] + [xf_def]))
@@ -717,6 +765,8 @@ def pack_mellotron(x, sr):
                 sc = _sim(o_c, xf_c)
                 if sc is not None and (sim_best is None or sc < sim_best):
                     sim_best, sim_pair = sc, (o_c, xf_c)
+        if os.environ.get("FMTRON_PACK_DEBUG"):
+            print(f"pack-sim: stageA o={best_o} base_sim={base_sim} sim_best={sim_best} pair={sim_pair} refined={refined if 'refined' in dir() else '?'}")
         if sim_best is not None and base_sim is not None and sim_best < 0.9 * base_sim:
             best_o, xf = sim_pair
         o = best_o
