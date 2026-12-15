@@ -231,9 +231,10 @@ whistle, siren) are excluded — no reliable root pitch. Rhythm sections: six
 **ORCHESTRAL** timpani/concert, **FOUND** brake drum/anvil/log drum/ratchet,
 **GHANA** Karoryfer Gogodze bobobo drums, **RUSTY** Karoryfer Big Rusty kit) —
 FM-1 uploads exactly one (editor choice, uniform 2800 B lanes patched over the
-PERC set); Vibe switches at runtime (`drum_kit` parameter, all six baked in).
-Vibe carries 35 multisampled instruments (4 MB wasm ceiling; the newest at
-reduced root counts). Researched but not shipped: lur (BOOM's free pack bans
+PERC set); Vibe switches at runtime (`drum_kit` parameter, three baked in).
+Vibe carries 33 multisampled instruments + 3 runtime kits (TAPE/ETHNIC/FOUND;
+ORCHESTRAL/GHANA/RUSTY remain FM-1 editor options) under the 4 MB wasm ceiling
+(newest additions at reduced root counts; Piccolo + Whirly are FM-1-only). Researched but not shipped: lur (BOOM's free pack bans
 redistribution as audio assets; no CC0 source found), wave organ (CC BY /
 unstated only), aeolian wind harp (CC BY-NC only), ney (CC BY-NC), glass
 harmonica proper (Sampling+ / commercial only — tuned wine glasses shipped as
@@ -244,3 +245,46 @@ bowed bass), Karoryfer Unruly Drums / Gogodze II (similar kits to RUSTY/GHANA,
 downloaded options for later), Cowsynth bagpipes (FreePats bagpipe shipped
 instead), pre-1960s synths beyond theremin + drawbar organ (Novachord etc. are
 commercial libraries only).
+
+## Downloaded but not shipped (on disk in `cc0-sources`, CC0 unless noted)
+
+Everything below is already local or one download away; it is simply not in the
+shipped banks (yet). FM-1's editor catalog is picker-driven, so most of it can
+become catalog entries by adding one line to `MELLOTRON`/`KITS`.
+
+- **VSCO 2 CE articulations not picked:** staccato winds/brass, spiccato and
+  tremolo strings (cello/viola/contrabass), flute `susNV`/`expvib`, trumpet
+  `straightM-sus`/`susvib`, horn `mute`, trombone `vib`, old-trombone
+  Buzz/Fall/Short/Vibrato, solo-violin spic/trem.
+- **VSCO Keys numbered files:** Upright Piano, Upright Nr1, Organ (69–79 files
+  each, numbered not note-named — unusable until their SFZ pitch map is read).
+- **VSCO Percussion pool:** zap/alien synth hits, suspended-cymbal rolls and
+  crescendos, timpani rolls, VSCO conga/quinto/tumba variants, tambourine
+  shake/roll takes beyond the lanes picked.
+- **VCSL checked out, not picked:** snare Modern 2/3, rope-tension snare,
+  legacy snares/toms, Bass Drum 3 Legacy, timpani rolls; ball whistle / train
+  whistle / siren (no pitch names); saxello staccato/vibrato variants.
+- **VCSL not fetched (sparse-add any time):** most struck idiophones (agogo,
+  balafon, cabasa, cajón, claps, flexatone, gongs, hand bells/chimes, mark
+  tree, ratchets, shakers, slapstick, sleigh bells, triangles, tubular bells,
+  vibraslap, xylophone), plucked idiophones (kalimba Tanzania, mbiras ×3,
+  nyunga-nyunga), zithers (dan tranh, harpsichords ×5, grand pianos ×3,
+  upright Knight), Electrophones TX81Z, Lip aerophones beyond didgeridoo.
+- **Karoryfer downloaded:** Big Rusty full pools (16 lanes picked of ~4,300
+  files: every mic position/article beyond the chosen takes), Gogodze I
+  remainder takes, Cowsynth bagpipes (tuned/natural sets — FreePats bagpipe
+  shipped instead). Repos cloned tree-only (Samples not checked out):
+  Unruly Drums, Gogodze Phu Vol II.
+- **Karoryfer not downloaded (CC0, release zips):** Ergo bowed electric upright
+  bass (191 MB), Weresax alto saxophone (198 MB), Bigcat Cello, Meatbass,
+  D. Smolken Double Bass, Emilyguitar, Shinyguitar, Caveman Cosmonaut
+  (Unitra organ), War Tuba remainder articulations, Osiris Piano.
+- **FreePats not downloaded (CC0):** percussive + rock organ emulations,
+  Aeolus church organ, FSBS clean/jazz/direct/distorted #1 guitars, nylon +
+  steel-string guitars, synthesized piano/FM piano, synth bass/strings/brass/
+  lead/pad banks, glass + tubular bells + xylophone banks. (Pan flute and jaw
+  harp pages offered no working download when checked.)
+- **Freesound/others partial:** OpenGameArt theremin pack remainder (~79 of 80
+  laser/sweep files), duduk full performance (one slice shipped), sho full
+  track (one slice shipped), jlearman SteelDrum + Rhodes (CC0 repos, not
+  cloned), Discord SFZ GM Bank sitar/shanai (per-instrument licences in .sfz).
