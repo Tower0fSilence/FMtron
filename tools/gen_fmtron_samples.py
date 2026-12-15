@@ -24,9 +24,14 @@ One note per instrument is picked (nearest A3, best velocity) by pick_note_file(
 the drum lanes name their files explicitly.
 
 Each Mellotron sample is trimmed to its attack + a loopable sustain, resampled
-to MELLO_RATE, level-matched by RMS, and loop points are found by matching the
-waveform after the loop end to the waveform at the loop start. The drum kit is
-one-shot at DRUM_RATE.
+to MELLO_RATE, level-matched by RMS. Pitch: file-name notes are corrected per
+library/instrument (PITCH_OFF/FINE_CENTS, measured -- see tools/audit_instruments.py);
+the zone root is the picked file's true pitch. Loops: the loop source offset is
+searched (wrap/junction waveform coherence + envelope flatness, conservative gate
+vs the plain continuous assembly); attack->loop and loop-end->loop-start splices
+are 30 ms equal-power morphs into the loop head's natural predecessor segment,
+ending on its exact final sample, so the wrap step is the natural waveform step
+(no click, no sustained mid-fade duck). The drum kit is one-shot at DRUM_RATE.
 
 Run with no arguments to print the size report; pass --header PATH to write the
 firmware header and --manifest PATH to write a JSON provenance manifest.
@@ -77,8 +82,38 @@ def _note_any(stem):
     return max(0, min(127, (int(m.group(3)) + 1) * 12 + pc))
 
 
-def pick_note_file(dirpath, target=57, exclude=(), include=""):
-    """The sustain sample nearest `target` (MIDI) under dirpath (recursive), best velocity preferred."""
+PITCH_OFF = {  # measured per instrument (tools/audit_instruments.py): total semitone correction
+    "XYLOPHONE": 12, "TX81Z": 24, "VIBES": 12, "PIZZ SOLO": 0, "HARP": 0, "CONC HARP": 0,
+    "STEINWAY": 0, "SOLO VLN": 0, "DRAWBAR": -12, "ACCORDION": -12, "DJEMBE": -6,
+    "CONCH": 4, "SHO": -1, "DUDUK": 1,
+}
+# measured fine tuning of the picked file (cents added to the claimed root; root16 is in
+# 1/16 semitones, so this is exact to ~6c). Only confident (|err| > 50c, conf >= 0.6) picks
+# whose error is not an octave-convention issue. Applied to the root only, never to picking.
+FINE_CENTS = {"TREM BASS": -89, "KALIMBA TZ": 66}
+
+
+def _lib_off(rel, name):
+    """Filename-octave convention correction (semitones to add to the parsed note).
+    VSCO 2 CE + VCSL (Versilian) name files in Yamaha numbering (their A3 sounds A4): +12.
+    Karoryfer winds (Bear Sax, War Tuba, Weresax) share it; the AliExpress erhu names an
+    octave above sounding: -12. Everything else (FreePats, our extra/ singles): as named (+0).
+    Per-instrument measured exceptions (PITCH_OFF) win. Verified by measurement
+    (tools/audit_instruments.py, 2026-12-15)."""
+    if name in PITCH_OFF:
+        return PITCH_OFF[name]
+    if rel.startswith("VSCO-2-CE/") or rel.startswith("VCSL/"):
+        return 12
+    if name in ("BARI SAX", "WAR TUBA", "ALTO SAX"):
+        return 12
+    if name == "ERHU":
+        return -12
+    return 0
+
+
+def pick_note_file(dirpath, target=57, exclude=(), include="", off=0):
+    """The sustain sample nearest `target` (MIDI, after the _lib_off correction) under dirpath
+    (recursive), best velocity preferred."""
     best = None
     for p in dirpath.rglob("*.wav"):
         if include and include not in p.name:
@@ -86,6 +121,8 @@ def pick_note_file(dirpath, target=57, exclude=(), include=""):
         if any(x in p.name for x in exclude):
             continue
         note = _note_any(p.stem)
+        if note >= 0:
+            note += off
         if note < 0:
             continue
         key = (abs(note - target), _vel_rank(p.name), str(p))
@@ -229,9 +266,9 @@ MELLOTRON = [
     (f"{VC}/Idiophones/Plucked Idiophones/Mbira dzaVadzimu Nyamaropa, Zimbabwe, Low B", "MBIRA B", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Plucked Idiophones/Nyunga Nyunga, Mozambique, Low F", "NYUNGA", "BK_PLUCK", "", ""),
     (f"{VC}/Chordophones/Zithers/Dan Tranh", "DAN TRANH", "BK_PLUCK", "", ""),
-    (f"{VC}/Chordophones/Zithers/Harpsichord, French", "HARPSICHORD", "BK_KEYS", "", ""),
+    (f"{VC}/Chordophones/Zithers/Harpsichord, French", "HARPSICHORD", "BK_KEYS", "_Rel_", ""),
     (f"{VC}/Chordophones/Zithers/Grand Piano, Steinway B", "STEINWAY", "BK_KEYS", "_Rel_", ""),
-    (f"{VC}/Chordophones/Zithers/Upright Piano, Knight", "KNIGHT", "BK_KEYS", "", ""),
+    (f"{VC}/Chordophones/Zithers/Upright Piano, Knight", "KNIGHT", "BK_KEYS", "_Rel_", ""),
     (f"{VC}/Electrophones/TX81Z/Clavisynth", "TX81Z", "BK_KEYS", "", ""),
     ("extra/ergo/Ergo_EUB/ergo/arco", "BOWED BASS", "BK_BASS", "", "_mf"),
     ("extra/weresax/Weresax/Samples/alto", "ALTO SAX", "BK_LEAD", "", ""),
@@ -376,7 +413,7 @@ MELLO_RATE = 16000          # Hz; higher quality (12 slots gives room for longer
 SMP_NAME_W = 12             # bytes per patchable instrument name, NUL padded (the web editor patches these)
 MELLO_ATTACK_S = 0.50       # attack kept before the loop point
 MELLO_LOOP_S = 2.00         # sustain loop length (longer loop = less obvious loop point)
-MELLO_XFADE_S = 0.250       # crossfade at the loop seam (longer = smoother)
+MELLO_XFADE_S = 0.03        # seam/junction crossfade: short equal-power morph (see pack_mellotron)
 MELLO_ONESHOT_S = 2.80      # decaying instruments keep this much, no loop
 MELLO_PEAK = 30000          # int16 ceiling
 MELLO_RMS = 0.085           # target RMS (~ -21.4 dBFS) before the peak ceiling
@@ -491,11 +528,67 @@ def pack_mellotron(x, sr, force_loop=False):
         s = x[:int(MELLO_ONESHOT_S * sr)]
         return to_i16(normalize_rms(s, MELLO_RMS), MELLO_PEAK), None
 
-    y = list(x[:attack + loop_len])
+    # Loop-source search: pick the loop region's start offset o in [0, attack] minimising the
+    # wrap-seam discontinuity + level pumping + attack/loop junction jump. The attack always
+    # comes from the file start; o == attack is the plain continuous assembly.
+    def _srms(v):
+        return math.sqrt(sum(t * t for t in v) / max(1, len(v)))
+    o = attack
+    if len(x) >= attack + loop_len:
+        # Score (lower better): wrap coherence (loop-end segment vs the segment that precedes the
+        # loop head: phase match at the splice) + envelope flatness over the loop (no sawtooth
+        # swell/duck per repeat) + junction terms (attack tail vs loop head level + waveform).
+        # Candidates start at jf0 so the aligned junction crossfade below has its predecessor
+        # segment x[o-jf0:o] available. o == attack is the plain continuous assembly.
+        best_sc, best_o = None, attack
+        wlen = int(0.25 * sr)
+        jf0 = min(int(0.03 * sr), attack)
+        r_atk = _srms(x[attack - wlen:attack])
+        def _coh(a0, b0, n):
+            return math.sqrt(sum((x[a0 + i] - x[b0 + i]) ** 2 for i in range(n)) / n)
+        for cand in range(jf0, min(attack, len(x) - loop_len) + 1, 80):
+            rs, re_ = _srms(x[cand:cand + wlen]), _srms(x[cand + loop_len - wlen:cand + loop_len])
+            if rs < 1e-9 or re_ < 1e-9:
+                continue
+            seam = abs(x[cand + loop_len - 1] - x[cand]) / rs
+            lev = abs(math.log(re_ / rs))
+            coh = _coh(cand + loop_len - jf0, cand - jf0, jf0) / rs
+            jlev = abs(math.log(rs / r_atk)) if (cand < attack and r_atk > 1e-9) else 0.0
+            jcoh = (_coh(attack - jf0, cand - jf0, jf0) / rs) if cand < attack else 0.0
+            sc = 0.3 * seam + coh + 0.7 * lev + 0.7 * jlev + 0.7 * jcoh
+            if best_sc is None or sc < best_sc:
+                best_sc, best_o = sc, cand
+        # conservative: only move the loop point if the search beats the plain continuous
+        # assembly (o == attack, same formula) by a clear margin (raw-score wins can lose after ADPCM)
+        if best_o != attack and best_sc is not None:
+            rs, re_ = _srms(x[attack:attack + wlen]), _srms(x[attack + loop_len - wlen:attack + loop_len])
+            base_sc = None
+            if rs > 1e-9 and re_ > 1e-9:
+                base_sc = (0.3 * abs(x[attack + loop_len - 1] - x[attack]) / rs
+                           + _coh(attack + loop_len - jf0, attack - jf0, jf0) / rs
+                           + 0.7 * abs(math.log(re_ / rs)))
+            if base_sc is None or best_sc > 0.7 * base_sc:
+                best_o = attack
+        o = best_o
+    y = list(x[:attack]) + list(x[o:o + loop_len])
     ls = attack
     le = attack + loop_len - 1
-    # crossfade the last xf samples of the loop with the xf samples before ls
-    # (equal-power to avoid the "gating" dip of a linear crossfade)
+    if o < attack:
+        # Junction crossfade (30 ms), ALIGNED: morph the attack tail into the source segment
+        # x[o-jf:o] that immediately precedes the loop head, so the stored sample before ls is
+        # the loop head's exact natural predecessor (no step, no level jump at the splice).
+        jf = min(int(0.03 * sr), xf, attack, o)
+        for i in range(jf):
+            t = (i + 1) / jf
+            a = math.cos(t * math.pi * 0.5)
+            b = math.sin(t * math.pi * 0.5)
+            y[attack - jf + i] = y[attack - jf + i] * a + x[o - jf + i] * b
+    # Seam crossfade over the last xf samples (30 ms, equal-power): morph the loop end into the
+    # segment preceding the loop head, UNSCALED, so the last stored sample is that segment's
+    # final sample: the wrap step le->ls is then the natural waveform step (no click), and the
+    # morph is too brief for phase-incoherent tones to duck audibly (a long fade measured as a
+    # deep mid-fade duck on ensemble strings; level-matching the incoming segment instead
+    # shifts the endpoint and jumps at the wrap). Envelope flatness is the search's job (above).
     for i in range(xf):
         t = (i + 1) / xf
         a = math.cos(t * math.pi * 0.5)
@@ -568,14 +661,14 @@ class Bank:
             self.blob.append(0)
         return off, st
 
-    def add_mellotron(self, name, s_f, sr, cat="BK_PAD"):
+    def add_mellotron(self, name, s_f, sr, cat="BK_PAD", root_note=None):
         """One zone over the whole keyboard, root A3; attack + crossfaded loop."""
         s_i16, loop = pack_mellotron(s_f, sr)
         ls, le = loop if loop else (len(s_i16), len(s_i16))
         off, st = self.add_adpcm(s_i16, ls)
         z0 = len(self.zones)
         self.zones.append(dict(off=off, n=len(s_i16), ls=ls, le=le, looped=bool(loop), sr=sr,
-                               root16=MELLO_ROOT * 16, pred=st[0], idx=st[1], lo=0, hi=127))
+                               root16=int(round((MELLO_ROOT if root_note is None else root_note) * 16)), pred=st[0], idx=st[1], lo=0, hi=127))
         self.sets.append((name, z0, 1))
         self.presets.append(dict(set=len(self.sets) - 1, name=name, kind="mello", cat=cat))
         self.manifest["mellotron"].append(dict(
@@ -604,11 +697,14 @@ class Bank:
         # Instruments (selected): one picked note per instrument, root A3, one zone over the keyboard
         items = selection if selection is not None else MELLOTRON
         for rel, name, cat, excl, incl in items:
-            self._src = pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else (), incl)
+            off = _lib_off(rel, name)
+            self._src = pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else (), incl, off)
             sr, x = sio.read_any_wav(self._src)
             x = trim(x, sr)
             x = sio.resample(x, sr, MELLO_RATE)
-            self.add_mellotron(name, x, MELLO_RATE, cat)
+            fn = _note_any(self._src.stem)
+            root_note = (fn + off + FINE_CENTS.get(name, 0) / 100.0) if fn >= 0 else MELLO_ROOT
+            self.add_mellotron(name, x, MELLO_RATE, cat, root_note=root_note)
         if not rhythm:
             return
         # Drums: one PERC set, one zone per lane note (untouched)
@@ -773,9 +869,9 @@ def main():
     selection = _resolve_selection(args.select)
 
     missing = []
-    for rel, _, _, excl, incl in selection:
+    for rel, nm, _, excl, incl in selection:
         try:
-            pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else (), incl)
+            pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else (), incl, _lib_off(rel, nm))
         except FileNotFoundError:
             missing.append(str(CC0 / rel))
     for kit_lanes in KITS.values():
