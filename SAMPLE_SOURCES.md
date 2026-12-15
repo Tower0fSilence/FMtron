@@ -24,6 +24,68 @@ permission** before repurposing a free pack into a new instrument/library.
 Until written permission exists, keep the current hurdle honest on the hub card:
 the samples in the release are declared, and the rights checkbox is the maker's call.
 
+## 📦 Freesound inventories (what the cleared packs actually contain)
+
+### mojomills TAPE packs (jordanielmills, Tascam Porta 02 mkII 4-track cassette)
+
+Licence split **per file** (filter by licence on each pack page): **56 CC0** sounds sit
+alongside **216 Attribution** sounds across his catalogue — only CC0 files, or CC BY with
+credit, may be used. The TAPE series itself (all "Recorded on cassette tape using Tascam
+Porta 02 MKII", edited, no processing; SM57/SM58/DI):
+
+| Pack | Sounds | Contents |
+|---|---|---|
+| TAPE El Guitar (10898) | 46 | Stratocaster DI (Radial PRO DI), single notes/chords/riffs |
+| TAPE Slide Guitar (10899) | 19 | Stratocaster + ceramic slide, DI |
+| TAPE Piano (10909) | 33 | Falcone upright piano, 2× SM58 stereo |
+| TAPE Bass (10910) | 27 | Electra finger bass DI |
+| TAPE Hand Drum (10908) | 24 | Remo hand drum, SM57 |
+| TAPE Ac Guitar (10912) | 22 | Yamaha FG700s acoustic, SM57 |
+| TAPE Shaker (10907) | 14 | Avocado shaker, SM58 |
+| TAPE Misc (10913) | 12 | Slinky, voice, tape hiss, replica revolver… (SM58) |
+| TAPE Pill Bottle (10911) | 7 | Pill bottle shaker, SM58 |
+| TAPE Kalimba (10914) | 5 | Big wooden kalimba, SM57 |
+| jordanielmills LIFE (10894) | 7 | Phone/plastic foley (not tape-recorded) |
+| RING ALERTS (10893) | 50 | Cell-phone ringtones/alerts (not tape) |
+| DRUM LOOPS (10895) | 5 | Drum loops |
+
+**Use for FMtron:** piano/bass/kalimba/ac-guitar single notes are pitchable loops/drones;
+guitar/bass are mostly one-shot riffs — good Broken-Machine texture/loop material.
+Check each file's licence badge before use (CC0 subset = clear; CC BY = credit).
+
+### phylobates "Old on-tape noises." (pack 39508, open-reel field recorder, 1969)
+
+| File | Duration | Licence |
+|---|---|---|
+| sign-on.wav (706463) | 5.28 s | CC0 ✓ |
+| sign-off.wav (706462) | — | CC0 ✓ (per pack page) |
+| sign-off_sign-on.wav (706680) | — | CC0 ✓ (per pack page) |
+
+Recorder start/stop tape noise — ideal for transport clicks, tape-start/stop FX, and
+extra hiss beds. ([pack](https://freesound.org/people/phylobates/packs/39508/))
+
+### shimsewn "Reel-to-Reel Tape Loop Samples" (pack 4073, 1/4″ tape loops)
+
+Physically looped 1/4″ tape: pitched-down voice, alarm blares, melodies, xylophone-like
+ostinato, wheezing music — ~12 sounds (63309 rawlingBlaure, 63303 groanyDiscourse,
+63294 babydollShop, 63293 alarmWave, 63289/63288 schadenfreude, 63279 Tteenn, 63278 Ten,
+62157 Muckracker, 62156 MelBlorp, 62154 LiltMover, 62138 XyloWasher).
+Licences are per-file (mixed) — check each sound page; CC0/CC BY ones are cleared.
+([pack](https://freesound.org/people/shimsewn/packs/4073/))
+
+### Tape hiss / machinery one-shots (CC0 verified)
+
+- **stecman — Tape hiss (375984)**: blank Type-1 cassette playback noise, 30.7 s — the exact
+  hiss source already used by FMtron (via DecenTron). CC0 ✓
+- **LukaCafuka — Analog cassette tape noise 2 (815869)**: Sony TC-WR545 deck, 18.9 s. CC0 ✓
+- **dbspin — cassette being loaded and rewound (396695)**: 32.0 s cassette mechanics. CC0 ✓
+- **Fission9 — Drone Loop (Fixed) (567220)**: rotary-telephone drone (not tape, but CC0) — texture only.
+
+### CC BY (credit required)
+
+- **crz1990 — Reel-to-Reel Tape Recorder Rewind + Stop (135871)**: Sony TC-377 (1975),
+  33.6 s stereo, CC BY 4.0 — credit "crz1990" wherever FMtron credits appear. ([sound](https://freesound.org/people/crz1990/sounds/135871/))
+
 ## ✅ Cleared for redistribution (verified licences)
 
 | Source | Licence | What | Where |
