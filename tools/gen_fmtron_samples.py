@@ -63,10 +63,12 @@ def _vel_rank(name):
     return 99
 
 
-def pick_note_file(dirpath, target=57, exclude=()):
+def pick_note_file(dirpath, target=57, exclude=(), include=""):
     """The sustain sample nearest `target` (MIDI) under dirpath (recursive), best velocity preferred."""
     best = None
     for p in dirpath.rglob("*.wav"):
+        if include and include not in p.name:
+            continue
         if any(x in p.name for x in exclude):
             continue
         note = sio.note_from_name(p.stem, -1)
@@ -82,30 +84,54 @@ def pick_note_file(dirpath, target=57, exclude=()):
 # (source folder under CC0, short name for the FM-1 UI, bank category, file-name exclude)
 # All CC0-1.0 (Versilian VSCO 2 CE / VCSL). The picked note is the one nearest A3 (57).
 MELLOTRON = [
-    (f"{VS}/Woodwinds/Flute/susvib", "FLUTE", "BK_LEAD", ""),
-    (f"{VS}/Woodwinds/Oboe/Sus", "OBOE", "BK_LEAD", ""),
-    (f"{VS}/Woodwinds/Clarinet/susLong", "CLARINET", "BK_LEAD", ""),
-    (f"{VS}/Woodwinds/Bassoon/sus", "BASSOON", "BK_BASS", ""),
-    (f"{VS}/Woodwinds/Piccolo/Sus", "PICCOLO", "BK_LEAD", ""),
-    (f"{VS}/Strings/Violin Section/susVib", "VIOLINS", "BK_PAD", ""),
-    (f"{VS}/Strings/Viola Section/susvib", "VIOLAS", "BK_PAD", ""),
-    (f"{VS}/Strings/Cello Section/susvib", "CELLOS", "BK_BASS", ""),
-    (f"{VS}/Strings/Solo Violin/Arco Vib", "SOLO VLN", "BK_PAD", ""),
-    (f"{VS}/Strings/Solo Contrabass/SusVib", "BASS", "BK_BASS", ""),
-    (f"{VS}/Brass/F Horn/sus", "HORN", "BK_STAB", ""),
-    (f"{VS}/Brass/Trumpet/sus", "TRUMPET", "BK_LEAD", ""),
-    (f"{VS}/Brass/Tenor Trombone/sus", "TROMBONE", "BK_STAB", ""),
-    (f"{VS}/Brass/Tuba/sus", "TUBA", "BK_BASS", ""),
-    (f"{VS}/Strings/Harp", "HARP", "BK_PLUCK", ""),
-    (f"{VS}/Percussion/Glock", "GLOCK", "BK_PLUCK", ""),
-    (f"{VS}/Percussion/Marimba", "MARIMBA", "BK_PLUCK", ""),
-    (f"{VC}/Aerophones/Reed Aerophones/Tenor Saxophone/Vibrato", "TENOR SAX", "BK_LEAD", ""),
-    (f"{VC}/Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain", "RECORDER", "BK_LEAD", ""),
-    (f"{VC}/Aerophones/Edge-blown Aerophones/Pipe Organ/Loud", "ORGAN", "BK_ORGAN", ""),
-    (f"{VC}/Chordophones/Zithers/Upright Piano, Yamaha", "PIANO", "BK_KEYS", "_Rel_"),
-    (f"{VC}/Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow", "PSALTERY", "BK_PAD", ""),
-    (f"{VC}/Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow", "GLASSES", "BK_PAD", ""),
-    (f"{VC}/Idiophones/Plucked Idiophones/Kalimba, Kenya", "KALIMBA", "BK_PLUCK", ""),
+    (f"{VS}/Woodwinds/Flute/susvib", "FLUTE", "BK_LEAD", "", ""),
+    (f"{VS}/Woodwinds/Oboe/Sus", "OBOE", "BK_LEAD", "", ""),
+    (f"{VS}/Woodwinds/Clarinet/susLong", "CLARINET", "BK_LEAD", "", ""),
+    (f"{VS}/Woodwinds/Bassoon/sus", "BASSOON", "BK_BASS", "", ""),
+    (f"{VS}/Woodwinds/Piccolo/Sus", "PICCOLO", "BK_LEAD", "", ""),
+    (f"{VS}/Strings/Violin Section/susVib", "VIOLINS", "BK_PAD", "", ""),
+    (f"{VS}/Strings/Viola Section/susvib", "VIOLAS", "BK_PAD", "", ""),
+    (f"{VS}/Strings/Cello Section/susvib", "CELLOS", "BK_BASS", "", ""),
+    (f"{VS}/Strings/Solo Violin/Arco Vib", "SOLO VLN", "BK_PAD", "", ""),
+    (f"{VS}/Strings/Solo Contrabass/SusVib", "BASS", "BK_BASS", "", ""),
+    (f"{VS}/Brass/F Horn/sus", "HORN", "BK_STAB", "", ""),
+    (f"{VS}/Brass/Trumpet/sus", "TRUMPET", "BK_LEAD", "", ""),
+    (f"{VS}/Brass/Tenor Trombone/sus", "TROMBONE", "BK_STAB", "", ""),
+    (f"{VS}/Brass/Tuba/sus", "TUBA", "BK_BASS", "", ""),
+    (f"{VS}/Strings/Harp", "HARP", "BK_PLUCK", "", ""),
+    (f"{VS}/Percussion/Glock", "GLOCK", "BK_PLUCK", "", ""),
+    (f"{VS}/Percussion/Marimba", "MARIMBA", "BK_PLUCK", "", ""),
+    (f"{VC}/Aerophones/Reed Aerophones/Tenor Saxophone/Vibrato", "TENOR SAX", "BK_LEAD", "", ""),
+    (f"{VC}/Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain", "RECORDER", "BK_LEAD", "", ""),
+    (f"{VC}/Aerophones/Edge-blown Aerophones/Pipe Organ/Loud", "ORGAN", "BK_ORGAN", "", ""),
+    (f"{VC}/Chordophones/Zithers/Upright Piano, Yamaha", "PIANO", "BK_KEYS", "_Rel_", ""),
+    (f"{VC}/Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow", "PSALTERY", "BK_PAD", "", ""),
+    (f"{VC}/Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow", "GLASSES", "BK_PAD", "", ""),
+    (f"{VC}/Idiophones/Plucked Idiophones/Kalimba, Kenya", "KALIMBA", "BK_PLUCK", "", ""),
+    # every other instrument in the downloaded CC0 trees (same pick: nearest A3, best velocity)
+    (f"{VS}/Strings/Violin Section/Pizz", "PIZZ VLN", "BK_PLUCK", "", ""),
+    (f"{VS}/Strings/Viola Section/pizz", "PIZZ VLA", "BK_PLUCK", "", ""),
+    (f"{VS}/Strings/Cello Section/pizzT", "PIZZ CEL", "BK_PLUCK", "", ""),
+    (f"{VS}/Strings/Solo Violin/Pizz", "PIZZ SOLO", "BK_PLUCK", "", ""),
+    (f"{VS}/Strings/Solo Contrabass/Pizz", "PIZZ BASS", "BK_PLUCK", "", ""),
+    (f"{VS}/Strings/Violin Section/Trem", "TREM VLN", "BK_PAD", "", ""),
+    (f"{VS}/Brass/Trumpet/harmonM-sus", "MUTE TPT", "BK_STAB", "", ""),
+    (f"{VS}/Brass/OldTrombone/Sustain", "OLD TBN", "BK_STAB", "", ""),
+    (f"{VS}/Percussion/Xylo", "XYLO", "BK_PLUCK", "", ""),
+    (f"{VS}/Percussion", "TUB BELLS", "BK_PLUCK", "", "TB_hit"),
+    (f"{VC}/Aerophones/Reed Aerophones/Saxello/Non-Vibrato", "SAXELLO", "BK_LEAD", "", ""),
+    (f"{VC}/Aerophones/Edge-blown Aerophones/Baroque Soprano Recorder/Sustain", "SOP REC", "BK_LEAD", "", ""),
+    (f"{VC}/Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain", "TEN REC", "BK_LEAD", "", ""),
+    (f"{VC}/Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain", "BASS REC", "BK_LEAD", "", ""),
+    (f"{VC}/Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains", "OCARINA", "BK_LEAD", "", ""),
+    (f"{VC}/Aerophones/Edge-blown Aerophones/Ocarina, Small/Sustain", "OCARINA S", "BK_LEAD", "", ""),
+    (f"{VC}/Aerophones/Edge-blown Aerophones/Renaissance Organ/Full", "REN ORGAN", "BK_ORGAN", "", ""),
+    (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Special20-C", "HARMONICA", "BK_LEAD", "", ""),
+    (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F", "HARMONICA F", "BK_LEAD", "", ""),
+    (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Super64", "SUPER 64", "BK_LEAD", "", ""),
+    (f"{VC}/Chordophones/Composite Chordophones/Concert Harp", "CONC HARP", "BK_PLUCK", "", ""),
+    (f"{VC}/Chordophones/Composite Chordophones/Folk Harp", "FOLK HARP", "BK_PLUCK", "", ""),
+    (f"{VC}/Chordophones/Composite Chordophones/Strumstick/Finger", "STRUMSTICK", "BK_PLUCK", "", ""),
 ]
 
 # Default 12-instrument selection (high-quality build). Pick by name with --select.
@@ -135,6 +161,70 @@ DRUM_LANES = [
     (14, 63, f"{VS}/Percussion/cymbal-crashshort_v1.wav", "SPLASH", "splash", -7.0),
     (15, 56, f"{VS}/Percussion/cymbal-crash1_ff_rr1.wav", "CRASH 2", "crash2", -7.0),
 ]
+
+# The other rhythm sections (same lane/GM order). The firmware bank carries ONE kit (the editor
+# patches the chosen kit over the base PERC set; every lane is a uniform 2800 B, see drum_pcm).
+KIT_ETHNIC = [  # world hand percussion: frame drum / darbuka / conga / bongos / guiro / woodblock
+    (0, 36, f"{VC}/Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v3_rr1_Sum.wav", "KICK", "kick", -1.0),
+    (1, 35, f"{VC}/Membranophones/Struck Membranophones/Darbuka/Darbuka_5_hit_vl2_rr1.wav", "KICK 2", "kick2", -2.0),
+    (2, 38, f"{VC}/Membranophones/Struck Membranophones/Darbuka/Darbuka_1_hit_vl2_rr1.wav", "SNARE", "snare", -1.0),
+    (3, 39, f"{VC}/Membranophones/Struck Membranophones/Conga/Conga_HitN_v2_rr1_Sum.wav", "FLAM", "flam", -2.0),
+    (4, 42, f"{VS}/Percussion/Guiro-Hit_v1_rr1_Sum.wav", "HAT", "hat", -9.0),
+    (5, 46, f"{VS}/Percussion/Guiro-Slow_v1_Sum.wav", "OPEN HAT", "open", -9.0),
+    (6, 44, f"{VC}/Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hand_rr1_Sum.wav", "SNR LONG", "snrlg", -3.0),
+    (7, 37, f"{VS}/Percussion/Claves1_Hit_v2_rr1_Sum.wav", "RIM", "rim", -4.0),
+    (8, 40, f"{VC}/Idiophones/Struck Idiophones/Woodblock/wood_click3_vl2.wav", "SNR SHT", "snrsht", -4.0),
+    (9, 43, f"{VC}/Membranophones/Struck Membranophones/Bongos/BongoH_Hit1_v2_rr1_Mid.wav", "TOM 1", "tom 1", -4.0),
+    (10, 48, f"{VC}/Membranophones/Struck Membranophones/Bongos/BongoL_Hit1_v2_rr1_Mid.wav", "TOM 2", "tom 2", -4.0),
+    (11, 49, f"{VC}/Idiophones/Struck Idiophones/Clash Cymbals 1/cymbal_crash1_mf1.wav", "CRASH", "crash", -7.0),
+    (12, 51, f"{VS}/Percussion/susCymb1-bow-1.wav", "RIDE", "ride", -9.0),
+    (13, 70, f"{VS}/Percussion/susCymb1-hit-bell_mf.wav", "RIDE EDGE", "rdgedge", -9.0),
+    (14, 63, f"{VC}/Idiophones/Struck Idiophones/Tambourine 1/Tamb1_Hit_v2_rr1_Mid.wav", "SPLASH", "splash", -7.0),
+    (15, 56, f"{VS}/Percussion/gongHit_mf.wav", "CRASH 2", "crash2", -7.0),
+]
+KIT_ORCHESTRAL = [  # concert percussion: timpani / bass drum / snare / triangles / suspended cymbal / gong
+    (0, 36, f"{VS}/Percussion/BDrumNewhit_v3_rr1_Sum.wav", "KICK", "kick", -1.0),
+    (1, 35, f"{VS}/Percussion/bassdrum_rub2_v1.wav", "KICK 2", "kick2", -3.0),
+    (2, 38, f"{VC}/Membranophones/Struck Membranophones/Snare Drum, Modern 1/Snare2_HitNS_v2_rr1_Mid.wav", "SNARE", "snare", -1.0),
+    (3, 39, f"{VS}/Percussion/Snare2-taps_v2_rr1_Sum.wav", "FLAM", "flam", -2.0),
+    (4, 42, f"{VS}/Percussion/Triangle3-HitM_v2_rr1_Sum.wav", "HAT", "hat", -9.0),
+    (5, 46, f"{VS}/Percussion/susCymb1-cresc-Median_v1.wav", "OPEN HAT", "open", -9.0),
+    (6, 44, f"{VS}/Percussion/Snare2-rollSN_v3_rr1_Sum.wav", "SNR LONG", "snrlg", -3.0),
+    (7, 37, f"{VS}/Percussion/Claves1_Hit_v3_rr1_Sum.wav", "RIM", "rim", -4.0),
+    (8, 40, f"{VS}/Percussion/Snare2-taps_v1_rr1_Sum.wav", "SNR SHT", "snrsht", -3.0),
+    (9, 43, f"{VC}/Membranophones/Struck Membranophones/Timpani 1/Hit/Timpani1_Hit_v2_rr1_Sum.wav", "TOM 1", "tom 1", -4.0),
+    (10, 48, f"{VC}/Membranophones/Struck Membranophones/Timpani 2/Hit/Timpani1A_hit_v2_rr1_main.wav", "TOM 2", "tom 2", -4.0),
+    (11, 49, f"{VS}/Percussion/cymbal-crash1_mf_rr1.wav", "CRASH", "crash", -7.0),
+    (12, 51, f"{VS}/Percussion/susCymb1-bow-2.wav", "RIDE", "ride", -9.0),
+    (13, 70, f"{VS}/Percussion/susCymb1-hitstick_f_rr1.wav", "RIDE EDGE", "rdgedge", -9.0),
+    (14, 63, f"{VS}/Percussion/Triangle6-Hit_v2_rr1_Sum.wav", "SPLASH", "splash", -7.0),
+    (15, 56, f"{VS}/Percussion/gongHit_fff.wav", "CRASH 2", "crash2", -7.0),
+]
+KIT_FOUND = [  # found / metal: brake drum / anvil / log drum / ratchet / sleighbells / bell tree / gong scrape
+    (0, 36, f"{VS}/Percussion/BrakeDrum1_Hammer_v2_Sum.wav", "KICK", "kick", -1.0),
+    (1, 35, f"{VS}/Percussion/LogDrumLo_MedM_v2_rr1_Sum.wav", "KICK 2", "kick2", -2.0),
+    (2, 38, f"{VS}/Percussion/Anvil_Hit1_v2_Sum.wav", "SNARE", "snare", -1.0),
+    (3, 39, f"{VS}/Percussion/BrakeDrum1_Hammer_v3_Sum.wav", "FLAM", "flam", -2.0),
+    (4, 42, f"{VS}/Percussion/Ratchet1-Fast_v1_rr1_Sum.wav", "HAT", "hat", -9.0),
+    (5, 46, f"{VS}/Percussion/Ratchet1-Crank_v1_rr1_Sum.wav", "OPEN HAT", "open", -9.0),
+    (6, 44, f"{VS}/Percussion/Sleighbells_Hit_v1_rr1_Mid.wav", "SNR LONG", "snrlg", -3.0),
+    (7, 37, f"{VS}/Percussion/Claves1_Hit_v3_rr1_Sum.wav", "RIM", "rim", -4.0),
+    (8, 40, f"{VS}/Percussion/Cowbell1_Hit_v2_rr1_Sum.wav", "SNR SHT", "snrsht", -4.0),
+    (9, 43, f"{VS}/Percussion/LogDrumHi_MedM_v2_rr1_Sum.wav", "TOM 1", "tom 1", -4.0),
+    (10, 48, f"{VS}/Percussion/LogDrumLo_MedM_v3_rr1_Sum.wav", "TOM 2", "tom 2", -4.0),
+    (11, 49, f"{VC}/Idiophones/Struck Idiophones/Clash Cymbals 1/cymbal_crash1_ff2.wav", "CRASH", "crash", -7.0),
+    (12, 51, f"{VS}/Percussion/BellTree_Stroke1_v1_Sum.wav", "RIDE", "ride", -9.0),
+    (13, 70, f"{VS}/Percussion/Triangle6-HitFM_v2_rr1_Sum.wav", "RIDE EDGE", "rdgedge", -9.0),
+    (14, 63, f"{VS}/Percussion/Sleighbells_Hit_v1_rr2_Mid.wav", "SPLASH", "splash", -7.0),
+    (15, 56, f"{VS}/Percussion/gongscrape_mf.wav", "CRASH 2", "crash2", -7.0),
+]
+KITS = {"TAPE": DRUM_LANES, "ETHNIC": KIT_ETHNIC, "ORCHESTRAL": KIT_ORCHESTRAL, "FOUND": KIT_FOUND}
+KIT_DESCS = {
+    "TAPE": "the CC0 acoustic kit (default)",
+    "ETHNIC": "world hand percussion: frame drum, darbuka, conga, bongos, guiro",
+    "ORCHESTRAL": "concert percussion: timpani, bass drum, triangles, suspended cymbal, gong",
+    "FOUND": "found/metal: brake drum, anvil, log drum, ratchet, bell tree",
+}
 
 # Mellotron: A3 = MIDI 57 (C4 = 60), one zone over the whole keyboard.
 MELLO_ROOT = 57
@@ -208,21 +298,23 @@ def to_i16_peak(x, db):
     return [max(-32768, min(32767, int(round(v * g)))) for v in x]
 
 
-def _mean_sq(x):
-    return sum(v * v for v in x) / len(x) if x else 0.0
-
-
-def envelope_decays(x, sr):
-    """True when the sample is still fading at ~1.2 s (a decaying instrument)."""
-    a = int(0.45 * sr)
-    b = int(0.75 * sr)
-    c = int(1.15 * sr)
-    d = int(1.45 * sr)
-    if len(x) < d:
-        return False
-    early = math.sqrt(_mean_sq(x[a:b]))
-    late = math.sqrt(_mean_sq(x[c:d]))
-    return early > 1e-9 and late < 0.35 * early
+def drum_pcm(path, peak_db):
+    """One drum hit as int16 at DRUM_RATE: peak-normalised, capped (fade on the cut), then
+    zero-padded to the uniform lane size (DRUM_MAX_S * DRUM_RATE samples = 2800 B ADPCM):
+    every lane of every kit has the same size, so the editor can patch any kit over the base PERC set."""
+    sr, x = sio.read_any_wav(path)
+    x = trim(x, sr)
+    x = resample_hq(x, sr, DRUM_RATE)
+    s_i16 = to_i16_peak(x, peak_db)
+    cap = int(DRUM_MAX_S * DRUM_RATE)
+    if len(s_i16) > cap:
+        s_i16 = s_i16[:cap]
+        fade = min(int(0.05 * DRUM_RATE), len(s_i16) // 2)   # raised-cosine fade on the cut: no click
+        for i in range(fade):
+            t = (i + 1) / fade
+            s_i16[-fade + i] = int(s_i16[-fade + i] * 0.5 * (1.0 + math.cos(math.pi * t)))
+    s_i16 += [0] * (cap - len(s_i16))
+    return s_i16
 
 
 def pack_mellotron(x, sr, force_loop=False):
@@ -230,12 +322,10 @@ def pack_mellotron(x, sr, force_loop=False):
 
     The stored sample is the attack followed by the loop region; the seam at
     the loop end is crossfaded with the attack tail so the jump back to the
-    loop start is continuous. Decaying instruments are kept as one-shots,
-    unless force_loop (the tape hiss: a looping segment, whatever its envelope).
+    loop start is continuous. Every instrument uses this fixed geometry
+    (short clips are tiled to fill it, below): editor slots are exactly
+    attack+loop, so a decaying one-shot pack would not fit a slot.
     """
-    if envelope_decays(x, sr) and not force_loop:
-        s = x[:int(MELLO_ONESHOT_S * sr)]
-        return to_i16(normalize_rms(s, MELLO_RMS), MELLO_PEAK), None
 
     attack = int(MELLO_ATTACK_S * sr)
     loop_len = int(MELLO_LOOP_S * sr)
@@ -350,21 +440,14 @@ class Bank:
             looped=bool(loop), loop_start=ls if loop else None,
             loop_end=le if loop else None))
 
-    def add_drum(self, name, s_f, sr, gm_note, peak_db):
-        s_i16 = to_i16_peak(s_f, peak_db)
-        cap = int(DRUM_MAX_S * sr)
-        if len(s_i16) > cap:
-            s_i16 = s_i16[:cap]
-            fade = min(int(0.05 * sr), len(s_i16) // 2)   # raised-cosine fade on the cut: no click
-            for i in range(fade):
-                t = (i + 1) / fade
-                s_i16[-fade + i] = int(s_i16[-fade + i] * 0.5 * (1.0 + math.cos(math.pi * t)))
+    def add_drum(self, name, gm_note, peak_db):
+        s_i16 = drum_pcm(self._src, peak_db)
         off, st = self.add_adpcm(s_i16, len(s_i16))
-        self.zones.append(dict(off=off, n=len(s_i16), ls=len(s_i16), le=len(s_i16), looped=False, sr=sr,
+        self.zones.append(dict(off=off, n=len(s_i16), ls=len(s_i16), le=len(s_i16), looped=False, sr=DRUM_RATE,
                                root16=gm_note * 16, pred=st[0], idx=st[1], lo=gm_note, hi=gm_note))
         self.manifest["drums"].append(dict(
-            name=name, source=str(self._src), gm_note=gm_note, rate=sr, samples=len(s_i16),
-            seconds=round(len(s_i16) / sr, 3), adpcm_bytes=len(self.blob) - off))
+            name=name, source=str(self._src), gm_note=gm_note, rate=DRUM_RATE, samples=len(s_i16),
+            seconds=round(len(s_i16) / DRUM_RATE, 3), adpcm_bytes=len(self.blob) - off))
 
     def _add_zone_shared(self, name, gm_note, src_zone):
         """A second lane that reuses another zone's ADPCM (no extra payload)."""
@@ -376,8 +459,8 @@ class Bank:
     def build(self, selection=None, rhythm=True):
         # Instruments (selected): one picked note per instrument, root A3, one zone over the keyboard
         items = selection if selection is not None else MELLOTRON
-        for rel, name, cat, excl in items:
-            self._src = pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else ())
+        for rel, name, cat, excl, incl in items:
+            self._src = pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else (), incl)
             sr, x = sio.read_any_wav(self._src)
             x = trim(x, sr)
             x = sio.resample(x, sr, MELLO_RATE)
@@ -388,10 +471,7 @@ class Bank:
         z0 = len(self.zones)
         for lane, note, file, dname, _short, peak in DRUM_LANES:
             self._src = CC0 / file
-            sr, x = sio.read_any_wav(self._src)
-            x = trim(x, sr)
-            x = resample_hq(x, sr, DRUM_RATE)
-            self.add_drum(dname, x, DRUM_RATE, note, peak)
+            self.add_drum(dname, note, peak)
         self.sets.append(("PERC", z0, len(self.zones) - z0))
 
         # Tape hiss texture sample (lofi loop) for the TEXTURE TAPE fx.
@@ -496,8 +576,8 @@ class Bank:
 # --------------------------------------------------------------------------- main
 
 def _resolve_selection(select_arg):
-    by_name = {name: (rel, name, cat, excl) for rel, name, cat, excl in MELLOTRON}
-    by_folder = {rel.lower(): (rel, name, cat, excl) for rel, name, cat, excl in MELLOTRON}
+    by_name = {name: (rel, name, cat, excl, incl) for rel, name, cat, excl, incl in MELLOTRON}
+    by_folder = {rel.lower(): (rel, name, cat, excl, incl) for rel, name, cat, excl, incl in MELLOTRON}
     if not select_arg or select_arg == "default":
         names = list(DEFAULT_SELECT)
     elif select_arg == "all":
@@ -541,7 +621,7 @@ def main():
     args = ap.parse_args()
 
     if args.list:
-        for i, (rel, name, _cat, _x) in enumerate(MELLOTRON):
+        for i, (rel, name, _cat, _x, _inc) in enumerate(MELLOTRON):
             mark = "*" if name in DEFAULT_SELECT else " "
             print(f" {mark} {i:2d}  {name:12}  ({rel})")
         return 0
@@ -549,15 +629,16 @@ def main():
     selection = _resolve_selection(args.select)
 
     missing = []
-    for rel, _, _, excl in selection:
+    for rel, _, _, excl, incl in selection:
         try:
-            pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else ())
+            pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else (), incl)
         except FileNotFoundError:
             missing.append(str(CC0 / rel))
-    for _, _, file, _, _, _ in DRUM_LANES:
-        p = CC0 / file
-        if not p.exists():
-            missing.append(str(p))
+    for kit_lanes in KITS.values():
+        for _, _, file, _, _, _ in kit_lanes:
+            p = CC0 / file
+            if not p.exists():
+                missing.append(str(p))
     if not TAPE_HISS_WAV.exists():
         missing.append(str(TAPE_HISS_WAV))
     if missing:
@@ -568,7 +649,8 @@ def main():
 
     bank = Bank()
     bank.build(selection)
-    bank.manifest["selection"] = [name for _, name, _, _ in selection]
+    bank.manifest["selection"] = [name for _, name, _, _, _ in selection]
+    bank.manifest["kits"] = {k: [str(CC0 / f) for _, _, f, _, _, _ in lanes] for k, lanes in KITS.items()}
     bank.manifest["rate_hz"] = MELLO_RATE
 
     if args.header:
@@ -583,7 +665,7 @@ def main():
         # Every instrument, packed exactly as the firmware's slots are: the editor patches
         # a 12-slot base image (name + zone state + these bytes) before flashing it.
         allb = Bank()
-        allb.build(list(MELLOTRON), rhythm=False)   # full 24-instrument editor catalog
+        allb.build(list(MELLOTRON), rhythm=False)   # full editor catalog (every instrument in the CC0 trees)
         assets = []
         for i, p in enumerate(allb.presets):
             z = allb.zones[i]
@@ -591,8 +673,23 @@ def main():
             blob = bytes(allb.blob[z["off"]:z["off"] + nb])
             assets.append(dict(name=p["name"], cat=p["cat"], pred=z["pred"], idx=z["idx"],
                                bytes=len(blob), adpcm=base64.b64encode(blob).decode("ascii")))
+        # The rhythm sections: every lane of every kit, packed to the uniform 2800 B lane size
+        # (see drum_pcm), so the editor can patch any one kit over the base image's PERC set.
+        kits = {}
+        for kname, lanes in KITS.items():
+            kb = Bank()
+            arr = []
+            for _lane, gm, file, dname, _s, peak in lanes:
+                kb._src = CC0 / file
+                s_i16 = drum_pcm(kb._src, peak)
+                off, st = kb.add_adpcm(s_i16, len(s_i16))
+                blob = bytes(kb.blob[off:off + (len(s_i16) + 1) // 2])
+                arr.append(dict(name=dname, gm=gm, pred=st[0], idx=st[1], bytes=len(blob),
+                                adpcm=base64.b64encode(blob).decode("ascii")))
+            kits[kname] = arr
         meta = dict(name_w=SMP_NAME_W, rate_hz=MELLO_RATE,
-                    default=[p["name"] for p in bank.presets], instruments=assets)
+                    default=[p["name"] for p in bank.presets], instruments=assets,
+                    kits=kits, kit_descs=KIT_DESCS)
         args.web_assets.parent.mkdir(parents=True, exist_ok=True)
         args.web_assets.write_text(json.dumps(meta, separators=(",", ":")) + "\n")
         print(f"wrote {args.web_assets} ({len(assets)} instruments)")

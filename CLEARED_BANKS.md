@@ -212,3 +212,16 @@ recorder, pipe organ, psaltery, wine glasses, kalimba and Yamaha upright, with
 VSCO/VCSL CC0 drums and stecman's CC0 hiss. Sources live in local sparse
 checkouts (`FMTRON_CC0`, default `C:\Users\User\cc0-sources`); each generator
 records the exact picked file per instrument in its manifest/header.
+
+**Expanded (2026-12-15):** the FM-1 editor catalog now carries **47 instruments**
+— every distinct instrument in the downloaded VSCO/VCSL trees (added: pizzicato
+strings ×5, tremolo violins, muted trumpet, old trombone, xylophone, tubular
+bells, saxello, soprano/tenor/bass recorders, ocarinas ×2, renaissance organ,
+harmonicas ×3, concert/folk harps, strumstick). Numbered-file sources without
+note names (VSCO upright pianos/organ) and note-less toys (ball whistle, train
+whistle, siren) are excluded — no reliable root pitch. Rhythm sections: four
+16-lane CC0 kits (**TAPE** acoustic, **ETHNIC** world hand percussion,
+**ORCHESTRAL** timpani/concert, **FOUND** brake drum/anvil/log drum/ratchet) —
+FM-1 uploads exactly one (editor choice, uniform 2800 B lanes patched over the
+PERC set); Vibe switches at runtime (`drum_kit` parameter). Vibe keeps its
+curated 24 multisampled instruments (4 MB wasm ceiling).

@@ -357,6 +357,10 @@ def write_patch_map(syms):
         },
         "app_sha256": hashlib.sha256((OUT / "fmtron.bin").read_bytes()).hexdigest(),
     }
+    # The PERC set follows the selection's instrument blobs in SMP_DATA (uniform 2800 B lanes,
+    # see gen_fmtron_samples.drum_pcm): the editor patches the chosen rhythm kit over it.
+    pm["perc"] = {"data": pm["offsets"]["data"] + sum(e["adpcm_bytes"] for e in man["mellotron"]),
+                  "zone0": n, "bytes": 2800, "lanes": 16}
     (OUT / "fmtron_patch.json").write_text(json.dumps(pm, indent=2) + "\n")
     return pm
 

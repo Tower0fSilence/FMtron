@@ -102,13 +102,13 @@
   <div class="cols">
     <section class="panel">
       <h2>Instruments</h2>
-      <p class="hint">Each instrument is one A3 tape sample, pitched across the keyboard. Fewer, longer loops per slot keep the tape character. Cassette drums are always included and never resampled.</p>
+      <p class="hint">Each instrument is one A3 tape sample, pitched across the keyboard. Fewer, longer loops per slot keep the tape character. The drum kit is always included — choose which rhythm section at Install.</p>
       <div class="bar">
         <button class="ghost" id="selectDefault">Default 12</button>
         <button class="ghost" id="clear">Clear</button>
       </div>
       <div class="grid" id="grid"></div>
-      <div class="tile-drum"><span>▣</span><div><b>CASSETTE DRUMS</b> — 16 lanes, fixed kit, always installed</div></div>
+      <div class="tile-drum"><span>▣</span><div><b>DRUM KIT</b> — 16 lanes; pick the rhythm section at Install (one kit is uploaded)</div></div>
       <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
         <h2>Your own tapes</h2>
         <p class="hint">Drop any WAV (or click to browse): it is trimmed, looped (2.5 s), level-matched and packed
@@ -139,7 +139,9 @@
     <p class="hint">Connect the FM-1 with a USB data cable, then install. This works from any FM-1 firmware (stock, Sloop/Felucca, Clipper, Echofield, and forks). The device will switch to its update loader, be written, and reboot. Do not close the page while writing. If the FM-1 is already in update mode, Install resumes the write. If the current firmware has no USB update, power off, hold OCT− while turning on (USB RESCUE), then press Install again.</p>
     <div class="minihead">Selected sounds (in order)</div>
     <ol class="summary" id="summaryList"></ol>
-    <div class="tile-drum"><span>▣</span><div><b>CASSETTE DRUMS</b> — 16 lanes, fixed kit, always installed</div></div>
+    <div class="tile-drum"><span>▣</span><div style="flex:1"><b>RHYTHM SECTION</b> — one kit is uploaded with the firmware:
+      <span id="kitBtns" style="display:block;margin-top:7px"></span>
+      <span class="hint" id="kitHint"></span></div></div>
     <div class="bar" style="margin-top:14px">
       <button id="connect">Connect FM-1</button>
       <span class="device" id="deviceState">Not connected</span>
@@ -157,7 +159,7 @@
 
   <footer>
     FMtron is free software under the GNU GPL-3.0, based on Felucca / SLOOP by Leo Kuroshita (@kurogedelic) and the AC79 SDK.
-    Samples are from the DecenTron library. Nothing is uploaded: the image is assembled in this browser and only sent to the connected FM-1.
+    Samples are CC0 (VSCO 2 CE + VCSL). Nothing is uploaded: the image is assembled in this browser and only sent to the connected FM-1.
   </footer>
 </div>
 
@@ -190,7 +192,14 @@ const DESC = {
   "TROMBONE": "tenor trombone", "TUBA": "tuba", "HARP": "concert harp", "GLOCK": "glockenspiel",
   "MARIMBA": "marimba", "TENOR SAX": "tenor saxophone", "RECORDER": "baroque alto recorder",
   "ORGAN": "pipe organ", "PIANO": "upright piano", "PSALTERY": "bowed psaltery",
-  "GLASSES": "sounding wine glasses", "KALIMBA": "kalimba"
+  "GLASSES": "sounding wine glasses", "KALIMBA": "kalimba",
+  "PIZZ VLN": "pizzicato violins", "PIZZ VLA": "pizzicato violas", "PIZZ CEL": "pizzicato cellos",
+  "PIZZ SOLO": "pizzicato solo violin", "PIZZ BASS": "pizzicato contrabass", "TREM VLN": "tremolo violins",
+  "MUTE TPT": "muted trumpet", "OLD TBN": "old trombone", "XYLO": "xylophone", "TUB BELLS": "tubular bells",
+  "SAXELLO": "saxello", "SOP REC": "soprano recorder", "TEN REC": "tenor recorder", "BASS REC": "bass recorder",
+  "OCARINA": "ocarina", "OCARINA S": "small ocarina", "REN ORGAN": "renaissance organ",
+  "HARMONICA": "harmonica in C", "HARMONICA F": "harmonica in F", "SUPER 64": "chromatic harmonica",
+  "CONC HARP": "concert harp", "FOLK HARP": "folk harp", "STRUMSTICK": "strumstick"
 };
 
 /* ====================================================== .fwsc format ==== */
@@ -280,7 +289,7 @@ function b64(s) {
 
 /* ============================================== patch a 12-slot image === */
 /* choices: catalog names, or {catalog, name} pairs (name = the slot's display name, max 11 bytes) */
-function patchFirmware(baseFwsc, choices, P, assets) {
+function patchFirmware(baseFwsc, choices, P, assets, drumKit) {
   const chart = assets.instruments;
   const byName = new Map(chart.map((a) => [a.name, a]));
   if (!Array.isArray(choices) || choices.length !== P.instruments)
@@ -348,6 +357,22 @@ function patchFirmware(baseFwsc, choices, P, assets) {
     app.set(nm, no);
     app[P.offsets.bank + k * P.bank_stride + P.bank_kind] = KIND_ID[a.cat] ?? 3;
   });
+
+  /* --- rhythm section: patch the chosen kit over the base PERC set (uniform lanes) --- */
+  if (drumKit && assets.kits && P.perc) {
+    const kit = assets.kits[drumKit];
+    if (!kit) throw new Error(`unknown drum kit ${drumKit}`);
+    kit.forEach((lane, i) => {
+      const blob = b64(lane.adpcm);
+      if (blob.length !== P.perc.bytes)
+        throw new Error(`${drumKit} ${lane.name}: ${blob.length} B lane, the PERC set expects ${P.perc.bytes} B`);
+      app.set(blob, P.perc.data + i * P.perc.bytes);
+      const zo = P.offsets.zones + (P.perc.zone0 + i) * P.zone_stride;
+      const dv = new DataView(app.buffer, app.byteOffset + zo + P.zone_pred, 2);
+      dv.setInt16(0, lane.pred, true);
+      app[zo + P.zone_idx] = lane.idx & 0xFF;
+    });
+  }
 
   /* --- CRC: app.bin entry, then the app_area_head over [32, blk) --- */
   wr16(region, 32 + 2, crc16(app));
@@ -515,7 +540,7 @@ function verify(fwsc, P) {
 /* ======================================================== the page ====== */
 const $ = (id) => document.getElementById(id);
 /* picked: catalog names in slot order; names: catalog name -> slot display name (default: itself) */
-const state = { bundle: null, patch: null, assets: null, picked: [], names: {}, busy: false, connected: null };
+const state = { bundle: null, patch: null, assets: null, picked: [], names: {}, busy: false, connected: null, kit: "TAPE" };
 const isPicked = (n) => state.picked.includes(n);
 const displayName = (n) => (state.names[n] ?? n).trim();
 function nameError() {          /* null, or why the 12 slot names cannot be installed */
@@ -971,7 +996,28 @@ class Updater {
 /* --- actions ---------------------------------------------------------- */
 function buildImage() {
   const choices = state.picked.map((cat) => ({ catalog: cat, name: displayName(cat) }));
-  return patchFirmware(baseFwsc, choices, state.patch, state.assets);
+  return patchFirmware(baseFwsc, choices, state.patch, state.assets, state.kit);
+}
+
+function renderKitButtons() {
+  const box = $("kitBtns");
+  if (!box) return;
+  box.innerHTML = "";
+  const kits = state.assets?.kits || {};
+  for (const name of Object.keys(kits)) {
+    const b = document.createElement("button");
+    b.className = "ghost" + (state.kit === name ? " primary" : "");
+    b.textContent = name;
+    b.disabled = state.busy;
+    b.onclick = () => {
+      if (state.busy) return;
+      state.kit = name;
+      renderKitButtons();
+      log(`rhythm section: ${name} — uploaded with the firmware`);
+    };
+    box.append(b, document.createTextNode(" "));
+  }
+  $("kitHint").textContent = state.assets?.kit_descs?.[state.kit] || "";
 }
 
 function deviceLine(text, cls) {
@@ -1110,6 +1156,7 @@ $("clear").onclick = () => { if (!state.busy) { state.picked = []; state.names =
     baseProduct = state.bundle.patch.product;
     if (productOf(baseFwsc) !== baseProduct) throw new Error("base package identity mismatch");
     loadDefaults();
+    renderKitButtons();
     log(`catalog: ${state.assets.instruments.length} instruments, ${state.assets.name_w}-byte names`, "ok");
   } catch (e) {
     status("Could not load the editor data: " + e.message, "bad");

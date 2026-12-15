@@ -18,13 +18,17 @@ Free and open source (GPL-3.0), based on <a href="https://github.com/hugelton/Fe
 FMTRON turns the FM-1 into a four-track tape groovebox: **three tracks of Mellotron tape
 instruments and a fixed CC0 drum kit**, keeping the full SLOOP sequencer workflow.
 
-- **12 tape instruments on the device, chosen by you.** The web sample editor holds a
-  24-instrument CC0 library (VSCO 2 CE + VCSL, one A3 tape sample per instrument, pitched
-  across the keyboard): pick any 12, put them in slot order, optionally rename the slots —
-  the editor builds a custom 12-slot firmware and installs it over USB. You can also drop
-  in your **own WAVs** ("Your own tapes"): trimmed, looped and packed like the library.
-- **Drum kit, fixed (CC0):** 16 lanes at 8 kHz with 0.7 s tails, hidden low-pass and gentle
-  bus saturation, cubic-interpolated playback.
+- **12 tape instruments on the device, chosen by you.** The web sample editor holds
+  47 CC0 instruments (every instrument in the VSCO 2 CE + VCSL trees we carry, one A3
+  tape sample each, pitched across the keyboard): pick any 12, put them in slot order,
+  optionally rename the slots — the editor builds a custom 12-slot firmware and installs
+  it over USB. You can also drop in your **own WAVs** ("Your own tapes"): trimmed,
+  looped and packed like the library.
+- **Rhythm section, your choice of one:** at Install, pick ONE kit to upload with the
+  firmware — **TAPE** (CC0 acoustic kit), **ETHNIC** (world hand percussion), **ORCHESTRAL**
+  (timpani/concert percussion) or **FOUND** (brake drum, anvil, log drum, ratchet…).
+  16 lanes at 8 kHz, hidden low-pass and gentle bus saturation; the DEEP/TIGHT/BRIGHT/DUST
+  treatments still apply on top.
 - **Per-instrument varispeed:** MkII-style tape speed, ±10 % continuous, saved per slot.
 - **Per-track tape character (FX > TAPE page):** SAT (saturation), WOW (slow pitch wander),
   FLUT (fast flutter) and WEAR (worn-tape dropouts, pitch jitter and crackle) per synth
@@ -47,7 +51,7 @@ track's line is reversed ice blue. Everything is played live — no factory patt
 - **Cheat sheet:** https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html
 - **Firmware package:** https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc
 - **Repository:** https://github.com/Tower0fSilence/FMtron
-- **Release v1.1.0:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.1.0
+- **Release v1.2.0:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.2.0
 
 ## Install
 
@@ -56,8 +60,9 @@ https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html
 (or the locally built `fmtron-editor.html`, see [Building](#building)) in Chrome or Edge:
 
 1. **Sample edit** — tick exactly 12 instruments, reorder with ↑ ↓, rename if you like
-   (or tape your own WAVs in "Your own tapes" first). The drum kit is always included.
-2. **Install** — connect the FM-1 by USB, **Connect FM-1**, then **Install selected**.
+   (or tape your own WAVs in "Your own tapes" first).
+2. **Install** — choose the rhythm section (TAPE / ETHNIC / ORCHESTRAL / FOUND — one kit
+   is uploaded), connect the FM-1 by USB, **Connect FM-1**, then **Install selected**.
    This works from any FM-1 firmware (stock, Sloop/Felucca, Clipper, Echofield, forks):
    the device stages the update loader, is written, and reboots. If it is already in
    update mode, Install resumes the write. Download .fwsc is there as a fallback

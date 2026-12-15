@@ -1,5 +1,5 @@
 {
-  "what": "Mellotron-style tape rompler for FM-1: 12 selectable CC0 instruments (web editor + your WAVs), CC0 drums, Sloop groovebox, per-track SAT/WOW/FLUT/WEAR.",
+  "what": "Mellotron-style tape rompler for FM-1: 12 selectable CC0 instruments (47 in editor + your WAVs), 1 of 4 rhythm kits, Sloop groovebox, SAT/WOW/FLUT/WEAR.",
   "displayname": "FMTRON",
   "author": "Tower0f Silence",
   "kinds": ["groove"],
