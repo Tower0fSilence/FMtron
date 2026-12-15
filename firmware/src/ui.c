@@ -583,7 +583,7 @@ UI_SMALL static void go_home(void)
 
 /* the parts' sounds at power-on (engine, preset): bass, pad, lead */
 #ifdef FMTRON
-static const uint8_t TRK_DEF[NPART][2] = {{0, 0}, {0, 1}, {0, 2}};   /* CHOIR, ORCHESTRA, VIBES (default 12-slot bank) */
+static const uint8_t TRK_DEF[NPART][2] = {{0, 0}, {0, 1}, {0, 2}};   /* FLUTE, VIOLINS, CELLOS (the generator's default 12) */
 #else
 static const uint8_t TRK_DEF[NPART][2] = {{0, 0}, {1, 0}, {4, 5}};   /* ANALOG 808 BOOM, DIGITAL RHODES, SAMPLE LOFI FLUTE */
 #endif

@@ -396,18 +396,18 @@ int main(void)
                  ok && G_DRDLY == PROJ_NG && offsetof(project_t, drdly) == 8u + 2u * PROJ_NG + 1u);
     {   /* 2.6: GLO > TEXTURE in the project (and in a section); a project before it: OFF; the drum channel (a setting of
          * the FM-1 now, GLO > MIDI) not taken from a project */
-        song.g[G_TXSRC] = 5, song.g[G_TXLVL] = 101, song.g[G_TXTONE] = -37, song.g[G_TXMOVE] = 90;
+        song.g[G_TXSRC] = GP[G_TXSRC].max < 5 ? GP[G_TXSRC].max : 5, song.g[G_TXLVL] = 101, song.g[G_TXTONE] = -37, song.g[G_TXMOVE] = 90;   /* FMtron: TEXTURE SRC is OFF/TAPE only, so a SLOOP source index clamps to the GP max */
         song.g[G_TXRATE] = 3, song.g[G_TXWHEN] = 1, song.g[G_TXDUCK] = 1, song.g[G_DRCH] = 4;
         proj_capture(&q2);
         song.g[G_TXSRC] = 0, song.g[G_TXLVL] = 0, song.g[G_TXTONE] = 0, song.g[G_TXMOVE] = 0;
         song.g[G_TXRATE] = 0, song.g[G_TXWHEN] = 0, song.g[G_TXDUCK] = 0;
         proj_apply(&q2, 1);
-        ok = song.g[G_TXSRC] == 5 && song.g[G_TXLVL] == 101 && song.g[G_TXTONE] == -37 && song.g[G_TXMOVE] == 90 &&
+        ok = song.g[G_TXSRC] == (GP[G_TXSRC].max < 5 ? GP[G_TXSRC].max : 5) && song.g[G_TXLVL] == 101 && song.g[G_TXTONE] == -37 && song.g[G_TXMOVE] == 90 &&
              song.g[G_TXRATE] == 3 && song.g[G_TXWHEN] == 1 && song.g[G_TXDUCK] == 1 && song.g[G_DRCH] == 4;
         song.g[G_DRCH] = 9;
         song.g[G_TXSRC] = 0;
         proj_apply(&q2, 0);                        /* a section: its texture too */
-        ok &= song.g[G_TXSRC] == 5 && song.g[G_DRCH] == 9;
+        ok &= song.g[G_TXSRC] == (GP[G_TXSRC].max < 5 ? GP[G_TXSRC].max : 5) && song.g[G_DRCH] == 9;
         q2.rsv[0] = 0;                             /* a project before 2.6 (converted): no texture */
         proj_apply(&q2, 1);
         ok &= song.g[G_TXSRC] == 0 && song.g[G_TXLVL] == GP[G_TXLVL].def && song.g[G_TXMOVE] == GP[G_TXMOVE].def && song.g[G_DRCH] == 9;

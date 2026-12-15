@@ -24,6 +24,8 @@ enum { V_POLY, V_MONO, V_LEGATO, V_UNISON };   /* P_VOICE */
  * drum track, without the synth engines. Define FMTRON=0 to build the original SLOOP engine set (reference). */
 #ifndef FMTRON
 #define FMTRON 1
+#elif !FMTRON
+#undef FMTRON                      /* -DFMTRON=0 really builds the SLOOP set (all FMTRON tests below are #ifdef) */
 #endif
 #ifdef FMTRON
 /* FMtron: a Mellotron rompler. The SAMPLE engine (the CC0 bank and the CC0 kit) is the only engine;
@@ -269,7 +271,6 @@ typedef struct track {
     uint8_t held[16];
     uint8_t nheld;
     uint8_t arp_phys;            /* keys physically held for the arp */
-    uint8_t latched;             /* HOLD: keep notes after release */
     /* arp runtime (clock units: samples x BPM, fx.c BEAT_U) */
     uint32_t arp_pos;            /* stopped: units into the current arp step */
     uint32_t arp_abs;            /* playing: the arp step of the transport grid last played */
@@ -355,7 +356,6 @@ typedef struct {
     uint8_t sel;                 /* selected track 0..NTRK-1: keys, pages, editor */
     int8_t octave;
     volatile uint8_t solo;       /* bit per track soloed (GLO + key), 0 = none: the others are silent */
-    uint32_t tick;               /* sub-blocks since play */
     uint32_t cpu_q8;             /* audio ISR load, 1/256 */
     uint32_t master_q12;
     int32_t batt_raw;            /* smoothed ADC ch3 (battery divider), 0 = not read yet */
@@ -378,7 +378,6 @@ static volatile uint32_t clk_beat, clk_pos;
 static const uint8_t DIV_DEN[6] = {1, 2, 4, 8, 3, 6};    /* N_DIV 0..5: beats = 1 / DEN */
 #define NDIV_SHORT 6u            /* the divisions inside a beat (N_DIV, the arp's RATE) */
 #define NDIV_STEP 9u             /* N_SDIV: + 1/2 note, a bar, two bars (whole beats: DIV_BEATS) */
-#define NDIV_DLY 8u              /* N_DLY: + 1/8 and 1/16 dotted */
 static const uint8_t DIV_BEATS[3] = {2, 4, 8};
 /* a step's length in clock units (N_SDIV order; the arp's RATE uses 0..5) */
 static uint32_t div_units(uint32_t div)

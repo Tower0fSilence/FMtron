@@ -8,7 +8,6 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,8 +17,7 @@ def main():
     ap.add_argument('--toolchain', required=True)
     ap.add_argument('--sdk', type=Path, required=True)
     ap.add_argument('--skip-generate', action='store_true')
-    ap.add_argument('--slice', choices=['0', '1'], help='FELUCCA_SLICE for the compile (the SLICE engine); '
-                    'the BREAK sample follows FELUCCA_SLICE in this process environment (tools/gen_samples.py)')
+    ap.add_argument('--slice', choices=['0', '1'], help='FELUCCA_SLICE for the compile (legacy SLOOP build path)')
     args = ap.parse_args()
     os.chdir(ROOT)
     import build

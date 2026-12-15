@@ -15,6 +15,7 @@ Usage: python tools/audit_instruments.py [--vibe]   (default: FM-1 catalog)
 import argparse
 import importlib.util
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -27,7 +28,7 @@ import gen_fmtron_samples as fm  # noqa: E402
 
 
 def load_vibe():
-    path = Path(r"C:\Users\User\Vibe-FMtron\tools\gen_samples.py")
+    path = Path(os.environ.get("FMTRON_VIBE_GEN", r"C:\Users\User\Vibe-FMtron\tools\gen_samples.py"))
     spec = importlib.util.spec_from_file_location("vibe_gen", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -170,8 +171,12 @@ def audit_vibe():
             if note not in by_note or key < by_note[note][0]:
                 by_note[note] = (key, p)
         notes = sorted(by_note)
-        if len(notes) > 1:
+        if not notes:
+            raise SystemExit(f"no note wavs in {vg.CC0 / rel}")
+        if len(notes) > 1 and maxr > 1:   # mirrors gen_samples.add_instrument root selection
             idxs = sorted(set(round(i * (len(notes) - 1) / (maxr - 1)) for i in range(maxr)))
+        elif len(notes) > 1:
+            idxs = [(len(notes) - 1) // 2]
         else:
             idxs = [0]
         for i in idxs:
@@ -180,8 +185,7 @@ def audit_vibe():
             sr, x = vg.sio.read_any_wav(src)
             x = vg.trim(x, sr)
             x16 = vg.sio.resample(x, sr, vg.MELLO_RATE)
-            meas, conf = measure_pitch(x16)
-            s_i16, loop = vg.pack_mellotron(x16, vg.MELLO_RATE)
+            meas, conf = measure_pitch(x16)   # pitch only: packing here would be discarded work
             err = (meas - note) * 100 if meas is not None else None
             rows.append(dict(name=name, src=str(src), fnote=note, meas=meas, conf=conf, err_cents=err))
     return rows

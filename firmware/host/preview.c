@@ -53,7 +53,6 @@ void preview_init(void)
 }
 uint8_t *preview_buffer(void) { return transfer; }
 uint32_t preview_frames(void) { return CTL; }
-uint32_t preview_rate(void) { return FS; }
 void preview_track(uint32_t k, uint32_t engine, uint32_t preset)
 {
     if (k >= NPART || engine >= NENGINES) return;
@@ -157,7 +156,7 @@ void preview_panic(void)
     panic_req = 15;
     /* ARP HOLD must also release when the browser loses focus. */
     for (uint32_t k = 0; k < NPART; k++) {
-        trk[k].nheld = trk[k].arp_phys = trk[k].latched = 0;
+        trk[k].nheld = trk[k].arp_phys = 0;
         trk[k].arp_note = 0;
     }
 }

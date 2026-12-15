@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 FMtron contributors
-"""Build the FMtron sample bank: 24 CC0 instruments + a CC0 drum kit.
+"""Build the FMtron sample bank: the CC0 instrument catalog (125) + CC0 drum kits.
 
 This replaces tools/gen_samples.py for the FMtron build. It writes the same
 `felucca_samples.h` interface that firmware/src/eng_sample.c includes:
@@ -11,7 +11,7 @@ This replaces tools/gen_samples.py for the FMtron build. It writes the same
     SMP_SETS[]        smp_set_t sets ("PERC" is the drum track's sampled kit)
     SMP_NSETS
     SMP_PRESET_TABLE  the SAMPLE engine's preset list (Mellotron only)
-    SMP_SET_NAMES_INIT / SMP_SET_NAMES
+    SMP_SET_NAMES_INIT  (macro into the firmware's name table)
     SLC_BREAK_INIT    ({} - SLICE is not built in FMtron)
 
 Sources (override the root with FMTRON_CC0; see CLEARED_BANKS.md -- every source
@@ -50,9 +50,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sampleio as sio  # noqa: E402
 
 # --------------------------------------------------------------------------- sources
-
-SRC = Path(__file__).resolve().parents[1]
-OUT_DIR = SRC / "build" / "gen"
 
 CC0 = Path(os.environ.get("FMTRON_CC0", r"C:\Users\User\cc0-sources"))
 VS = "VSCO-2-CE"
@@ -134,7 +131,7 @@ def pick_note_file(dirpath, target=57, exclude=(), include="", off=0):
                  if (not include or include in p.name) and not any(x in p.name for x in exclude)]
         if not cands:
             raise FileNotFoundError(f"no wav under {dirpath} (exclude={exclude}, include={include!r})")
-        return max(cands, key=lambda p: p.stat().st_size)
+        return max(cands, key=lambda p: (p.stat().st_size, str(p)))   # size, then path: deterministic on ties
     return best[1]
 
 # (source folder under CC0, short name for the FM-1 UI, bank category, file-name exclude)
@@ -182,9 +179,9 @@ MELLOTRON = [
     (f"{VC}/Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains", "OCARINA", "BK_LEAD", "", ""),
     (f"{VC}/Aerophones/Edge-blown Aerophones/Ocarina, Small/Sustain", "OCARINA S", "BK_LEAD", "", ""),
     (f"{VC}/Aerophones/Edge-blown Aerophones/Renaissance Organ/Full", "REN ORGAN", "BK_ORGAN", "", ""),
-    (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Special20-C", "HARMONICA", "BK_LEAD", "", ""),
-    (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F", "HARMONICA F", "BK_LEAD", "", ""),
-    (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Super64", "SUPER 64", "BK_LEAD", "", ""),
+    (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Special20-C", "HARMONICA", "BK_LEAD", "_rel_", ""),
+    (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F", "HARMONICA F", "BK_LEAD", "_rel_", ""),
+    (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Super64", "SUPER 64", "BK_LEAD", "_rel_", ""),
     (f"{VC}/Chordophones/Composite Chordophones/Concert Harp", "CONC HARP", "BK_PLUCK", "", ""),
     (f"{VC}/Chordophones/Composite Chordophones/Folk Harp", "FOLK HARP", "BK_PLUCK", "", ""),
     (f"{VC}/Chordophones/Composite Chordophones/Strumstick/Finger", "STRUMSTICK", "BK_PLUCK", "", ""),
@@ -498,12 +495,14 @@ def drum_pcm(path, peak_db):
     return s_i16
 
 
-def pack_mellotron(x, sr, force_loop=False):
+def pack_mellotron(x, sr):
     """Attack + a crossfaded sustain loop -> (int16 samples, (ls, le) or None).
 
-    The stored sample is the attack followed by the loop region; the seam at
-    the loop end is crossfaded with the attack tail so the jump back to the
-    loop start is continuous. Every instrument uses this fixed geometry
+    The stored sample is the attack followed by the loop region; both splices
+    (attack->loop junction and loop-end->loop-start wrap) morph into the loop
+    head's natural predecessor segment and end on its exact final sample, so
+    the jumps are continuous (details at the splice code below). Every
+    instrument uses this fixed geometry
     (short clips are tiled to fill it, below): editor slots are exactly
     attack+loop, so a decaying one-shot pack would not fit a slot.
     """
@@ -515,15 +514,23 @@ def pack_mellotron(x, sr, force_loop=False):
         # A short clip (a mallet hit, a kalimba note) is tiled with 10 ms crossfaded joins to fill
         # the fixed tape geometry: editor slots are exactly attack+loop (20000 B, loop start =
         # attack), the same tiling the web editor applies to user WAVs.
+        if not x:
+            raise ValueError("pack_mellotron: empty clip")
         join = min(max(8, int(0.010 * sr)), len(x))
-        y = list(x)
-        while len(y) < attack + loop_len:
-            at = len(y) - join
-            for i in range(join):
-                t = (i + 1) / join
-                y[at + i] = y[at + i] * (1 - t) + x[i] * t
-            y += x[join:]
-        x = y
+        if join >= len(x):
+            # clip no longer than the join window: plain tiling (a crossfaded join would
+            # append nothing and spin forever)
+            reps = (attack + loop_len) // len(x) + 1
+            x = (list(x) * reps)[:attack + loop_len]
+        else:
+            y = list(x)
+            while len(y) < attack + loop_len:
+                at = len(y) - join
+                for i in range(join):
+                    t = (i + 1) / join
+                    y[at + i] = y[at + i] * (1 - t) + x[i] * t
+                y += x[join:]
+            x = y
     if loop_len <= xf * 2 or attack <= xf:
         s = x[:int(MELLO_ONESHOT_S * sr)]
         return to_i16(normalize_rms(s, MELLO_RMS), MELLO_PEAK), None
@@ -662,13 +669,13 @@ class Bank:
         return off, st
 
     def add_mellotron(self, name, s_f, sr, cat="BK_PAD", root_note=None):
-        """One zone over the whole keyboard, root A3; attack + crossfaded loop."""
+        """One zone over the whole keyboard, root = root_note; attack + crossfaded loop."""
         s_i16, loop = pack_mellotron(s_f, sr)
         ls, le = loop if loop else (len(s_i16), len(s_i16))
         off, st = self.add_adpcm(s_i16, ls)
         z0 = len(self.zones)
         self.zones.append(dict(off=off, n=len(s_i16), ls=ls, le=le, looped=bool(loop), sr=sr,
-                               root16=int(round((MELLO_ROOT if root_note is None else root_note) * 16)), pred=st[0], idx=st[1], lo=0, hi=127))
+                               root16=int(round(max(0.0, min(127.0, MELLO_ROOT if root_note is None else root_note)) * 16)), pred=st[0], idx=st[1], lo=0, hi=127))
         self.sets.append((name, z0, 1))
         self.presets.append(dict(set=len(self.sets) - 1, name=name, kind="mello", cat=cat))
         self.manifest["mellotron"].append(dict(
@@ -686,15 +693,9 @@ class Bank:
             name=name, source=str(self._src), gm_note=gm_note, rate=DRUM_RATE, samples=len(s_i16),
             seconds=round(len(s_i16) / DRUM_RATE, 3), adpcm_bytes=len(self.blob) - off))
 
-    def _add_zone_shared(self, name, gm_note, src_zone):
-        """A second lane that reuses another zone's ADPCM (no extra payload)."""
-        z = dict(src_zone)
-        z["root16"] = gm_note * 16
-        z["lo"] = z["hi"] = gm_note
-        self.zones.append(z)
-
     def build(self, selection=None, rhythm=True):
-        # Instruments (selected): one picked note per instrument, root A3, one zone over the keyboard
+        # Instruments (selected): one picked note per instrument (zone root = its true pitch),
+        # one zone over the keyboard
         items = selection if selection is not None else MELLOTRON
         for rel, name, cat, excl, incl in items:
             off = _lib_off(rel, name)
@@ -722,8 +723,10 @@ class Bank:
         # reuse mellotron packer for a looped segment
         old = (MELLO_ATTACK_S, MELLO_LOOP_S, MELLO_XFADE_S, MELLO_ONESHOT_S)
         globals()['MELLO_ATTACK_S'], globals()['MELLO_LOOP_S'], globals()['MELLO_XFADE_S'], globals()['MELLO_ONESHOT_S'] = TAPE_ATTACK_S, TAPE_LOOP_S, TAPE_XFADE_S, 99.0
-        s_i16, loop = pack_mellotron(x, TAPE_RATE, force_loop=True)
-        globals()['MELLO_ATTACK_S'], globals()['MELLO_LOOP_S'], globals()['MELLO_XFADE_S'], globals()['MELLO_ONESHOT_S'] = old
+        try:
+            s_i16, loop = pack_mellotron(x, TAPE_RATE)
+        finally:
+            globals()['MELLO_ATTACK_S'], globals()['MELLO_LOOP_S'], globals()['MELLO_XFADE_S'], globals()['MELLO_ONESHOT_S'] = old
         ls, le = loop if loop else (len(s_i16), len(s_i16))
         off, st = self.add_adpcm(s_i16, ls)
         self.tape_zone = dict(off=off, n=len(s_i16), ls=ls, le=le, looped=bool(loop), sr=TAPE_RATE,
@@ -794,7 +797,6 @@ class Bank:
         names = ", ".join((f"SMP_SLOT_NAMES[{i}]" if i < len(self.presets) else f'"{n}"')
                           for i, (n, _, _) in enumerate(self.sets))
         L.append("#define SMP_SET_NAMES_INIT " + names)
-        L.append("static const char *const SMP_SET_NAMES[] = {" + names + "};")
         L.append("")
         L.append("/* FMtron factory bank (selected instruments). */")
         L.append("#define SMP_BANK_INIT \\")
@@ -805,8 +807,6 @@ class Bank:
         if hasattr(self, 'tape_zone'):
             # tape zone is the last zone
             L.append(f"#define SMP_TAPE_ZONE {len(self.zones)-1}u")
-            tz = self.tape_zone
-            L.append(f"#define SMP_TAPE_RATE {tz['sr']}u")
             L.append("")
         L.append("/* SLICE is not built in FMtron */")
         L.append("#define SLC_BREAK_INIT {0}")
@@ -832,10 +832,8 @@ def _resolve_selection(select_arg):
             out.append(by_folder[n.lower()])
         elif n.isdigit():
             i = int(n)
-            if 0 <= i < len(MELLOTRON):
+            if 0 <= i < len(MELLOTRON):   # indexes are 0-based, as --list prints them
                 out.append(MELLOTRON[i])
-            elif 1 <= i <= len(MELLOTRON):
-                out.append(MELLOTRON[i - 1])
             else:
                 raise SystemExit(f"unknown instrument index: {n}")
         else:
@@ -856,7 +854,7 @@ def main():
                     help="write every instrument's patchable ADPCM asset (the web editor's catalog) here")
     ap.add_argument("--json", action="store_true", help="print the manifest as JSON")
     ap.add_argument("--select", default="default",
-                    help="comma-separated instrument names/indices, 'default' (12), or 'all' (24)")
+                    help="comma-separated instrument names/indices, 'default' (12), or 'all' (125)")
     ap.add_argument("--list", action="store_true", help="list available instruments and exit")
     args = ap.parse_args()
 

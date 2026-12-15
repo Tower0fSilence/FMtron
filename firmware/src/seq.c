@@ -2576,7 +2576,6 @@ static void seq_reset_tracks(uint32_t pos)
 #endif
     fill_last_bar = 0xFFFFFFFFu;                   /* (the same for an armed fill bar) */
     click_last = SEQ_NONE;
-    song.tick = 0;
     song.playing = 1;
     slicer_start(pos);                             /* slicer.c: its step 0 with the sequencer's */
 }
@@ -3565,7 +3564,6 @@ static void events_block(uint32_t n)
     for (i = 0; i < NPART; i++)
         arp_tick(&trk[i], adv);
     if (song.playing) {
-        song.tick++;
         clk_pos += adv;
         while (clk_pos >= BEAT_U) {
             clk_pos -= BEAT_U;

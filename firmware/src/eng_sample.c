@@ -110,7 +110,7 @@ static void smp_user_scan(uint32_t k)
 /* zone index in a voice: < 0x8000 built-in, else 0x8000 | slot << 5 | zone */
 static inline const smp_zone_t *smp_zone(uint32_t zi)
 {
-    return zi < 0x8000u ? &SMP_ZONES[zi] : &usr_zone[(zi >> 5) & 3u][zi & 31u];
+    return zi < 0x8000u ? &SMP_ZONES[zi] : &usr_zone[(zi >> 5) & 3u][zi & 15u];   /* usr_zone is [4][16] */
 }
 
 /* voice: ph[0] position (samples), ph[1] fraction Q16, s[0] predictor, s[1] step
@@ -129,13 +129,14 @@ static inline int32_t sample_next(const smp_zone_t *z, voice_t *v, int loop)
     v->s[0] = clamp(v->s[0] + ((code & 8u) ? -vd : vd), -32768, 32767);
     v->s[1] = clamp(v->s[1] + IMA_IDX[code & 7u], 0, 88);
     pos++;
+    { int32_t out = v->s[0];   /* the sample just decoded (at le on the wrap): returning after the reseed discarded it, substituting pred */
     if (pos > z->le && z->looped && loop && (z->looped != SMP_LOOP_HELD || v->gate)) {   /* (HELD, let go: the tail) */
         pos = z->ls;
         v->s[0] = z->pred;
         v->s[1] = z->idx;
     }
     v->ph[0] = pos;
-    return v->s[0];
+    return out; }
 }
 
 static void sample_note_on(track_t *t, voice_t *v)
@@ -191,7 +192,7 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     int32_t bits = p[P_E2], lp = 4000 + ((clamp((p[P_E4] << 8) + m->cutoff, 0, 127 << 8) * 28767) >> 15);
     int32_t drv = p[P_E6], sh = bits / 10;
     vmod_t m0;
-    stepq = stepq * vs / 1000u;                       /* varispeed: pitch and tape speed together */
+    stepq = (uint32_t)(((uint64_t)stepq * vs) / 1000u);   /* varispeed: pitch and tape speed together (64-bit: stepq*vs overflows uint32 at extreme user-zone rates, bypassing the clamp below) */
 #ifdef FMTRON
     {   /* tape character: wow (0.45 Hz) / flutter (6 Hz) / wear jitter pitch wobble on the step, block-rate.
          * At 0 the step is exactly as before. sine_i is Q15; the shifts give +-52 / +-26 / +-13 cents at full. */
@@ -211,7 +212,7 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
                 v->tjit += (tg - v->tjit) >> 4;       /* smoothed random walk, ~12 ms */
                 mult += (v->tjit * wear) >> 19;
             }
-            stepq = stepq * (uint32_t)clamp(mult, 512, 1536) >> 10;
+            stepq = (uint32_t)(((uint64_t)stepq * (uint32_t)clamp(mult, 512, 1536)) >> 10);
         }
     }
 #endif
@@ -275,7 +276,7 @@ static void sample_spread(track_t *t, voice_t *v, uint32_t r)
     int32_t d16 = clamp(v->pitch16 + p[P_E1] * 16 - z->root16, -1536, 1536);
     uint32_t stepq = (pow2_q16(d16) >> 8) * (z->rate >> 8);   /* Q16 source samples an output sample */
 #ifdef FMTRON
-    stepq = stepq * (uint32_t)(1000 + clamp(p[P_E5], -100, 100)) / 1000u;   /* VARIS: as sample_render */
+    stepq = (uint32_t)(((uint64_t)stepq * (uint32_t)(1000 + clamp(p[P_E5], -100, 100))) / 1000u);   /* VARIS: as sample_render */
 #endif
     uint32_t b = pitch_inc((uint32_t)clamp(v->pitch16 + p[P_E1] * 16, 0, 2047));   /* the pitch it sounds (TUNE) */
     uint32_t d, q;                                    /* (32-bit divides: two a voice, per note) */

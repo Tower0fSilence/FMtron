@@ -46,8 +46,6 @@ TR = 22050                                   # stored sample rate
 # The other slots are user sets loaded from the web editor.
 CC0_SETS = [("PIANO", "piano"), ("BASS", "oneshot"), ("VIBES", "oneshot"), ("HORNS", "oneshot"),
             ("STRGS", "oneshot"), ("FLUTE", "sus"), ("SCRCH", "oneshot"), ("KIT", "kit")]
-MEASURED_TUNING = ()                         # sets recorded off A440 (measured near the named note)
-
 # the preset of each set: name, {SET (filled in), TUNE, BITS, LOOP (filled in), CUT, -, DRV, -}, env, mono,
 # sends (DIST, CHORUS, DELAY, REVERB), more (track parameter, value) pairs (preset_t.x)
 SET_PRESETS = {
@@ -163,10 +161,6 @@ def cc0_entries(setname, kind):
             root = KIT_BASE + k
         elif nn:
             root = (nn[0] + conv) * 12 + nn[1]
-            if setname in MEASURED_TUNING:              # tuned off A440: the measured pitch near the named note
-                det = hz_to_midi(detect_hz(x, sr))
-                if abs(det - root) < 1.0:
-                    root = det
         else:
             root = hz_to_midi(detect_hz(x, sr))
         x = resample(x, sr, TR)

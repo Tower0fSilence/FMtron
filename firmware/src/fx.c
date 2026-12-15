@@ -999,7 +999,8 @@ static uint32_t units_split(void)
 
 static int32_t master_cur = -1;                        /* the volume knob, ramped per sample (no zipper) */
 /* ---- TEXTURE (SLOOP 2.6, GLO > TEXTURE): a looping bed under the mix, the glue of lo-fi and ambient tracks, without
- * taking a track. SRC: a generated noise (no memory, nothing to load) or a user sample slot looped (USR1..4, its first
+ * taking a track. FMtron restricts SRC to OFF/TAPE (the sampled tape-hiss zone; params.c N_TXSRC), so the
+ * generated sources below are SLOOP-only there. SRC: a generated noise (no memory, nothing to load) or a user sample slot looped (USR1..4, its first
  * zone at its own pitch; a looped zone from its loop, else whole), LEVEL, TONE (the DJ filter: left a low-pass, right a
  * high-pass), MOVE: how much it breathes over RATE (1 .. 16 bars of the tempo; its level and brightness, a sine from the
  * transport's start), WHEN: PLAY (fades in and out with the transport) or ALWAYS, DUCK: the kick pumps it as the
@@ -1055,6 +1056,7 @@ static inline int32_t tx_usr_next(const smp_zone_t *z)
     if (code & 1u) vd += step >> 2;
     tx.up = clamp(tx.up + ((code & 8u) ? -vd : vd), -32768, 32767);
     tx.ui = clamp(tx.ui + IMA_IDX[code & 7u], 0, 88);
+    { int32_t out = tx.up;   /* the sample just decoded: returning after the wrap reseed discarded it (as in sample_next) */
     if (++pos > (z->looped ? z->le : z->n - 1u)) {      /* round again: from the loop (its state), or the top */
         pos = z->looped ? z->ls : 0u;
         tx.up = z->looped ? z->pred : 0;
@@ -1062,7 +1064,7 @@ static inline int32_t tx_usr_next(const smp_zone_t *z)
         tx.uwrap = 1;
     }
     tx.upos = pos;
-    return tx.up;
+    return out; }
 }
 /* n samples of source src (both sides) into l, r, at about 8000 rms */
 static void texture_gen(uint32_t src, int32_t *l, int32_t *r, uint32_t n)
@@ -1130,17 +1132,8 @@ static void texture_gen(uint32_t src, int32_t *l, int32_t *r, uint32_t n)
             }
         }
         break;
-    case TX_TAPE:                                       /* t0: the level drifting (Q8), t2: its next target */
-        if (!(tx.t1++ & 31))
-            tx.t2 = (24 << 8) + (int32_t)((noise32(&tx.rnd) >> 20) & 0x7FFu) * 4;
-        tx.t0 += (tx.t2 - tx.t0) >> 6;
-        for (i = 0; i < n; i++)
-            for (k = 0; k < 2u; k++) {
-                int32_t w = tx_n16();
-                tx.a[k] += (w - tx.a[k]) >> 2;          /* tilted dark: mostly the low-passed part */
-                (k ? r : l)[i] = (((tx.a[k] >> 1) + (w >> 3)) * (tx.t0 >> 8)) >> 5;
-            }
-        break;
+    /* TX_TAPE is handled by the sampled path above (and is silent without a tape zone):
+       no generated-noise case for it here. */
     case TX_RAIN:                                       /* a: the bed's low-pass, b: a droplet's level, c: its noise */
         for (i = 0; i < n; i++)
             for (k = 0; k < 2u; k++) {

@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
-/* User presets (editor protocol v2, cmds 16-21; the SAVE > USER page): 32
- * slots in two storage.c objects (OBJ_UPRESET0/1, 0xDC000..0xDFFFF), 16
- * records each. sloop-lab: no RAM mirror; the banks are read where they are, in the flash's plain
+/* User presets (editor protocol v2, cmds 16-21; the SAVE > USER page): UP_SLOTS
+ * slots (32 in two banks on SLOOP; 16 in one bank on FMtron), 16 records per
+ * bank in storage.c objects (OBJ_UPRESET0.., 0xDC000..). No RAM mirror; the banks are read where they are, in the flash's plain
  * XIP window (storage.c st_xip), as the samples and the FM6 bank already are; a write stages the
  * bank in the project buffer (project.c up_stage) and goes through st_save (6,160 B of RAM back).
  * The host test (UP_HOST) keeps the RAM banks. A record:

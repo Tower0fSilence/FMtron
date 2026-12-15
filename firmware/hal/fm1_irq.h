@@ -18,8 +18,6 @@
 
 #define FM1_VEC ((volatile uint32_t *)0x01C7FE00u)
 #define FM1_ICFG(n) (*(volatile uint32_t *)(0x1EEF100u + 4u * ((n) >> 3)))
-#define FM1_IPND(i) (*(volatile uint32_t *)(0x1EEF180u + 4u * (i)))
-#define FM1_ILAT_SET (*(volatile uint32_t *)0x1EEF1A0u)
 #define FM1_ILAT_CLR (*(volatile uint32_t *)0x1EEF1A4u)
 #define FM1_EMU_CON (*(volatile uint32_t *)0x1EEF0D0u)
 #define FM1_EMU_MSG (*(volatile uint32_t *)0x1EEF0D4u)

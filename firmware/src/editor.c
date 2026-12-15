@@ -470,6 +470,10 @@ UI_SMALL static const uint8_t *ed_bk_obj(uint32_t id, uint32_t *len)   /* 0 = no
         return (const uint8_t *)&proj_slot[id - 2u];
     }
     if (id == 6u || id == 7u) {                           /* a user preset bank, read where it is (upreset.c) */
+#ifdef FMTRON
+        if (id == 7u)
+            return 0;                                     /* FMtron has one preset bank (UP_SLOTS=16, one XIP slot): id 7 must not alias bank 0 */
+#endif
         const up_bank_t *bk = up_bank_xip[id - 6u];
         if (bk)
             *len = sizeof *bk;
@@ -510,7 +514,7 @@ UI_SMALL static const uint8_t *ed_bk_obj(uint32_t id, uint32_t *len)   /* 0 = no
     return 0;
 }
 #ifdef FMTRON
-static const uint8_t ED_BK_IDS[] = {0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 32, 33, 34, 35};   /* 9: SYN kits (2.5), 10: MIDI LEARN (2.6),
+static const uint8_t ED_BK_IDS[] = {0, 1, 2, 3, 4, 5, 6, 9, 10, 11, 32, 33, 34, 35};   /* 9: SYN kits (2.5), 10: MIDI LEARN (2.6),
                                                                                       * 11: your theme (2.7), 35: USR4 (2.4) */
 #else
 static const uint8_t ED_BK_IDS[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 32, 33, 34, 35};   /* 11: your theme (2.7) */   /* 35: USR4 (2.4), 9: SYN kits (2.5),
@@ -531,6 +535,10 @@ UI_SMALL static uint32_t ed_bk_commit(void)
     if (id <= 5u)
         return project_restore(id == 0u ? 4u : id - 2u, raw, n);
     if (id == 6u || id == 7u) {                           /* a user preset bank (n 0: empty) */
+#ifdef FMTRON
+        if (id == 7u)
+            return 2;                                     /* no second preset bank on FMtron (would alias bank 0 via the XIP modulo) */
+#endif
         const up_bank_t *b = (const up_bank_t *)raw;
         if (ed_flash_busy())
             return 3;
@@ -623,6 +631,10 @@ UI_SMALL static int ed_bk_flash(uint32_t id, uint32_t *len, uint32_t *crc)
     *len = 0;
     if (crc)
         *crc = 0;
+#ifdef FMTRON
+    if (id == 7u)
+        return 0;                                         /* no second preset bank on FMtron (see ED_BK_IDS) */
+#endif
     if (id == 6u || id == 7u) {
         st_hdr_t h;
         if (st_current(OBJ_UPRESET0 + id - 6u, &h) >= 0 && up_bank_ok((const up_bank_t *)st_buf, (int)h.len)) {

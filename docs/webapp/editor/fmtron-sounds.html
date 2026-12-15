@@ -60,7 +60,6 @@
   .progress > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
   footer{margin-top:30px;color:var(--muted);font-size:11.5px;line-height:1.6}
   code{color:var(--accent2)}
-  .kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11.5px;color:var(--ink)}
   [hidden]{display:none!important}
   .tabs{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 18px}
   .tab{border-radius:999px;padding:8px 16px}
@@ -166,7 +165,8 @@
 <script>
 /* The build step (tools/build.py) injects the base firmware package, the editor
    catalog and the patch map here. When it is null the page tries a sibling
-   fmtron-editor-data.json (handy when serving the docs folder). */
+   fmtron-editor-data.json, which build.py writes to build/ (serve that folder,
+   or use the built fmtron-editor.html from docs/). */
 window.FMTRON_BUNDLE = /*__FMTRON_BUNDLE__*/null;
 </script>
 
@@ -210,7 +210,19 @@ const DESC = {
   "SHO": "sho mouth organ", "DJEMBE": "djembe",
   "TREM CEL": "tremolo cellos", "TREM VLA": "tremolo violas", "TREM BASS": "tremolo contrabass",
   "SOLO TREM": "tremolo solo violin", "HORN MUTE": "muted horn", "TBN VIB": "vibrato trombone",
-  "TBN BUZZ": "old trombone buzz", "TIMP ROLL": "timpani rolls"
+  "TBN BUZZ": "old trombone buzz", "TIMP ROLL": "timpani rolls",
+  "AGOGO": "agogo bells", "BALAFON": "balafon", "BELL TREE": "bell tree", "BRAKE DRUM": "brake drum",
+  "CABASA": "cabasa", "CAJON": "cajón", "CLAPS": "claps", "CLASH": "clash cymbals",
+  "CLAVES": "claves", "COWBELL": "cowbell", "FINGER CYM": "finger cymbals", "FLEXATONE": "flexatone",
+  "GLOCK 2": "glockenspiel (VCSL)", "GONG": "gong", "GONG 2": "gong 2", "GUIRO": "güiro",
+  "HANDBELLS": "hand bells", "HANDCHIME": "hand chimes", "MARIMBA 2": "marimba (VCSL)", "MARK TREE": "mark tree",
+  "RATCHET": "ratchet", "SHAKER": "shaker", "SLAPSTICK": "slapstick", "SLEIGH": "sleigh bells",
+  "SUS CYM": "suspended cymbal", "TAMBOURINE": "tambourine", "TRIANGLE": "triangle", "TUB BELLS 2": "tubular bells (VCSL)",
+  "TUB GLOCK": "tubular glockenspiel", "VIBRASLAP": "vibraslap", "XYLO 2": "xylophone (VCSL)", "ANVIL": "anvil",
+  "KALIMBA TZ": "Tanzanian kalimba", "MBIRA G": "mbira (low G)", "MBIRA B": "mbira (low B)", "NYUNGA": "nyunga-nyunga",
+  "DAN TRANH": "đàn tranh", "HARPSICHORD": "French harpsichord", "STEINWAY": "Steinway B grand", "KNIGHT": "Knight upright piano",
+  "TX81Z": "TX81Z Clavisynth", "BOWED BASS": "bowed bass (Ergo)", "ALTO SAX": "alto saxophone (Weresax)",
+  "TUBULAR": "tubular bells (FreePats)", "XYLOPHONE": "xylophone (FreePats)"
 };
 
 /* ====================================================== .fwsc format ==== */
@@ -373,6 +385,8 @@ function patchFirmware(baseFwsc, choices, P, assets, drumKit) {
   if (drumKit && assets.kits && P.perc) {
     const kit = assets.kits[drumKit];
     if (!kit) throw new Error(`unknown drum kit ${drumKit}`);
+    if (P.perc.lanes && kit.length !== P.perc.lanes)
+      throw new Error(`${drumKit}: ${kit.length} lanes, the PERC set expects ${P.perc.lanes} (refusing to overwrite neighbouring zones)`);
     kit.forEach((lane, i) => {
       const blob = b64(lane.adpcm);
       if (blob.length !== P.perc.bytes)
@@ -410,8 +424,8 @@ function patchFirmware(baseFwsc, choices, P, assets, drumKit) {
 }
 
 /* ============================ user WAV -> the same 20000 B tape pack ===== */
-/* Mirrors tools/gen_fmtron_samples.py: trim, resample to 16 kHz (boxcar+linear),
-   attack+loop pack (0.5 s + 2.0 s, 250 ms equal-power seam crossfade; short clips
+/* Mirrors tools/gen_fmtron_samples.py: trim, resample to 16 kHz (sliding boxcar+linear),
+   attack+loop pack (0.5 s + 2.0 s, 30 ms equal-power seam morph; short clips
    tiled to fill), RMS normalise, TPDF dither, IMA ADPCM. Fixed 20000 B slots. */
 const IMA_STEP = [7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
 const IMA_IDX = [-1,-1,-1,-1,2,4,6,8];
@@ -442,22 +456,27 @@ function packUserWav(samples, sr) {          /* Float32 [-1,1] mono -> {adpcm,pr
   let pk = 0; for (const v of samples) pk = Math.max(pk, Math.abs(v));
   if (pk < 1e-9) throw new Error("silent file");
   const thr = 0.02 * pk;
-  let a = samples.findIndex((v) => Math.abs(v) > thr); if (a < 0) a = 0;
+  let a = samples.findIndex((v) => Math.abs(v) > thr);   /* the peak itself exceeds thr, always found */
   a = Math.max(0, a - Math.round(0.006 * sr));
   let b = samples.length;
   while (b > a && Math.abs(samples[b - 1]) <= thr) b--;
   b = Math.min(samples.length, b + Math.round(0.04 * sr));
   let x = Array.from(samples.subarray(a, b));
-  /* resample to 16 kHz: boxcar average then linear (mirrors sampleio.resample) */
+  /* resample to 16 kHz: same-length SLIDING boxcar (anti-alias) then linear interpolation
+     with step sr/RATE (mirrors sampleio.resample / web/editor.html resample exactly;
+     banker's rounding like Python's round()). The boxcar must NOT decimate: the linear
+     stage applies the sr/RATE step itself. */
   if (sr !== RATE) {
+    const pyRound = (v) => { const f = Math.floor(v), r = v - f; return r > 0.5 ? f + 1 : r < 0.5 ? f : (f % 2 ? f + 1 : f); };
     if (sr > RATE) {
-      const k = Math.max(1, Math.round(sr / RATE));
-      if (k > 1) { const y = []; for (let i = 0; i + k <= x.length; i += k) { let s = 0; for (let j = 0; j < k; j++) s += x[i + j]; y.push(s / k); } x = y; }
+      const k = Math.max(1, pyRound(sr / RATE));
+      if (k > 1) { const y = new Array(x.length); for (let i = 0; i < x.length; i++) { let s = 0; for (let j = i; j < Math.min(x.length, i + k); j++) s += x[j]; y[i] = s / k; } x = y; }
     }
     const step = sr / RATE, last = x.length - 1, y = [];
     for (let p = 0; p < last; p += step) { const i = Math.floor(p), f = p - i; y.push(x[i] * (1 - f) + x[i + 1] * f); }
     x = y;
   }
+  if (!x.length) throw new Error("clip too short after trim/resample");
   const rmsOf = (arr) => Math.sqrt(arr.reduce((s, v) => s + v * v, 0) / Math.max(1, arr.length));
   const toI16 = (arr) => {
     const r = rmsOf(arr) || 1e-12;
@@ -470,11 +489,12 @@ function packUserWav(samples, sr) {          /* Float32 [-1,1] mono -> {adpcm,pr
      + 2.0 s loop at 16 kHz = exactly 40000 samples / 20000 B, loop start 8000.
      Short clips are tiled (10 ms crossfaded joins) to fill the tape — the same
      geometry every catalog instrument uses (tools/gen_fmtron_samples.py). */
-  const attack = Math.round(0.5 * RATE), loopLen = Math.round(2.0 * RATE), xf = Math.round(0.25 * RATE);
+  const attack = Math.round(0.5 * RATE), loopLen = Math.round(2.0 * RATE), xf = Math.round(0.03 * RATE);
   const N = attack + loopLen;
   let ext = x.slice();
   while (ext.length < N) {
     const overlap = Math.min(Math.round(0.010 * RATE), x.length, ext.length);
+    if (overlap >= x.length) { ext = ext.concat(x); continue; }   /* tiny clip: plain tile, always progresses */
     const at = ext.length - overlap;
     for (let i = 0; i < overlap; i++) {
       const t = (i + 1) / overlap;
@@ -551,7 +571,7 @@ function verify(fwsc, P) {
 /* ======================================================== the page ====== */
 const $ = (id) => document.getElementById(id);
 /* picked: catalog names in slot order; names: catalog name -> slot display name (default: itself) */
-const state = { bundle: null, patch: null, assets: null, picked: [], names: {}, busy: false, connected: null, kit: "TAPE" };
+const state = { bundle: null, patch: null, assets: null, picked: [], names: {}, busy: false, kit: "TAPE" };
 const isPicked = (n) => state.picked.includes(n);
 const displayName = (n) => (state.names[n] ?? n).trim();
 function nameError() {          /* null, or why the 12 slot names cannot be installed */
@@ -589,6 +609,7 @@ function slugName(name, taken) {
   return s;
 }
 async function addUserFiles(files) {
+  if (!state.assets) { log("editor data has not loaded — reload the page", "bad"); return; }
   const st = $("userState");
   const taken = new Set(state.assets.instruments.map((a) => a.name.toLowerCase()));
   let added = 0;
@@ -640,7 +661,7 @@ function renderUserList() {
 function render() {
   const grid = $("grid");
   grid.innerHTML = "";
-  for (const a of state.assets.instruments) {
+  for (const a of state.assets?.instruments || []) {
     const label = document.createElement("label");
     label.className = "item" + (isPicked(a.name) ? " on" : "");
     const cb = document.createElement("input");
@@ -783,6 +804,7 @@ function refresh(keep) {
 }
 
 function loadDefaults() {
+  if (!state.assets) return;
   state.picked = [...(state.assets["default"] || state.assets.instruments.slice(0, 12).map((a) => a.name))];
   state.names = {};
   for (const n of state.picked) state.names[n] = n;
@@ -799,7 +821,7 @@ const FM1_PORT = /fm-1|felucca|sloop|clipper|ota|composite|sinco|usb-midi/i;
 /* the update loader of FM-1 packages ("ota-FM-1_900", older builds "ota-FM-1_015"): a device left in
    the update mode of another firmware is never written — its loader may lay the image out differently */
 const OUR_LOADER = (id) => /^ota-FM-1_\d+$/i.test(id.text);
-function fail(code, msg, detail = "") { const e = new Error(msg); e.code = code; e.detail = detail; return e; }
+function fail(code, msg, detail = "") { const e = new Error(msg); e.detail = detail; return e; }   /* code kept for API shape; only message/detail are read */
 function pack7(data) {
   const out = []; let acc = 0, nb = 0;
   for (const b of data) { acc |= b << nb; nb += 8; while (nb >= 7) { out.push(acc & 0x7F); acc >>>= 7; nb -= 7; } }
@@ -1056,7 +1078,6 @@ $("connect").onclick = async () => {
     const dev = await up.find((id) => !IS_OTA(id), true);
     if (dev) {
       dev.link.close();
-      state.connected = dev.id.text;
       deviceLine(`Connected: ${dev.id.text}`, "ok");
       log(`connected: ${dev.id.text}`, "ok");
       return;
@@ -1064,7 +1085,6 @@ $("connect").onclick = async () => {
     const ota = await up.find(IS_OTA, true);
     if (ota) {
       ota.link.close();
-      state.connected = ota.id.text;
       deviceLine(`In update mode: ${ota.id.text} — press Install selected to resume`, "ok");
       log(`update loader: ${ota.id.text}`, "ok");
       return;
@@ -1079,7 +1099,7 @@ $("connect").onclick = async () => {
 
 $("install").onclick = async () => {
   if (state.busy) return;
-  state.busy = true; refresh();
+  state.busy = true; refresh(); renderSlots();   /* re-render now so slot inputs/buttons lock for the whole install (refresh alone does not re-render them) */
   logEl.innerHTML = "";
   setProgress(0);
   try {
@@ -1110,7 +1130,6 @@ $("install").onclick = async () => {
     } else {
       const back = await up.install(image, baseProduct, step);
       log(`done: ${back}`, "ok");
-      state.connected = back;
       deviceLine(`Connected: ${back}`, "ok");
     }
   } catch (e) {
@@ -1122,6 +1141,7 @@ $("install").onclick = async () => {
   } finally {
     state.busy = false;
     refresh($("state").textContent === "done" || $("state").textContent === "error");
+    renderSlots();
   }
 };
 
@@ -1172,6 +1192,8 @@ $("clear").onclick = () => { if (!state.busy) { state.picked = []; state.names =
   } catch (e) {
     status("Could not load the editor data: " + e.message, "bad");
     log(e.message, "bad");
+    state.assets = state.assets || { instruments: [], kits: {} };   /* empty catalog: buttons stay safe, nothing derefs null */
+    render();
   }
 })();
 </script>
