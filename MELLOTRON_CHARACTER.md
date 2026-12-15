@@ -178,6 +178,20 @@ unchanged elsewhere):
    effect), after saturation/hiss, before the master limiter. No fixed HF
    ceiling LP: the 16 kHz zones already end at 8 kHz.
 
+6. **Per-sample loop-point + crossover optimisation** — every instrument's/root's
+   loop start and crossover length are recalculated individually: coarse search
+   (post-transient range, constant-normaliser scoring, transient-leak and
+   30 ms junction-jump penalties), then fine search (±5 ms at 1 ms steps) scored
+   on simulated splices themselves (steps, morph dips, level jumps), choosing
+   the crossover per sample (10–100 ms). Measured on decoded audio over all
+   125 FM-1 instruments: median composite defect score 3.06 → 0.93, worst
+   14.2 → 7.7, no seam/junction step above ~5× the local median step anywhere;
+   the previously worst offenders (tenor sax, harp, piano) now score
+   0.25 / 0.65 / 0.83 with junction level ratios ≤1.5×. (Earlier defect found
+   by this diagnostic: scoring normalised by each candidate's own start RMS
+   rewarded loud transient starts, and coarse 5 ms grids could not
+   phase-align periods of ~70 samples.)
+
 **Still deliberate gaps:** pre-emphasis → saturation → de-emphasis pairing
 (§8.1; SAT exists without the pre/de pair), scrape flutter, a mechanics bed
 (key clicks/spring return — WEAR crackle covers the audible grit), per-voice
