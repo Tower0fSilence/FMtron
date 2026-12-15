@@ -98,17 +98,33 @@ Wow & Flutter (instability), Half Speed, Brake, Reverse, amp warmth/noise/satura
 
 ## 7. FMtron today vs. the spec
 
-| Element | FMtron (FM-1 + Vibe) | Gap |
+**Implemented (2026-12-15, both firmwares): per-track SAT / WOW / FLUT / WEAR**
+— the four tape-character parameters exist per tape track (FM-1: FX > TAPE page,
+project format 7; Vibe: LFO page ENC3/ENC4 + touch bars + Editor sliders), all
+default off (bit-identical audio at zero):
+
+- **SAT** — per-track soft-clip drive on the track bus (FM-1 after DIST; Vibe
+  pre-envelope after HP/LP), makeup-compensated.
+- **WOW** — per-voice 0.45 Hz pitch wander (random phase per voice: each key is
+  its own transport), up to ≈ ±52 cents.
+- **FLUT** — per-voice 6 Hz flutter, up to ≈ ±26 cents.
+- **WEAR** — per-voice smoothed random pitch jitter (≈ ±13 cents) plus per-track
+  random level dropouts (~16 ms dips) and crackle pops.
+
+The existing LFO→pitch layer and the master Broken Machine (Vibe Chua motor;
+FM-1 DIST/INSERT/DUST) remain as additional layers on top.
+
+| Element | FMtron (FM-1 + Vibe) | Remaining gap |
 |---|---|---|
 | Bandwidth | 16 kHz ADPCM + per-track LP (to 14 kHz) | Add fixed Mellotron ceiling ≈11–12 kHz + head bump |
-| Wow/flutter | LFO layer (sine, per track) + Chua motor (Broken) | Add attack droop, per-voice rate offsets, scrape flutter |
-| Saturation | Broken SAT (master tanh) | Add pre-emphasis interaction (drive before de-emphasis) |
-| Wear/dropouts | Broken filter dips + crackle (master) | Fine as master layer; add level-dropout per voice |
-| Hiss | Real loop, **gated** to transport/voices ✓ | Add flywheel/mechanics bed + key clicks |
-| Attack character | Tape ADSR samples keep natural attacks | Add droop layer for *any* sample (editor imports, audio-in) |
-| Print-through | — | Optional −50 dB 1-bar pre-echo ghost — probably skip |
+| Wow/flutter | LFO layer + per-track WOW/FLUT ✓ + Chua motor (Vibe) | Attack droop per voice, scrape flutter |
+| Saturation | Per-track SAT ✓ + Broken SAT (master, Vibe) + DIST/DRV (FM-1) | Pre-emphasis interaction |
+| Wear/dropouts | Per-track WEAR ✓ + Broken dips/crackle (master) | — |
+| Hiss | Real loop, **gated** to transport/voices ✓ | Flywheel/mechanics bed, key clicks |
+| Attack character | Tape ADSR samples keep natural attacks | Droop layer for user/editor samples |
+| Print-through | — | Optional −50 dB ghost — probably skip |
 
-## 8. Implementation plan (both firmwares, shared chain)
+## 8. Implementation plan (both firmwares, shared chain) — steps 3/5 done (SAT/WOW/FLUT/WEAR + editor import); 1/2/4 remain as enhancements
 
 Master chain inserted before the existing FX/dry mix, driven by ONE
 "Mellotron character" amount plus the existing Broken Machine extras:

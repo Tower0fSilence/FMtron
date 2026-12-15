@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 FMtron contributors
-"""Build the FMtron sample bank: 24 Mellotron instruments + the Cassette drum kit.
+"""Build the FMtron sample bank: 24 CC0 instruments + a CC0 drum kit.
 
 This replaces tools/gen_samples.py for the FMtron build. It writes the same
 `felucca_samples.h` interface that firmware/src/eng_sample.c includes:
@@ -14,11 +14,14 @@ This replaces tools/gen_samples.py for the FMtron build. It writes the same
     SMP_SET_NAMES_INIT / SMP_SET_NAMES
     SLC_BREAK_INIT    ({} - SLICE is not built in FMtron)
 
-Sources (override with the FMTRON_DECENTRON / FMTRON_CASSETTE environment
-variables):
+Sources (override the root with FMTRON_CC0; see CLEARED_BANKS.md -- every source
+is CC0-1.0: Versilian's VSCO 2 CE and VCSL, sparse checkouts under the root):
 
-    DecenTron 1.0.0/Samples/<instrument>/A3.wav     one note per instrument
-    Cassette Drums (DS)/Samples/*.wav                 one sample per drum lane
+    VSCO-2-CE/<...>/<articulation>/   sustain samples, note in the file name
+    VCSL/<...>/<articulation>/        sustain samples, note in the file name
+
+One note per instrument is picked (nearest A3, best velocity) by pick_note_file();
+the drum lanes name their files explicitly.
 
 Each Mellotron sample is trimmed to its attack + a loopable sustain, resampled
 to MELLO_RATE, level-matched by RMS, and loop points are found by matching the
@@ -45,75 +48,92 @@ import sampleio as sio  # noqa: E402
 SRC = Path(__file__).resolve().parents[1]
 OUT_DIR = SRC / "build" / "gen"
 
-DECENTRON = Path(os.environ.get(
-    "FMTRON_DECENTRON", r"C:\Users\User\Desktop\decent samples\DecenTron 1.0.0\Samples"))
-CASSETTE = Path(os.environ.get(
-    "FMTRON_CASSETTE", r"C:\Users\User\Desktop\decent samples\Cassette Drums (DS)\Samples"))
-# mojomills TAPE packs (Freesound, CC BY/CC0 per file): pack folder name -> display name (no TAPE prefix)
-MOJOMILLS = Path(os.environ.get(
-    "FMTRON_MOJOMILLS", r"C:\Users\User\Desktop\decent samples\mojomills"))
-MOJOMILLS_CATALOG = [
-    ("el_guitar", "EL GUITAR", "BK_KEYS"),
-    ("piano", "PIANO", "BK_KEYS"),
-    ("bass", "BASS GTR", "BK_BASS"),
-    ("ac_guitar", "AC GUITAR", "BK_KEYS"),
-    ("slide_guitar", "SLIDE GTR", "BK_LEAD"),
-    ("kalimba", "KALIMBA", "BK_PLUCK"),
-]
+CC0 = Path(os.environ.get("FMTRON_CC0", r"C:\Users\User\cc0-sources"))
+VS = "VSCO-2-CE"
+VC = "VCSL"
 
-# (source folder, short name for the FM-1 UI, source file, bank category)
+_VEL_PREF = ("_vl2_", "_v2_", "_mf", "_vl3_", "_v3_", "_vl1_", "_v1_", "_f1", "_v4_", "_vl4_")
+
+
+def _vel_rank(name):
+    n = name.lower()
+    for i, tok in enumerate(_VEL_PREF):
+        if tok in n:
+            return i
+    return 99
+
+
+def pick_note_file(dirpath, target=57, exclude=()):
+    """The sustain sample nearest `target` (MIDI) under dirpath (recursive), best velocity preferred."""
+    best = None
+    for p in dirpath.rglob("*.wav"):
+        if any(x in p.name for x in exclude):
+            continue
+        note = sio.note_from_name(p.stem, -1)
+        if note < 0:
+            continue
+        key = (abs(note - target), _vel_rank(p.name), str(p))
+        if best is None or key < best[0]:
+            best = (key, p)
+    if best is None:
+        raise FileNotFoundError(f"no note-named wav under {dirpath} (exclude={exclude})")
+    return best[1]
+
+# (source folder under CC0, short name for the FM-1 UI, bank category, file-name exclude)
+# All CC0-1.0 (Versilian VSCO 2 CE / VCSL). The picked note is the one nearest A3 (57).
 MELLOTRON = [
-    ("8 Choir", "CHOIR", "A3.wav", "BK_PAD"),
-    ("Bassoon", "BASSOON", "A3.wav", "BK_BASS"),
-    ("Cello", "CELLO", "A3.wav", "BK_BASS"),
-    ("Church Organ", "CHURCH ORG", "A3.wav", "BK_ORGAN"),
-    ("CombinedChoir", "CHOIR 2", "A3.wav", "BK_PAD"),
-    ("GC3Brass", "BRASS B", "A3.wav", "BK_STAB"),
-    ("ItalianAccordion", "ACCORDION", "A3.wav", "BK_KEYS"),
-    ("M300A", "KEYS A", "A3.wav", "BK_KEYS"),
-    ("M300B", "KEYS B", "A3.wav", "BK_KEYS"),
-    ("Mixed Brass B", "MIXED BRS", "A3.wav", "BK_STAB"),
-    ("MkII Combined Brass", "COMB BRASS", "A3.wav", "BK_STAB"),
-    ("MkIIBrass", "BRASS A", "A3.wav", "BK_STAB"),
-    ("MkIIFlute", "FLUTE", "A3.wav", "BK_LEAD"),
-    ("MKIIViolins", "Violins", "A3.wav", "BK_PAD"),
-    ("Orchestra", "ORCHESTRA", "A3.wav", "BK_PAD"),
-    ("StringSection", "STRINGS A", "A3.wav", "BK_PAD"),
-    ("StringSession", "STRINGS B", "A3.wav", "BK_PAD"),
-    ("Tenor Sax", "TENOR SAX", "A3.wav", "BK_LEAD"),
-    ("Tenor_Alto Sax", "TENOR/ALTO", "A3.wav", "BK_LEAD"),
-    ("Trombone", "TROMBONE", "A3.wav", "BK_STAB"),
-    ("Trombone_Trumpet", "TROM/TRMP", "A3.wav", "BK_STAB"),
-    ("Trumpet", "TRUMPET", "A3.wav", "BK_LEAD"),
-    ("Vibes", "VIBES", "A3.wav", "BK_PLUCK"),
-    ("Woodwind2", "WOODWIND", "A3.wav", "BK_LEAD"),
+    (f"{VS}/Woodwinds/Flute/susvib", "FLUTE", "BK_LEAD", ""),
+    (f"{VS}/Woodwinds/Oboe/Sus", "OBOE", "BK_LEAD", ""),
+    (f"{VS}/Woodwinds/Clarinet/susLong", "CLARINET", "BK_LEAD", ""),
+    (f"{VS}/Woodwinds/Bassoon/sus", "BASSOON", "BK_BASS", ""),
+    (f"{VS}/Woodwinds/Piccolo/Sus", "PICCOLO", "BK_LEAD", ""),
+    (f"{VS}/Strings/Violin Section/susVib", "VIOLINS", "BK_PAD", ""),
+    (f"{VS}/Strings/Viola Section/susvib", "VIOLAS", "BK_PAD", ""),
+    (f"{VS}/Strings/Cello Section/susvib", "CELLOS", "BK_BASS", ""),
+    (f"{VS}/Strings/Solo Violin/Arco Vib", "SOLO VLN", "BK_PAD", ""),
+    (f"{VS}/Strings/Solo Contrabass/SusVib", "BASS", "BK_BASS", ""),
+    (f"{VS}/Brass/F Horn/sus", "HORN", "BK_STAB", ""),
+    (f"{VS}/Brass/Trumpet/sus", "TRUMPET", "BK_LEAD", ""),
+    (f"{VS}/Brass/Tenor Trombone/sus", "TROMBONE", "BK_STAB", ""),
+    (f"{VS}/Brass/Tuba/sus", "TUBA", "BK_BASS", ""),
+    (f"{VS}/Strings/Harp", "HARP", "BK_PLUCK", ""),
+    (f"{VS}/Percussion/Glock", "GLOCK", "BK_PLUCK", ""),
+    (f"{VS}/Percussion/Marimba", "MARIMBA", "BK_PLUCK", ""),
+    (f"{VC}/Aerophones/Reed Aerophones/Tenor Saxophone/Vibrato", "TENOR SAX", "BK_LEAD", ""),
+    (f"{VC}/Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain", "RECORDER", "BK_LEAD", ""),
+    (f"{VC}/Aerophones/Edge-blown Aerophones/Pipe Organ/Loud", "ORGAN", "BK_ORGAN", ""),
+    (f"{VC}/Chordophones/Zithers/Upright Piano, Yamaha", "PIANO", "BK_KEYS", "_Rel_"),
+    (f"{VC}/Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow", "PSALTERY", "BK_PAD", ""),
+    (f"{VC}/Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow", "GLASSES", "BK_PAD", ""),
+    (f"{VC}/Idiophones/Plucked Idiophones/Kalimba, Kenya", "KALIMBA", "BK_PLUCK", ""),
 ]
 
 # Default 12-instrument selection (high-quality build). Pick by name with --select.
 DEFAULT_SELECT = [
-    "CHOIR", "ORCHESTRA", "VIBES", "BASSOON", "CELLO", "CHURCH ORG",
-    "KEYS A", "COMB BRASS", "FLUTE", "WOODWIND", "TROMBONE", "TENOR SAX",
+    "FLUTE", "VIOLINS", "CELLOS", "OBOE", "CLARINET", "BASSOON",
+    "HORN", "TRUMPET", "ORGAN", "HARP", "TENOR SAX", "PIANO",
 ]
 
 # The 16 drum lanes, in the drum grid's order. (lane, GM note used by drums.c
-# LANE_NOTE, source file, UI name, 5-char short name, one-shot peak target dBFS)
+# LANE_NOTE, source file under CC0, UI name, 5-char short name, one-shot peak target dBFS)
+# All CC0-1.0 (VSCO 2 CE percussion / VCSL struck membranophones + hi-hat).
 DRUM_LANES = [
-    (0, 36, "CassetteDrums_Kick_L2_RR1.wav", "KICK", "kick", -1.0),
-    (1, 35, "CassetteDrums_Kick_L3_RR1.wav", "KICK 2", "kick2", -1.0),
-    (2, 38, "CassetteDrums_Snare_L3_RR1.wav", "SNARE", "snare", -1.0),
-    (3, 39, "CassetteDrums_Snare Flam_RR1.wav", "FLAM", "flam", -2.0),
-    (4, 42, "CassetteDrums_HatsClosed_L2_RR1.wav", "HAT", "hat", -9.0),
-    (5, 46, "CassetteDrums_HatsOpen_L2_RR1.wav", "OPEN HAT", "open", -9.0),
-    (6, 44, "CassetteDrums_Snare Long Press_RR2.wav", "SNR LONG", "snrlg", -3.0),
-    (7, 37, "CassetteDrums_Cross-stick_L2_RR1.wav", "RIM", "rim", -4.0),
-    (8, 40, "CassetteDrums_Snare Short Press_L2.wav", "SNR SHT", "snrsht", -3.0),
-    (9, 43, "CassetteDrums_T1_L2_RR1.wav", "TOM 1", "tom 1", -4.0),
-    (10, 48, "CassetteDrums_T2_L2_RR1.wav", "TOM 2", "tom 2", -4.0),
-    (11, 49, "CassetteDrums_Crash_L2_RR1.wav", "CRASH", "crash", -7.0),
-    (12, 51, "CassetteDrums_Ride_RR1.wav", "RIDE", "ride", -9.0),
-    (13, 70, "CassetteDrums_Ride-Edge_RR1.wav", "RIDE EDGE", "rdgedge", -9.0),
-    (14, 63, "CassetteDrums_Splash-Edge_RR1.wav", "SPLASH", "splash", -7.0),
-    (15, 56, "CassetteDrums_Crash_L3_RR1.wav", "CRASH 2", "crash2", -7.0),
+    (0, 36, f"{VC}/Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v3_rr1_Sum.wav", "KICK", "kick", -1.0),
+    (1, 35, f"{VC}/Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_mf1.wav", "KICK 2", "kick2", -1.0),
+    (2, 38, f"{VS}/Percussion/Snare2-HitSN_v3_rr1_Sum.wav", "SNARE", "snare", -1.0),
+    (3, 39, f"{VS}/Percussion/Snare2-taps_v2_rr1_Sum.wav", "FLAM", "flam", -2.0),
+    (4, 42, f"{VC}/Idiophones/Struck Idiophones/Hi-Hat Cymbal/HiHat_Close_rr1_Mid.wav", "HAT", "hat", -9.0),
+    (5, 46, f"{VC}/Idiophones/Struck Idiophones/Hi-Hat Cymbal/HiHat_HitO_rr1_Mid.wav", "OPEN HAT", "open", -9.0),
+    (6, 44, f"{VS}/Percussion/Snare2-rollSN_v3_rr1_Sum.wav", "SNR LONG", "snrlg", -3.0),
+    (7, 37, f"{VS}/Percussion/Claves1_Hit_v2_rr1_Sum.wav", "RIM", "rim", -4.0),
+    (8, 40, f"{VS}/Percussion/Snare2-taps_v1_rr1_Sum.wav", "SNR SHT", "snrsht", -3.0),
+    (9, 43, f"{VC}/Membranophones/Struck Membranophones/Tom 1/Stick/TomH_HitS_v3_rr1_Mid.wav", "TOM 1", "tom 1", -4.0),
+    (10, 48, f"{VC}/Membranophones/Struck Membranophones/Tom 2/Stick/TomL_HitS_v3_rr1_Mid.wav", "TOM 2", "tom 2", -4.0),
+    (11, 49, f"{VS}/Percussion/cymbal-crash1_mf_rr1.wav", "CRASH", "crash", -7.0),
+    (12, 51, f"{VS}/Percussion/susCymb1-hit_f_rr1.wav", "RIDE", "ride", -9.0),
+    (13, 70, f"{VS}/Percussion/susCymb1-hit-bell_mf.wav", "RIDE EDGE", "rdgedge", -9.0),
+    (14, 63, f"{VS}/Percussion/cymbal-crashshort_v1.wav", "SPLASH", "splash", -7.0),
+    (15, 56, f"{VS}/Percussion/cymbal-crash1_ff_rr1.wav", "CRASH 2", "crash2", -7.0),
 ]
 
 # Mellotron: A3 = MIDI 57 (C4 = 60), one zone over the whole keyboard.
@@ -130,8 +150,9 @@ MELLO_RMS = 0.085           # target RMS (~ -21.4 dBFS) before the peak ceiling
 DRUM_RATE = 8000            # Hz; the Cassette kit is lo-fi at 8 kHz (smaller bank; hats/cymbals duller)
 DRUM_MAX_S = 0.70           # cymbals; longer tails are capped here (50 ms fade-out on the cut, add_drum)
 
-# Texture (TAPE hiss fx): looped lofi sample.
-TAPE_HISS_WAV = Path(os.environ.get("FMTRON_TAPE", r"C:\Users\User\Desktop\decent samples\DecenTron 1.0.0\Samples\tape.wav"))
+# Texture (TAPE hiss fx): looped lofi sample -- stecman's CC0 cassette hiss (Freesound 375984),
+# kept under cc0-sources as stecman-375984-tape-hiss.wav (the recording DecenTron shipped as tape.wav).
+TAPE_HISS_WAV = Path(os.environ.get("FMTRON_TAPE", str(CC0 / "stecman-375984-tape-hiss.wav")))
 TAPE_RATE = 12000
 TAPE_ATTACK_S = 0.30          # must exceed TAPE_XFADE_S, or the loop packing below falls back to a full-length one-shot
 TAPE_LOOP_S = 1.50
@@ -220,8 +241,18 @@ def pack_mellotron(x, sr, force_loop=False):
     loop_len = int(MELLO_LOOP_S * sr)
     xf = max(8, int(MELLO_XFADE_S * sr))
     if len(x) < attack + loop_len + 1:
-        attack = max(xf + 1, len(x) // 3)
-        loop_len = min(loop_len, len(x) - attack - 1)
+        # A short clip (a mallet hit, a kalimba note) is tiled with 10 ms crossfaded joins to fill
+        # the fixed tape geometry: editor slots are exactly attack+loop (20000 B, loop start =
+        # attack), the same tiling the web editor applies to user WAVs.
+        join = min(max(8, int(0.010 * sr)), len(x))
+        y = list(x)
+        while len(y) < attack + loop_len:
+            at = len(y) - join
+            for i in range(join):
+                t = (i + 1) / join
+                y[at + i] = y[at + i] * (1 - t) + x[i] * t
+            y += x[join:]
+        x = y
     if loop_len <= xf * 2 or attack <= xf:
         s = x[:int(MELLO_ONESHOT_S * sr)]
         return to_i16(normalize_rms(s, MELLO_RMS), MELLO_PEAK), None
@@ -342,45 +373,21 @@ class Bank:
         z["lo"] = z["hi"] = gm_note
         self.zones.append(z)
 
-    def add_mojomills(self, folder, name, cat):
-        """One single-note zone (root A3) from the pack's file #1 (lowest note, cleanest take;
-        files are named *-N.wav); optional when the folder is absent."""
-        import re as _re
-        d = MOJOMILLS / folder
-        wavs = sorted(d.glob("*.wav")) if d.is_dir() else []
-        if not wavs:
-            print(f"  ! mojomills {folder}: no wavs in {d} (skipped)")
-            return
-        def _num(p):
-            m = _re.search(r"-(\d+)\.wav$", p.name)
-            return int(m.group(1)) if m else 1 << 30
-        p = min(wavs, key=_num)
-        self._src = p
-        sr, x = sio.read_any_wav(p)
-        x = trim(x, sr)
-        x = sio.resample(x, sr, MELLO_RATE)
-        self.add_mellotron(name, x, MELLO_RATE, cat)
-
-    def build(self, selection=None, rhythm=True, mojomills=False):
-        # Mellotron (selected instruments)
+    def build(self, selection=None, rhythm=True):
+        # Instruments (selected): one picked note per instrument, root A3, one zone over the keyboard
         items = selection if selection is not None else MELLOTRON
-        for folder, name, file, cat in items:
-            self._src = DECENTRON / folder / file
+        for rel, name, cat, excl in items:
+            self._src = pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else ())
             sr, x = sio.read_any_wav(self._src)
             x = trim(x, sr)
             x = sio.resample(x, sr, MELLO_RATE)
             self.add_mellotron(name, x, MELLO_RATE, cat)
-        # mojomills TAPE instruments (25-31 in the editor catalog only: the firmware's default
-        # 12-slot bank must not grow; the web-assets build passes mojomills=True)
-        if mojomills:
-            for folder, name, cat in MOJOMILLS_CATALOG:
-                self.add_mojomills(folder, name, cat)
         if not rhythm:
             return
         # Drums: one PERC set, one zone per lane note (untouched)
         z0 = len(self.zones)
         for lane, note, file, dname, _short, peak in DRUM_LANES:
-            self._src = CASSETTE / file
+            self._src = CC0 / file
             sr, x = sio.read_any_wav(self._src)
             x = trim(x, sr)
             x = resample_hq(x, sr, DRUM_RATE)
@@ -489,13 +496,10 @@ class Bank:
 # --------------------------------------------------------------------------- main
 
 def _resolve_selection(select_arg):
-    by_name = {name: ("mojomills/" + folder, name, "", cat) for folder, name, cat in MOJOMILLS_CATALOG}
-    by_name.update({name: (folder, name, file, cat) for folder, name, file, cat in MELLOTRON})
-    by_folder = {folder.lower(): (folder, name, file, cat) for folder, name, file, cat in MELLOTRON}
-    by_folder.update({folder.lower(): ("mojomills/" + folder, name, "", cat)
-                      for folder, name, cat in MOJOMILLS_CATALOG})
+    by_name = {name: (rel, name, cat, excl) for rel, name, cat, excl in MELLOTRON}
+    by_folder = {rel.lower(): (rel, name, cat, excl) for rel, name, cat, excl in MELLOTRON}
     if not select_arg or select_arg == "default":
-        names = DEFAULT_SELECT + [n for _, n, _ in MOJOMILLS_CATALOG][:0]  # mojomills are catalog-only (added in build)
+        names = list(DEFAULT_SELECT)
     elif select_arg == "all":
         return list(MELLOTRON)
     else:
@@ -537,24 +541,21 @@ def main():
     args = ap.parse_args()
 
     if args.list:
-        for i, (folder, name, _file, _cat) in enumerate(MELLOTRON):
+        for i, (rel, name, _cat, _x) in enumerate(MELLOTRON):
             mark = "*" if name in DEFAULT_SELECT else " "
-            print(f" {mark} {i:2d}  {name:12}  ({folder})")
-        for j, (folder, name, _cat) in enumerate(MOJOMILLS_CATALOG):
-            print(f"    {24 + j:2d}  {name:12}  (mojomills/{folder})")
+            print(f" {mark} {i:2d}  {name:12}  ({rel})")
         return 0
 
     selection = _resolve_selection(args.select)
 
     missing = []
-    for folder, _, file, _cat in selection:
-        if not file:
-            continue          # mojomills options are handled inside build() (optional)
-        p = DECENTRON / folder / file
-        if not p.exists():
-            missing.append(str(p))
+    for rel, _, _, excl in selection:
+        try:
+            pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else ())
+        except FileNotFoundError:
+            missing.append(str(CC0 / rel))
     for _, _, file, _, _, _ in DRUM_LANES:
-        p = CASSETTE / file
+        p = CC0 / file
         if not p.exists():
             missing.append(str(p))
     if not TAPE_HISS_WAV.exists():
@@ -582,7 +583,7 @@ def main():
         # Every instrument, packed exactly as the firmware's slots are: the editor patches
         # a 12-slot base image (name + zone state + these bytes) before flashing it.
         allb = Bank()
-        allb.build(list(MELLOTRON), rhythm=False, mojomills=True)   # full 30-instrument editor catalog
+        allb.build(list(MELLOTRON), rhythm=False)   # full 24-instrument editor catalog
         assets = []
         for i, p in enumerate(allb.presets):
             z = allb.zones[i]

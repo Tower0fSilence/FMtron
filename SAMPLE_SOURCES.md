@@ -3,7 +3,7 @@
 Checked 2026-12-15. Categories requested: tape recordings, 4-track recordings,
 reel-to-reel, 8-track, dictaphone/microcassette.
 
-## ⚠️ Current Pianobook packs (DecenTron / Cassette Drums) — NOT cleared for embedding
+## ⚠️ Pianobook packs (DecenTron / Cassette Drums) — REMOVED from the banks
 
 Pianobook's EULA ([terms-conditions](https://www.pianobook.co.uk/terms-conditions), §5)
 licenses downloads **only for use inside your own newly-created recordings/performances**
@@ -21,8 +21,12 @@ permission** before repurposing a free pack into a new instrument/library.
 - **Cassette Drums** (Dan Keen): his own kit recording; no redistribution statement found.
   **Ask Dan Keen** for permission to embed derived loops in FMtron firmware.
 
-Until written permission exists, keep the current hurdle honest on the hub card:
-the samples in the release are declared, and the rights checkbox is the maker's call.
+**Resolution (2026-12-15, competition rule: CC0 only, no licence questions):**
+the DecenTron- and Cassette-Drums-derived samples have been **deleted from both
+banks** and replaced with CC0 VSCO 2 CE / VCSL sources (see `CLEARED_BANKS.md`).
+No permission is needed or sought for the shipped banks; the packs remain in
+this audit only as excluded sources. The tape-hiss loop is kept: it is stecman's
+CC0 recording (Freesound 375984), stored as a CC0 source file.
 
 ## 📦 Freesound inventories (what the cleared packs actually contain)
 
@@ -52,6 +56,12 @@ Porta 02 MKII", edited, no processing; SM57/SM58/DI):
 **Use for FMtron:** piano/bass/kalimba/ac-guitar single notes are pitchable loops/drones;
 guitar/bass are mostly one-shot riffs — good Broken-Machine texture/loop material.
 Check each file's licence badge before use (CC0 subset = clear; CC BY = credit).
+
+**Competition update:** the six picks then used (each pack's `-1` file —
+Freesound 173634 piano, 173644 bass, 173652 kalimba, 173723 ac guitar, 173805
+el guitar, 173821 slide guitar) are all **CC BY 4.0**, so the mojomills
+instruments were removed from the shipped banks under the CC0-only rule
+(replaced by VSCO/VCSL piano/guitars/kalimba).
 
 ### phylobates "Old on-tape noises." (pack 39508, open-reel field recorder, 1969)
 
@@ -143,21 +153,23 @@ CC BY-NC = never for commercial/distributed products. Check the licence **per fi
 
 ## 🧾 Full licence-clean bank inventory → `CLEARED_BANKS.md`
 
-The complete bank-by-bank inventory (instruments, licences, exact credit
-lines, excluded sources, recommended FMtron picks) lives in
-[`CLEARED_BANKS.md`](CLEARED_BANKS.md): VSCO 2 CE + VCSL (CC0), Karoryfer free
-packs (CC0), FreePats (CC0/GPL-exception per bank), Meta Open Sound (CC0),
-Salamander (CC BY 3.0), NSynth (CC BY 4.0), VocalSet (CC BY 4.0), Iowa MIS
-(unrestricted-use grant), Ethan Winer (informal), plus the rejected list
-(Philharmonia, Sonatina/VPO, NC/SA banks, composition-only EULAs).
+The complete bank-by-bank inventory (instruments, licences, excluded
+sources, recommended FMtron picks) lives in
+[`CLEARED_BANKS.md`](CLEARED_BANKS.md). Competition rule: **CC0 only** —
+VSCO 2 CE + VCSL, Karoryfer free packs, FreePats CC0 banks, Meta Open Sound,
+Freesound CC0 files. CC BY banks (Salamander, NSynth, VocalSet…) and informal
+grants (Iowa MIS, Ethan Winer) are excluded from the shipped banks, as are
+Philharmonia, Sonatina/VPO, NC/SA banks and composition-only EULAs.
+DecenTron/Cassette Drums samples have been deleted from the banks and
+replaced with CC0 sources.
 
 ## 📋 Options matrix (expanded search, 2026-12-15)
 
 | # | Source | Category | Licence for embedding in firmware | Status |
 |---|---|---|---|---|
 | 1 | **Sonic Bloom SB Mellotron Samples + #2** (Taijiguy recordings) | Mellotron (real) | Madeleine Bloom: "royalty free", distributed "with his permission" — for music; firmware embedding needs her/Taijiguy's written OK | **Ask (priority)** |
-| 2 | **Pianobook DecenTron** (same Taijiguy recordings, Garuti packaging) | Mellotron (real) | Pianobook EULA §5: license only inside your own recordings; **forbids** distribution as sounds in a sampler/microchip/device; resampling a pack needs the owner's permission | Ask Taijiguy/Garuti |
-| 3 | **Pianobook Cassette Drums** (Dan Keen) | Cassette drums | Same EULA — no embedding without Dan Keen's permission | Ask |
+| 2 | **Pianobook DecenTron** (same Taijiguy recordings, Garuti packaging) | Mellotron (real) | Pianobook EULA §5: license only inside your own recordings; **forbids** distribution as sounds in a sampler/microchip/device; resampling a pack needs the owner's permission | ❌ Removed — replaced by CC0 bank |
+| 3 | **Pianobook Cassette Drums** (Dan Keen) | Cassette drums | Same EULA — no embedding without Dan Keen's permission | ❌ Removed — replaced by CC0 drums |
 | 4 | **Freesound CC0 tape sounds** (per-file: tape hiss/noise, cassette load/rewind, dictaphone-era recordings, mojomills TAPE packs on 4-track Porta 02, etc.) | Tape / 4-track / dictaphone textures | **CC0 1.0 — redistribute freely**, no credit | ✅ Cleared |
 | 5 | **Freesound CC BY sounds** (e.g. crz1990 reel-to-reel rewind 135871) | Reel-to-reel | CC BY 4.0 — redistribute **with credit** | ✅ Cleared w/ credit |
 | 6 | **VSCO 2 CE / VCSL** (Versilian) | Orchestral multisamples (not tape) | **CC0 1.0** | ✅ Cleared (process through tape emu) |
@@ -208,6 +220,11 @@ and a **published "process any sample" editor flow** (the web editor already pat
 chosen samples into the firmware — extend it to arbitrary user WAVs processed the same way).
 
 ## 🥇 Priority: real Mellotron recordings
+
+**Update:** for the competition banks this priority is superseded by the
+CC0-only rule — the shipped banks are CC0 VSCO/VCSL sources through the tape
+character chain. Real Mellotron recordings remain a possible future
+(non-competition) addition if written permission is granted.
 
 The Mellotron itself is the priority source category — actual tape-replay recordings,
 not emulations. Two distributions of the same Taijigui recordings exist:

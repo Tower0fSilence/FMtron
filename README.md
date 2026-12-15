@@ -16,15 +16,19 @@ Free and open source (GPL-3.0), based on <a href="https://github.com/hugelton/Fe
 ---
 
 FMTRON turns the FM-1 into a four-track tape groovebox: **three tracks of Mellotron tape
-instruments and a fixed Cassette drum kit**, keeping the full SLOOP sequencer workflow.
+instruments and a fixed CC0 drum kit**, keeping the full SLOOP sequencer workflow.
 
 - **12 tape instruments on the device, chosen by you.** The web sample editor holds a
-  24-instrument DecenTron library (one A3 tape sample per instrument, pitched across the
-  keyboard): pick any 12, put them in slot order, optionally rename the slots — the editor
-  builds a custom 12-slot firmware and installs it over USB.
-- **Cassette drums, fixed:** 16 lanes at 8 kHz with 0.7 s tails, hidden low-pass and gentle
+  24-instrument CC0 library (VSCO 2 CE + VCSL, one A3 tape sample per instrument, pitched
+  across the keyboard): pick any 12, put them in slot order, optionally rename the slots —
+  the editor builds a custom 12-slot firmware and installs it over USB. You can also drop
+  in your **own WAVs** ("Your own tapes"): trimmed, looped and packed like the library.
+- **Drum kit, fixed (CC0):** 16 lanes at 8 kHz with 0.7 s tails, hidden low-pass and gentle
   bus saturation, cubic-interpolated playback.
 - **Per-instrument varispeed:** MkII-style tape speed, ±10 % continuous, saved per slot.
+- **Per-track tape character (FX > TAPE page):** SAT (saturation), WOW (slow pitch wander),
+  FLUT (fast flutter) and WEAR (worn-tape dropouts, pitch jitter and crackle) per synth
+  track — every sound gets Mellotron character from the same chain, all off at zero.
 - **Tape hiss:** a real tape-noise loop as the TEXTURE bed (SRC OFF/TAPE, LEVEL default 32),
   under the tape tracks only — never on the drums.
 - **FX:** reverb, delay, drive, chorus, HP and LP filters.
@@ -43,7 +47,7 @@ track's line is reversed ice blue. Everything is played live — no factory patt
 - **Cheat sheet:** https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html
 - **Firmware package:** https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc
 - **Repository:** https://github.com/Tower0fSilence/FMtron
-- **Release v1.0.0:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.0.0
+- **Release v1.1.0:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.1.0
 
 ## Install
 
@@ -51,8 +55,8 @@ Use the **web sample editor** — live at
 https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html
 (or the locally built `fmtron-editor.html`, see [Building](#building)) in Chrome or Edge:
 
-1. **Sample edit** — tick exactly 12 instruments, reorder with ↑ ↓, rename if you like.
-   Cassette drums are always included.
+1. **Sample edit** — tick exactly 12 instruments, reorder with ↑ ↓, rename if you like
+   (or tape your own WAVs in "Your own tapes" first). The drum kit is always included.
 2. **Install** — connect the FM-1 by USB, **Connect FM-1**, then **Install selected**.
    This works from any FM-1 firmware (stock, Sloop/Felucca, Clipper, Echofield, forks):
    the device stages the update loader, is written, and reboots. If it is already in
@@ -78,9 +82,9 @@ Outputs in `build/`: `fmtron.fwsc` (package, identity `FM-1_9210`), `fmtron.bin`
 `fmtron-editor.html` (self-contained sample editor + installer) and
 `fmtron-editor-data.json`.
 
-Instrument sources are read from a DecenTron library on disk
-(`FMTRON_DECENTRON` / `FMTRON_CASSETTE` / `FMTRON_TAPE` environment overrides;
-see `tools/gen_fmtron_samples.py`).
+Instrument sources are CC0 sparse checkouts of Versilian's VSCO 2 CE and VCSL on disk
+(`FMTRON_CC0` root override, `FMTRON_TAPE` for the hiss file; see
+`tools/gen_fmtron_samples.py` and `CLEARED_BANKS.md`).
 
 ## Compatibility
 
@@ -101,18 +105,15 @@ see `tools/gen_fmtron_samples.py`).
 FMtron is free software under the **GNU GPL-3.0**, based on Felucca / SLOOP by
 Leo Kuroshita (@kurogedelic) and the JieLi AC79 SDK.
 
-Sample sources (converted and processed at build time, `tools/gen_fmtron_samples.py`):
+Sample sources (converted and processed at build time, `tools/gen_fmtron_samples.py`).
+Every sample in the bank is **CC0 1.0** — free for any use, no attribution required:
 
-- **Mellotron instruments** — Pianobook [DecenTron](https://www.pianobook.co.uk/packs/decentron/):
-  Mellotron recordings by **Taijiguy** (leisureland.us), packaged by **Stefano Garuti**
-- **Cassette drums** — Pianobook [Cassette Drums](https://www.pianobook.co.uk/packs/cassette-drums/)
-  by **Dan Keen**
-- **Tape instruments (EL GUITAR, PIANO, BASS GTR, AC GUITAR, SLIDE GTR, KALIMBA)** —
-  the **mojomills TAPE** packs by **Jordan Daniel Mills** (Freesound, recorded on a
-  Tascam Porta 02 mkII 4-track cassette; CC BY/CC0 per file — see `SAMPLE_SOURCES.md`)
-- **Tape hiss** — CC0 by **stecman** (Freesound 375984), via the DecenTron pack
+- **Instruments and drums** — **VSCO 2 CE** and **VCSL** by **Versilian Studios**
+  (CC0-1.0 orchestral/world sample libraries), picked note-per-instrument and
+  processed through the tape character chain
+- **Tape hiss** — CC0 by **stecman** (Freesound 375984)
 
-See [`SAMPLE_SOURCES.md`](SAMPLE_SOURCES.md) for the full audit (licences, permissions,
-and cleared CC0/CC BY alternatives) and [`PERMISSION_EMAILS.md`](PERMISSION_EMAILS.md).
+See [`SAMPLE_SOURCES.md`](SAMPLE_SOURCES.md) for the full audit and
+[`CLEARED_BANKS.md`](CLEARED_BANKS.md) for the licence-clean bank inventory.
 
 Unofficial firmware, without warranty: you install it at your own risk.

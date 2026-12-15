@@ -1,20 +1,24 @@
 # Licence-clean instrument sample banks — full inventory
 
 Checked 2026-12-15. Goal: as many instruments as possible with **no licence
-problem** for embedding trimmed/looped excerpts in FMtron firmware (FM-1 editor
-catalog + Vibe baked bank). "Cleared" below means redistribution of modified
-samples is expressly allowed. Credit is due only where marked CC BY.
+question at all** for embedding trimmed/looped excerpts in FMtron firmware
+(FM-1 editor catalog + Vibe baked bank).
+
+**Competition rule (applies to the shipped banks): CC0 / public domain only.**
+Every sample in the release banks is CC0-1.0 — embed, modify, redistribute,
+no credit obligation, no licence text to interpret. Anything carrying an
+attribution duty (CC BY), a share-alike/non-commercial condition, or only an
+informal "free to use" statement is **excluded from the shipped banks** and
+listed separately below so it is not re-researched. (The web editor still lets
+users tape their own WAVs — licensing of user files is the user's responsibility.)
 
 How to read the tiers:
 
-- **Tier CC0** — public-domain dedication. Embed, modify, redistribute. No credit
-  required (credit is still welcome).
-- **Tier CC BY** — embed/modify/redistribute **with credit** (exact credit strings
-  given). FMtron already credits sources in both READMEs + `fmhub.json` `sounds`.
-- **Tier informal grant** — author's site grants unrestricted use but ships no
-  formal licence text. Usable; keep the quote on file and credit the author.
-- **Excluded** — found unsuitable (sampler-embedding bans, NC/SA, Sampling Plus,
-  composition-only EULAs). Listed so they are not re-researched.
+- **Tier CC0** — public-domain dedication, formal licence file. The only tier
+  used in shipped banks. No credit required (sources are still named in docs).
+- **Excluded for this build** — CC BY (attribution obligation), informal grants
+  with no licence text, and everything unsuitable (sampler-embedding bans,
+  NC/SA, Sampling Plus, composition-only EULAs).
 
 Suitability for FMtron: sustained notes (winds/brass/strings/organ/voice) pack
 best as Mellotron attack+loop tapes. Decaying one-shots (piano/guitar/mallets)
@@ -125,8 +129,8 @@ licence in the generator manifest. Rule: CC0 badge on the file page = cleared.
 
 <https://github.com/sfzinstruments> hosts dozens of single-instrument SFZ
 libraries; the index (<https://sfzinstruments.github.io>) lists the licence per
-instrument. Only take repos whose own `LICENSE` file is CC0-1.0 (or CC BY, tier
-below). Verified CC0 examples beyond the banks above: **Etherealwinds Harp II
+instrument. Only take repos whose own `LICENSE` file is CC0-1.0. Verified CC0
+examples beyond the banks above: **Etherealwinds Harp II
 CE** (Versilian folk harp), **ganjo** (banjo), Karoryfer packs in §3,
 **jlearman.jRhodes3c/3d** (1977 Rhodes Stage 73 — check repo licence before use).
 The index is also the fastest way to confirm a licence: if it says
@@ -134,50 +138,25 @@ The index is also the fastest way to confirm a licence: if it says
 
 ---
 
-## Tier CC BY — embed freely **with credit** (use the exact credit lines)
+## Excluded for this build — attribution duty or no formal licence
 
-| Bank | Licence | Contents | Credit line for READMEs/hub card |
-|---|---|---|---|
-| **Salamander Grand Piano V3** (Alexander Holm) | CC BY 3.0 | Yamaha C5 grand, 30 notes in minor thirds × 16 velocity layers | Piano: "Salamander Grand Piano V3" by Alexander Holm, CC BY 3.0 |
-| **NSynth dataset** (Google Inc.) | CC BY 4.0 | 305,979 four-second 16 kHz notes from 1,006 instruments (acoustic/electronic/synthetic × bass/brass/flute/guitar/keyboard/mallet/organ/reed/string/synth_lead/vocal). Already 16 kHz — ideal packing source; pick sustained (non-percussive) notes | Notes: NSynth dataset by Google Inc., CC BY 4.0 |
-| **VocalSet 1.2** (Northwestern University) | CC BY 4.0 | 20 singers × 5 vowels × 17 techniques, long tones — choir/voice tapes | Choir: VocalSet by Wilkins, Seetharaman, Wahl & Pardo (Northwestern), CC BY 4.0 |
-| **MuldjordKit** (Lars Muldjord, via FreePats) | CC BY 4.0 | Acoustic drum kit | Drums: MuldjordKit by Lars Muldjord, CC BY 4.0 |
-| **E-Pianos** (Greg Sullivan, sfzinstruments) | CC BY 3.0 | Rhodes EP200, Pianet T | E-piano: Greg Sullivan, CC BY 3.0 |
-| **Headroom Piano** (Bengt Nilsson, sfzinstruments) | CC BY 4.0 | Grand + intimate grand | Piano: Bengt Nilsson, CC BY 4.0 |
-| **Accurate-Salamander** (Chisato Yamauchi) | CC BY 3.0 | Phase/"accuracy"-processed Salamander derivative | As Salamander (CC BY 3.0) |
+These are legally usable in many contexts, but they fail the competition rule
+(CC0 only, no licence questions): CC BY requires attribution text travelling
+with the samples, and informal grants ship no licence file to verify.
 
-URLs: Salamander <https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html> ·
-NSynth <https://magenta.withgoogle.com/datasets/nsynth> ·
-VocalSet <https://zenodo.org/records/1442513> · sfzinstruments repos on GitHub.
+| Bank/source | Licence/status | Why excluded here |
+|---|---|---|
+| **Salamander Grand Piano V3 + Accurate-Salamander** (Alexander Holm / Chisato Yamauchi) | CC BY 3.0 | Attribution obligation |
+| **NSynth dataset** (Google Inc.) | CC BY 4.0 | Attribution obligation |
+| **VocalSet 1.2** (Northwestern University) | CC BY 4.0 | Attribution obligation |
+| **MuldjordKit** (Lars Muldjord), **E-Pianos** (Greg Sullivan), **Headroom Piano** (Bengt Nilsson) | CC BY 4.0 / 3.0 | Attribution obligation |
+| **Freesound CC BY sounds** (per-file, incl. mojomills CC BY subset) | CC BY 4.0 | Attribution obligation — only CC0-badge files are used |
+| **University of Iowa MIS** | "may be downloaded and used for any projects, without restrictions" (website statement, no licence file) | Informal grant — no formal licence to verify |
+| **Ethan Winer SoundFonts** | Distributed freely; index lists "Public Domain", no licence text ships | Informal grant — no formal licence to verify |
 
-Freesound CC BY 4.0 sounds (per-file, e.g. crz1990 reel-to-reel 135871,
-mojomills CC BY files) also belong to this tier — credit the uploader by name.
-
----
-
-## Tier informal grant — unrestricted use, no formal licence text
-
-### University of Iowa Musical Instrument Samples (MIS)
-
-"These recordings have been freely available on this website and may be
-downloaded and used for any projects, without restrictions."
-— <https://theremin.music.uiowa.edu/mis.html>
-
-Chromatic single notes (pp/mf/ff; many vibrato/non-vibrato, arco/pizz variants)
-for violin, viola, cello, double bass, flute, oboe, clarinet, bassoon, saxophone,
-trumpet, horn, trombones, tuba, timpani/percussion, mallet instruments, guitar,
-and a Steinway Model B piano — recorded anechoic (pre-2012 mono 16/44.1,
-post-2012 stereo 24/96). Used by 270+ publications. No CC licence ships with
-the files, so FMtron should credit "University of Iowa Electronic Music Studios
-(MIS)" and keep the quote above in the docs. Quality note: the piano's pp layer
-has a high noise floor; mf/ff layers are clean.
-
-### Ethan Winer SoundFonts
-
-13 small SFZ/SF2 instruments (cello, bassoon, glockenspiel, percussion…)
-distributed freely by the author for many years; the SFZ Instruments index
-lists them "Public Domain", but no licence text ships in the pack. Credit
-Ethan Winer if used; treat as lower-confidence than the CC0/CC BY tiers.
+(If a future non-competition build ever revisits these, the CC BY banks above
+are the first candidates — with the credit lines carried in the READMEs and
+`fmhub.json` `sounds`. They are simply not in the competition banks.)
 
 ---
 
@@ -190,7 +169,7 @@ Ethan Winer if used; treat as lower-confidence than the CC0/CC BY tiers.
 | **G-Town Church Sampling Project** | CC Sampling Plus 1.0 |
 | **Project 16 Rickenbacker 4001** | CC BY-NC-SA 3.0 (NC + SA) |
 | **MF Tin Whistle (Markus Fiedler)** | CC BY-NC-SA 3.0 |
-| **Pianobook packs (DecenTron, Cassette Drums…)** | EULA §5: compositions only, embedding in a sampler/microchip/device expressly forbidden — pending maker's written permission (see `SAMPLE_SOURCES.md`) |
+| **Pianobook packs (DecenTron, Cassette Drums…)** | EULA §5: compositions only, embedding in a sampler/microchip/device expressly forbidden. **Removed from FMtron banks** — replaced by the CC0 banks above (see `SAMPLE_SOURCES.md`) |
 | **BBC Symphony Discover / Spitfire LABS / Synchron free packs / commercial Kontakt libraries** | Developer EULAs license music-making, not sample redistribution |
 | **Splice / LANDR / Looperman / royalty-free loop packs** | Same: compositions OK, raw-sample redistribution no |
 | **BPB cassette packs, ModeAudio, Robotic Bean (Portatron) packs** | Redistribution prohibited / terms unstated — ask-first list in `SAMPLE_SOURCES.md` |
@@ -214,10 +193,8 @@ Highest Mellotron value first — sustained, characterful, licence-clean:
 3. Karoryfer: Bear Sax, War Tuba, Bigcat Cello, Meatbass, Emilyguitar,
    Caveman Cosmonaut organ stops.
 4. Meta: Piano, Nylon Guitar, Steel Guitar (CC0) — modern, direct.
-5. CC BY adds: Salamander piano, NSynth organ/vocal/brass/string picks,
-   VocalSet choir tones (credit lines above).
-6. Iowa MIS fills any gaps (e.g. English horn/cor anglais variants, contrabassoon)
-   under its unrestricted-use grant.
+5. Drums (replacing Cassette Drums): VSCO/VCSL percussion — bass drum, snare,
+   toms, hi-hat, crash/clash cymbals, tambourine, woodblock (all CC0 above).
 
 Mechanics/master-chain sounds (key clicks, transport, hiss) are already covered
 by the CC0 Freesound machine recordings inventoried in `SAMPLE_SOURCES.md` —
@@ -228,3 +205,10 @@ folders/articulations being packed (GitHub sparse checkout or release zips),
 keep sources out of git (see `.gitignore` samples rule), and record the source
 file + licence per instrument in the generator manifest. For the Vibe baked
 bank (4 MB wasm ceiling), the same picks apply with roots every 6 semitones.
+
+**Shipped (2026-12-15):** picks 1+2+5 implemented as the 24-instrument banks of
+both firmwares — VSCO winds/strings/brass/harp/mallets + VCSL tenor sax,
+recorder, pipe organ, psaltery, wine glasses, kalimba and Yamaha upright, with
+VSCO/VCSL CC0 drums and stecman's CC0 hiss. Sources live in local sparse
+checkouts (`FMTRON_CC0`, default `C:\Users\User\cc0-sources`); each generator
+records the exact picked file per instrument in its manifest/header.

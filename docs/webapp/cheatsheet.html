@@ -50,9 +50,10 @@
   <div class="sub">Mellotron rompler for the FM-1 · checked against the FMtron source</div>
   <div class="rule"></div>
 
-  <p class="intro">A Mellotron-style tape groovebox: three tape tracks and Cassette drums.
+  <p class="intro">A Mellotron-style tape groovebox: three tape tracks and a CC0 drum kit.
   ALGORITHM picks the track, PRESETS picks the tape instrument, the keys play it — one A3 tape
-  sample per instrument, pitched across the keyboard, with per-instrument tape varispeed.</p>
+  sample per instrument, pitched across the keyboard, with per-instrument tape varispeed and
+  per-track tape character (FX → TAPE: SAT · WOW · FLUT · WEAR).</p>
   <p><button onclick="window.print()">Print</button></p>
 
   <div class="drums"><b>DRUM TRACK (white keys 1–16):</b> kick · kick 2 · snare · flam · hat · open hat ·
@@ -74,7 +75,7 @@
   <section>
     <h2>Playing</h2>
     <dl>
-      <div class="row"><dt>turn PRESETS</dt><dd>Change the track's tape instrument (tracks 1–3), or the drum kit on track 4 (default: CASSETTE).</dd></div>
+      <div class="row"><dt>turn PRESETS</dt><dd>Change the track's tape instrument (tracks 1–3), or the drum kit on track 4 (default: TAPE).</dd></div>
       <div class="row"><dt>tap OCT−</dt><dd>Octave down; both OCT buttons together: back to 0.</dd></div>
       <div class="row"><dt>hold OCT− + white key 1–16</dt><dd>Drum track: ghost hit (OCT+: hard hit).</dd></div>
       <div class="row"><dt>hold SEL + white key 1–16</dt><dd>Set the song's key for all tape tracks.</dd></div>
@@ -121,6 +122,7 @@
       <div class="row"><dt>hold FX + turn KNOB 1</dt><dd>Master DJ filter (KNOB 2 dust, KNOB 3 duck).</dd></div>
       <div class="row"><dt>hold FX + turn KNOB 4</dt><dd>Filter (HP/LP) of the selected track.</dd></div>
       <div class="row"><dt>tap FX</dt><dd>Track sends: drive, chorus, delay, reverb.</dd></div>
+      <div class="row"><dt>FX · TAPE page</dt><dd>Tape character per track: <b>SAT</b> saturation · <b>WOW</b> slow pitch wander · <b>FLUT</b> flutter · <b>WEAR</b> worn-tape dropouts, jitter and crackle — all off at 0.</dd></div>
     </dl>
   </section>
 
@@ -130,7 +132,7 @@
       <div class="row"><dt>hold SAVE + white key 5–8</dt><dd>Save the loop as section A–D (used: press twice).</dd></div>
       <div class="row"><dt>hold SAVE + white key 1–4</dt><dd>Play section A–D (on the next bar if playing).</dd></div>
       <div class="row"><dt>tap SAVE</dt><dd>On TRACKS: song screen; elsewhere: presets and section pages.</dd></div>
-      <div class="row"><dt>Sample editor</dt><dd><b>fmtron-editor.html</b> in Chrome/Edge: Sample edit (pick, order and name your 12 tape instruments; Cassette drums fixed) → Install (Connect → Install selected over USB, from any FM-1 firmware). Download .fwsc works too.</dd></div>
+      <div class="row"><dt>Sample editor</dt><dd><b>fmtron-editor.html</b> in Chrome/Edge: Sample edit (pick, order and name your 12 tape instruments, or tape your own WAVs; drum kit fixed) → Install (Connect → Install selected over USB, from any FM-1 firmware). Download .fwsc works too.</dd></div>
       <div class="row"><dt>Backup &amp; capture page</dt><dd><b>webapp/backup/</b>: download a full backup (working project, settings, sections A–D, user presets, sample slots), restore it later, and live-record the device's USB audio to WAV while an arrangement plays.</dd></div>
     </dl>
   </section>
@@ -146,8 +148,8 @@
   <section>
     <h2>Good to know</h2>
     <ul>
-      <li><b>Default 12:</b> CHOIR, ORCHESTRA, VIBES, BASSOON, CELLO, CHURCH ORG, KEYS A, COMB BRASS, FLUTE, WOODWIND, TROMBONE, TENOR SAX — changeable in the sample editor (24 instruments in the library).</li>
-      <li>Keys play the tape instrument on tracks 1–3 (one A3 sample pitched across the keyboard); on track 4 the white keys are the 16 Cassette drum sounds.</li>
+      <li><b>Default 12:</b> FLUTE, VIOLINS, CELLOS, OBOE, CLARINET, BASSOON, HORN, TRUMPET, ORGAN, HARP, TENOR SAX, PIANO — changeable in the sample editor (24 instruments in the library).</li>
+      <li>Keys play the tape instrument on tracks 1–3 (one A3 sample pitched across the keyboard); on track 4 the white keys are the 16 drum sounds.</li>
       <li>The drums are 8 kHz with 0.7 s tails, a hidden low-pass and gentle bus saturation — comfortably lo-fi, hiss-free.</li>
       <li>Every function button is a layer: hold it and the keys and knobs change job.</li>
       <li>Autosave: stop and leave it 2.5 s; it comes back as you left it at power-on.</li>
@@ -160,7 +162,7 @@
   <footer>
     A community cheat sheet modeled on The Firmware Hub's SLOOP sheet — when in doubt, the source is right.
     FMtron is free software under the GNU GPL-3.0, based on Felucca / SLOOP by Leo Kuroshita (@kurogedelic)
-    and the AC79 SDK. Samples are from the DecenTron library. Unofficial firmware: install at your own risk.
+    and the AC79 SDK. Samples are CC0 (VSCO 2 CE + VCSL, Versilian Studios). Unofficial firmware: install at your own risk.
   </footer>
 </div>
 </body>
