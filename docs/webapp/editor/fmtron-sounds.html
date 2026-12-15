@@ -109,6 +109,18 @@
       </div>
       <div class="grid" id="grid"></div>
       <div class="tile-drum"><span>▣</span><div><b>CASSETTE DRUMS</b> — 16 lanes, fixed kit, always installed</div></div>
+      <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
+        <h2>Your own tapes</h2>
+        <p class="hint">Drop any WAV (or click to browse): it is trimmed, looped (2.5 s), level-matched and packed
+        exactly like the library instruments — 16 kHz tape character, then it appears above as a selectable
+        instrument you can rename, order and install. Only use sounds you have the rights to embed.</p>
+        <div class="bar">
+          <input type="file" id="userFiles" accept=".wav,audio/wav,audio/x-wav" multiple hidden>
+          <button class="ghost" id="userBrowse">+ Add your WAVs…</button>
+          <span class="device" id="userState"></span>
+        </div>
+        <div id="userList"></div>
+      </div>
     </section>
 
     <aside class="panel">
@@ -362,6 +374,114 @@ function patchFirmware(baseFwsc, choices, P, assets) {
   return out;
 }
 
+/* ============================ user WAV -> the same 20000 B tape pack ===== */
+/* Mirrors tools/gen_fmtron_samples.py: trim, resample to 16 kHz (boxcar+linear),
+   attack+loop pack (0.5 s + 2.0 s, 250 ms equal-power seam crossfade; short clips
+   tiled to fill), RMS normalise, TPDF dither, IMA ADPCM. Fixed 20000 B slots. */
+const IMA_STEP = [7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+const IMA_IDX = [-1,-1,-1,-1,2,4,6,8];
+function imaEncode(samples, loopStart) {
+  let pred = 0, idx = 0, stateLS = [0, 0];
+  const nib = [];
+  samples.forEach((x, n) => {
+    if (n === loopStart) stateLS = [pred, idx];
+    const step = IMA_STEP[idx];
+    let diff = x - pred, code = 0;
+    if (diff < 0) { code = 8; diff = -diff; }
+    let vd = step >> 3;
+    if (diff >= step) { code |= 4; diff -= step; vd += step; }
+    if (diff >= (step >> 1)) { code |= 2; diff -= step >> 1; vd += step >> 1; }
+    if (diff >= (step >> 2)) { code |= 1; diff -= step >> 2; vd += step >> 2; }
+    pred = Math.max(-32768, Math.min(32767, (code & 8) ? pred - vd : pred + vd));
+    idx = Math.max(0, Math.min(88, idx + IMA_IDX[code & 7]));
+    nib.push(code);
+  });
+  if (nib.length & 1) nib.push(0);
+  const out = new Uint8Array(nib.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = nib[2 * i] | (nib[2 * i + 1] << 4);
+  return { bytes: out, pred: stateLS[0], idx: stateLS[1] };
+}
+function packUserWav(samples, sr) {          /* Float32 [-1,1] mono -> {adpcm,pred,idx,looped} */
+  const RATE = 16000;
+  /* trim leading/trailing silence (keep a little pre-roll/tail) */
+  let pk = 0; for (const v of samples) pk = Math.max(pk, Math.abs(v));
+  if (pk < 1e-9) throw new Error("silent file");
+  const thr = 0.02 * pk;
+  let a = samples.findIndex((v) => Math.abs(v) > thr); if (a < 0) a = 0;
+  a = Math.max(0, a - Math.round(0.006 * sr));
+  let b = samples.length;
+  while (b > a && Math.abs(samples[b - 1]) <= thr) b--;
+  b = Math.min(samples.length, b + Math.round(0.04 * sr));
+  let x = Array.from(samples.subarray(a, b));
+  /* resample to 16 kHz: boxcar average then linear (mirrors sampleio.resample) */
+  if (sr !== RATE) {
+    if (sr > RATE) {
+      const k = Math.max(1, Math.round(sr / RATE));
+      if (k > 1) { const y = []; for (let i = 0; i + k <= x.length; i += k) { let s = 0; for (let j = 0; j < k; j++) s += x[i + j]; y.push(s / k); } x = y; }
+    }
+    const step = sr / RATE, last = x.length - 1, y = [];
+    for (let p = 0; p < last; p += step) { const i = Math.floor(p), f = p - i; y.push(x[i] * (1 - f) + x[i + 1] * f); }
+    x = y;
+  }
+  const rmsOf = (arr) => Math.sqrt(arr.reduce((s, v) => s + v * v, 0) / Math.max(1, arr.length));
+  const toI16 = (arr) => {
+    const r = rmsOf(arr) || 1e-12;
+    let g = 0.085 / r, p = 0;
+    for (const v of arr) p = Math.max(p, Math.abs(v));
+    if (p * g > 0.95) g *= 0.95 / (p * g);
+    return arr.map((v) => Math.max(-32768, Math.min(32767, Math.round(v * g * 30000))));
+  };
+  /* Editor slots have fixed tape geometry baked into the base image: 0.5 s attack
+     + 2.0 s loop at 16 kHz = exactly 40000 samples / 20000 B, loop start 8000.
+     Short clips are tiled (10 ms crossfaded joins) to fill the tape — the same
+     geometry every catalog instrument uses (tools/gen_fmtron_samples.py). */
+  const attack = Math.round(0.5 * RATE), loopLen = Math.round(2.0 * RATE), xf = Math.round(0.25 * RATE);
+  const N = attack + loopLen;
+  let ext = x.slice();
+  while (ext.length < N) {
+    const overlap = Math.min(Math.round(0.010 * RATE), x.length, ext.length);
+    const at = ext.length - overlap;
+    for (let i = 0; i < overlap; i++) {
+      const t = (i + 1) / overlap;
+      ext[at + i] = ext[at + i] * (1 - t) + x[i] * t;
+    }
+    ext = ext.concat(x.slice(overlap));
+  }
+  let y = ext.slice(0, N);
+  const ls = attack, le = attack + loopLen - 1;
+  const src = y.slice();
+  for (let i = 0; i < xf; i++) {
+    const t = (i + 1) / xf, a = Math.cos(t * Math.PI * 0.5), bb = Math.sin(t * Math.PI * 0.5);
+    y[le - xf + 1 + i] = src[le - xf + 1 + i] * a + src[ls - xf + i] * bb;
+  }
+  y = toI16(y);
+  /* TPDF dither (+-1 LSB triangular), seeded RNG for reproducibility */
+  let seed = 20261212;
+  const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
+  const dith = y.map((v) => Math.max(-32768, Math.min(32767, v + Math.round((rnd() + rnd()) - 1))));
+  const enc = imaEncode(dith, ls);
+  if (enc.bytes.length > 20000) throw new Error(`packed ${enc.bytes.length} B > 20000 B slot`);
+  const blob = new Uint8Array(20000); blob.set(enc.bytes);
+  let bin = "";
+  for (let i = 0; i < blob.length; i += 8192) bin += String.fromCharCode.apply(null, blob.subarray(i, i + 8192));
+  return { adpcmB64: btoa(bin), pred: enc.pred, idx: enc.idx, looped: ls < y.length };
+}
+async function decodeUserWav(file) {
+  const buf = await file.arrayBuffer();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+  try { ctx.resume().catch(() => {});
+    const audio = await ctx.decodeAudioData(buf.slice(0));
+    const ch0 = audio.getChannelData(0);
+    let mono;
+    if (audio.numberOfChannels > 1) {
+      const ch1 = audio.getChannelData(1);
+      mono = new Float32Array(ch0.length);
+      for (let i = 0; i < ch0.length; i++) mono[i] = (ch0[i] + ch1[i]) / 2;
+    } else mono = ch0;
+    return { samples: mono, sr: audio.sampleRate };
+  } finally { ctx.close(); }
+}
+
 /* self-check the result the way the device's loader and firmware do */
 function verify(fwsc, P) {
   productOf(fwsc);
@@ -426,6 +546,62 @@ function status(s, cls) { statusEl.textContent = s; statusEl.className = "status
 function setProgress(p) { $("prog").style.width = Math.max(0, Math.min(100, p)) + "%"; }
 function setState(s) { $("state").textContent = s; }
 
+const userAssets = new Map();   /* catalog name -> asset object (user WAVs) */
+function slugName(name, taken) {
+  let s = (name || "USER").toUpperCase().replace(/[^A-Z0-9 _\-\/&]/g, " ").replace(/\s+/g, " ").trim().slice(0, 11) || "USER";
+  let base = s, n = 2;
+  while (taken.has(s.toLowerCase())) { const suf = " " + n++; s = (base.slice(0, 11 - suf.length) + suf); }
+  return s;
+}
+async function addUserFiles(files) {
+  const st = $("userState");
+  const taken = new Set(state.assets.instruments.map((a) => a.name.toLowerCase()));
+  let added = 0;
+  for (const f of files) {
+    try {
+      const { samples, sr } = await decodeUserWav(f);
+      const pack = packUserWav(samples, sr);
+      const clean = f.name.replace(/\.[^.]+$/, "");
+      const name = slugName(clean, taken);
+      taken.add(name.toLowerCase());
+      const asset = { name, cat: "BK_PAD", pred: pack.pred, idx: pack.idx, bytes: 20000, adpcm: pack.adpcmB64, user: true, srcName: f.name, looped: pack.looped };
+      state.assets.instruments.push(asset);
+      userAssets.set(name, asset);
+      added++;
+      log(`added your tape "${name}" (${f.name}, ${pack.looped ? "looped" : "one-shot"})`, "ok");
+    } catch (e) {
+      log(`could not tape "${f.name}": ${e.message}`, "bad");
+    }
+  }
+  st.textContent = added ? `+${added} of your tapes ready below` : "";
+  render();
+}
+function renderUserList() {
+  const box = $("userList");
+  if (!box) return;
+  box.innerHTML = "";
+  for (const [name, a] of userAssets) {
+    const row = document.createElement("div");
+    row.className = "device";
+    row.style.cssText = "display:flex;gap:8px;align-items:center;padding:4px 0";
+    const t = document.createElement("span");
+    t.style.flex = "1"; t.style.minWidth = "0"; t.style.overflow = "hidden"; t.style.textOverflow = "ellipsis"; t.style.whiteSpace = "nowrap";
+    t.textContent = `${name} — ${a.srcName || ""} (${a.looped ? "looped" : "one-shot"})`;
+    const rm = document.createElement("button");
+    rm.className = "ghost"; rm.textContent = "× remove"; rm.disabled = state.busy;
+    rm.onclick = () => {
+      if (state.busy) return;
+      state.assets.instruments = state.assets.instruments.filter((x) => x.name !== name);
+      state.picked = state.picked.filter((n) => n !== name);
+      delete state.names[name];
+      userAssets.delete(name);
+      $("userState").textContent = "";
+      render();
+    };
+    row.append(t, rm);
+    box.append(row);
+  }
+}
 function render() {
   const grid = $("grid");
   grid.innerHTML = "";
@@ -452,11 +628,12 @@ function render() {
     const div = document.createElement("div");
     const n = document.createElement("div"); n.className = "name"; n.textContent = a.name;
     const m = document.createElement("div"); m.className = "meta";
-    m.textContent = (KINDS[a.cat] || "PAD") + " · " + (DESC[a.name] || "Mellotron tape");
+    m.textContent = a.user ? "YOUR TAPE · " + (a.srcName || "") : (KINDS[a.cat] || "PAD") + " · " + (DESC[a.name] || "Mellotron tape");
     div.append(n, m);
     label.append(cb, div);
     grid.append(label);
   }
+  renderUserList();
   renderSlots();
   refresh();
 }
@@ -905,6 +1082,22 @@ $("download").onclick = () => {
   } catch (e) { status(e.message, "bad"); }
 };
 
+$("userBrowse").onclick = () => { if (!state.busy) $("userFiles").click(); };
+$("userFiles").addEventListener("change", (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = "";   /* allow picking the same file again */
+  if (files.length && !state.busy) addUserFiles(files);
+});
+{
+  const dropZone = $("viewSamples");
+  ["dragenter", "dragover"].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); }));
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    const wavs = Array.from(e.dataTransfer?.files || []).filter((f) => /\.wav$/i.test(f.name));
+    if (wavs.length && !state.busy) addUserFiles(wavs);
+    else if (!wavs.length) log("drop WAV files to tape them — other formats are not accepted", "bad");
+  });
+}
 $("selectDefault").onclick = () => { if (!state.busy) loadDefaults(); };
 $("clear").onclick = () => { if (!state.busy) { state.picked = []; state.names = {}; render(); } };
 
