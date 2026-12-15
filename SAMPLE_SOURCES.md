@@ -141,6 +141,16 @@ plays real wire and any new recordings you make on it are yours.
 Rule of thumb (Freesound FAQ): CC0 = do anything; CC BY = credit the creator;
 CC BY-NC = never for commercial/distributed products. Check the licence **per file**.
 
+## 🧾 Full licence-clean bank inventory → `CLEARED_BANKS.md`
+
+The complete bank-by-bank inventory (instruments, licences, exact credit
+lines, excluded sources, recommended FMtron picks) lives in
+[`CLEARED_BANKS.md`](CLEARED_BANKS.md): VSCO 2 CE + VCSL (CC0), Karoryfer free
+packs (CC0), FreePats (CC0/GPL-exception per bank), Meta Open Sound (CC0),
+Salamander (CC BY 3.0), NSynth (CC BY 4.0), VocalSet (CC BY 4.0), Iowa MIS
+(unrestricted-use grant), Ethan Winer (informal), plus the rejected list
+(Philharmonia, Sonatina/VPO, NC/SA banks, composition-only EULAs).
+
 ## 📋 Options matrix (expanded search, 2026-12-15)
 
 | # | Source | Category | Licence for embedding in firmware | Status |
