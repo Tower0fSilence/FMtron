@@ -27,6 +27,42 @@ tapes" upload in the FM-1 web editor).
 
 ---
 
+## Shipped credits — full source list (2026-12-16)
+
+Every shipped sample is CC0-1.0. By source (counts from the generator catalogs):
+
+**Versilian Studios — VSCO 2 CE + VCSL (CC0-1.0)** — FM-1 editor catalog 99/125,
+Vibe 23/33, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND drum kits (VSCO/VCSL lanes):
+
+- VSCO 2 CE: flute, oboe, clarinet, bassoon, piccolo, violin/viola/cello sections,
+  solo violin, contrabass, horn, trumpet, tenor trombone, tuba, concert harp,
+  glockenspiel, marimba, xylophone, tubular bells, pizzicato strings ×5, tremolo
+  strings ×4, muted trumpet, old trombone (+ buzz/vibrato), muted horn, timpani rolls.
+- VCSL: tenor sax, baroque/soprano/tenor/bass recorders, pipe + renaissance organs,
+  Yamaha upright, Knight upright, Steinway B grand, French harpsichord, bowed
+  psaltery, wine glasses, harmonicas ×3, saxello, ocarinas ×2, concert + folk harps,
+  strumstick, dan tranh, TX81Z Clavisynth, kalimbas/mbiras/nyunga, the struck
+  idiophones (agogo … vibraslap, both gongs), anvil; didgeridoo, bowed vibraphone
+  and ocean drum from VCSL raw files.
+
+**Karoryfer Samples (CC0)** — FM-1: Bear Sax (BARI SAX), War Tuba, Weresax
+(ALTO SAX), Ergo (BOWED BASS), erhu. Vibe: Bear Sax, erhu. Kits on both:
+Gogodze I (GHANA), Big Rusty (RUSTY).
+
+**FreePats (CC0)** — FM-1: accordion, bagpipe, drawbar organ, distorted guitar,
+ukulele, hang, tubular bells, xylophone. Vibe: distorted guitar, hang.
+
+**Individual CC0 singles** — via Freesound: harmonium, singing bowl, bullroarer,
+duduk, choir, tanpura, conch, sho, djembe, EBow guitar (harmonium/duduk/choir/
+tanpura/conch also in Vibe). Via Wikimedia Commons: shakuhachi, whirly tube
+(FM-1). Via OpenGameArt (CC0 Moog Theremini pack): theremin (FM-1).
+
+**Tape hiss** — stecman, CC0 (Freesound 375984), both firmwares.
+
+The GPL-3.0 attribution for the Felucca/SLOOP code base (Leo Kuroshita) is carried
+in the READMEs and firmware headers as before. The audit history (excluded
+sources, licence checks) lives in `SAMPLE_SOURCES.md` and below.
+
 ## Tier CC0 — embed freely, no credit required
 
 ### 1. VSCO 2 Community Edition (Versilian Studios) — CC0 1.0

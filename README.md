@@ -53,7 +53,7 @@ track's line is reversed ice blue. Everything is played live — no factory patt
 - **Cheat sheet:** https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html
 - **Firmware package:** https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc
 - **Repository:** https://github.com/Tower0fSilence/FMtron
-- **Release v1.6.1:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.6.1
+- **Release v1.7.0:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.7.0
 
 ## Install
 
@@ -116,8 +116,16 @@ Sample sources (converted and processed at build time, `tools/gen_fmtron_samples
 Every sample in the bank is **CC0 1.0** — free for any use, no attribution required:
 
 - **Instruments and drums** — **VSCO 2 CE** and **VCSL** by **Versilian Studios**
-  (CC0-1.0 orchestral/world sample libraries), picked note-per-instrument and
-  processed through the tape character chain
+  (99 of the 125 editor instruments, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND kits),
+  picked note-per-instrument and processed through the tape character chain
+- **Karoryfer Samples (CC0)** — Bear Sax (BARI SAX), War Tuba, Weresax alto sax,
+  Ergo bowed bass, erhu; drum kits Gogodze I (GHANA) and Big Rusty (RUSTY)
+- **FreePats (CC0)** — accordion, bagpipe, drawbar organ, distorted guitar,
+  ukulele, hang, tubular bells, xylophone
+- **Individual CC0 singles** — via Freesound (harmonium, singing bowl, bullroarer,
+  duduk, choir, tanpura, conch, sho, djembe, EBow guitar), Wikimedia Commons
+  (shakuhachi, whirly tube) and OpenGameArt (theremin); didgeridoo, bowed
+  vibraphone and ocean drum come from VCSL raw files
 - **Tape hiss** — CC0 by **stecman** (Freesound 375984)
 
 See [`SAMPLE_SOURCES.md`](SAMPLE_SOURCES.md) for the full audit and

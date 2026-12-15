@@ -8,6 +8,6 @@
   "cheat": "https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html",
   "image": "docs/card.png",
   "color": "#A8D8EA",
-  "sounds": "CC0: all instruments and drums are CC0 1.0 (VSCO 2 CE + VCSL by Versilian Studios; Karoryfer Samples; FreePats; individual CC0 recordings - full list in CLEARED_BANKS.md). Tape hiss CC0 by stecman (Freesound 375984).",
+  "sounds": "CC0 1.0 throughout. Instruments: VSCO 2 CE + VCSL by Versilian Studios (99 of 125); Karoryfer CC0 packs (Bear Sax, War Tuba, Weresax alto sax, Ergo bowed bass, erhu); FreePats CC0 banks (accordion, bagpipe, drawbar organ, distorted guitar, ukulele, hang, tubular bells, xylophone); individual CC0 singles via Freesound (harmonium, singing bowl, bullroarer, duduk, choir, tanpura, conch, sho, djembe, EBow guitar), Wikimedia Commons (shakuhachi, whirly tube) and OpenGameArt (theremin); didgeridoo, bowed vibraphone and ocean drum from VCSL raw files. Drums: VSCO/VCSL kits TAPE/ETHNIC/ORCHESTRAL/FOUND, Karoryfer Gogodze I (GHANA), Karoryfer Big Rusty (RUSTY). Tape hiss: stecman CC0 (Freesound 375984). Full inventory in CLEARED_BANKS.md.",
   "verify": "hub-0091276b"
 }

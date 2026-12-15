@@ -139,8 +139,25 @@ static inline int32_t sample_next(const smp_zone_t *z, voice_t *v, int loop)
     return out; }
 }
 
+/* motor sag (the CMC-10 era): every tape hangs on one shared capstan, and under load the
+   motor slows, dropping every sounding tape flat together (audible from ~6 tapes up).
+   Counted at each note-on, applied block-rate in sample_render. */
+static uint32_t samp_sag_q10 = 1024u;
+static void samp_motor_sag(void)
+{
+    uint32_t cnt = 0, t, i;
+    for (t = 0; t < NTRK; t++)
+        for (i = 0; i < NVOICE; i++)
+            if (trk[t].v[i].active && trk[t].v[i].stage)
+                cnt++;
+    samp_sag_q10 = cnt > 5u ? 1024u - (cnt - 5u) * 2u : 1024u;
+    if (samp_sag_q10 < 1012u)
+        samp_sag_q10 = 1012u;                          /* at most -1.17% (about -20 cents) */
+}
+
 static void sample_note_on(track_t *t, voice_t *v)
 {
+    samp_motor_sag();
     uint32_t si = (uint32_t)t->p[P_E0] % SMP_NALL, i, zi = 0xFFFFu;
     if (si < SMP_NSETS) {
         const smp_set_t *set = &SMP_SETS[si];
@@ -179,7 +196,12 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     const int16_t *p = t->p;
     const smp_zone_t *z = smp_zone((uint32_t)v->s[4]);
     uint32_t i, frac = v->ph[1];
-    int32_t d16 = clamp(m->pitch16 + p[P_E1] * 16 - z->root16, -1536, 1536);
+    /* per-tape variation: every note's tape was recorded and is tracked separately, so each
+       key sits a few cents and a fraction of a dB off its neighbours (deterministic per
+       note+zone: the same tape gives the same offset on every press) */
+    uint32_t nhash = (uint32_t)v->note * 2654435761u ^ ((uint32_t)v->s[4] * 40503u);
+    int32_t vlg = 32768 + (((int32_t)((nhash >> 20) & 15u)) - 8) * 128;   /* level: -3.1% .. +2.7% */
+    int32_t d16 = clamp(m->pitch16 + p[P_E1] * 16 - z->root16 + (((nhash >> 28) & 1u) ? 1 : -1), -1536, 1536);   /* tuning: +-1/16 semitone (6.25 cents) */
     uint32_t r = pow2_q16(d16), stepq = (r >> 8) * (z->rate >> 8);   /* Q16 samples per output */
     uint32_t lim = (pow2_q16(576) >> 8) * (z->rate >> 8);   /* the decode load bounded: 3 octaves up, or SMP_STEP_MAX
                                                          * source samples an output sample if that is more (a 16 kHz
@@ -199,12 +221,16 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         int32_t wow = p[P_WOW], flut = p[P_FLUT], wear = p[P_WEAR];
         if (wow | flut | wear) {
             int32_t mult = 1024;
+            if (wow | flut)
+                v->tph_flut += n * 584467u;           /* 6 Hz (advanced also for wow2 when flutter is off) */
             if (wow) {
                 v->tph_wow += n * 43835u;             /* 0.45 Hz: Q32 turns per output sample at 44.1 kHz */
                 mult += (sine_i(v->tph_wow) * wow) >> 17;
+                /* second wow component at 0.31 Hz (from the flutter phase by ratio): two slow
+                   components read as transport wander, where one sine reads as vibrato */
+                mult += (sine_i((uint32_t)(((uint64_t)v->tph_flut * 221918758ull) >> 32)) * wow) >> 18;
             }
             if (flut) {
-                v->tph_flut += n * 584467u;           /* 6 Hz */
                 mult += (sine_i(v->tph_flut) * flut) >> 18;
             }
             if (wear) {
@@ -218,6 +244,21 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
 #endif
     if (stepq > (lim > SMP_STEP_MAX ? lim : SMP_STEP_MAX))
         stepq = lim > SMP_STEP_MAX ? lim : SMP_STEP_MAX;
+    stepq = (uint32_t)(((uint64_t)stepq * samp_sag_q10) >> 10);   /* motor sag (shared capstan, see samp_motor_sag) */
+    if (v->ph[0] < z->ls) {                           /* tape ramp-up: a freshly engaged strip accelerates
+                                                         in a few ms, playing flat before it settles
+                                                         (-20 cents at the attack, 24 ms half-life) */
+        uint32_t srh = (uint32_t)(((uint64_t)z->rate * FS) >> 16);
+        if (srh) {
+            uint32_t age_ms = v->ph[0] * 1000u / srh;   /* 32-bit: zone lengths are bounded (<= 163840 samples), no __udivdi3 on pi32v2 */
+            int32_t d16r = -(int32_t)(age_ms * 8u);   /* 1/16-semitone units: 192 per 24 ms half-life */
+            uint32_t f;
+            if (d16r < -3072)
+                d16r = -3072;
+            f = pow2_q16(d16r) >> 8;                  /* Q8: 256 at the attack -> 0 */
+            stepq = (uint32_t)(((uint64_t)stepq * (65280u - 2u * f)) >> 16);
+        }
+    }
     if (v->s[6] || !z->n) {
         v->active = 0;
         return;
@@ -257,7 +298,7 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         if (drv)
             s = softclip(s + (((s >> 2) * (drv * 150)) >> 11));   /* = s * drv * 600 / 32768, no overflow */
         v->s[7] += mulq15(s - v->s[7], lp);           /* gentle tone control (CUT) */
-        out[i] += mulq15(mulq15(v->s[7], amp_at(m, i)), VOICE_FS) << 1;
+        out[i] += mulq15(mulq15(mulq15(v->s[7], amp_at(m, i)), VOICE_FS), vlg) << 1;   /* vlg: the per-tape level variation above */
         if (v->s[6])
             break;
     }

@@ -1301,6 +1301,23 @@ static void mix_block(int32_t *out, uint32_t n)
     dust_process(mix_l, mix_r, n);
     punch_process(mix_l, mix_r, n);
     djf_process(mix_l, mix_r, n);
+    {   /* FMtron tape output chain (the M400 reproduce spec: 50 Hz-12 kHz, modified NARTB):
+           a gentle 45 Hz high-pass against rumble and a low shelf (+1.5 dB under ~100 Hz,
+           the head contour effect). One-pole per channel, at the mix level, before the
+           master gain/limiter below (the head and preamp sat before the line amp). */
+        static int32_t hp_x[2], hp_y[2], lp_y[2];
+        uint32_t j, lim2 = n < CTL ? n : CTL;
+        for (j = 0; j < lim2; j++) {
+            int32_t x0 = mix_l[j], x1 = mix_r[j], y0, y1;
+            y0 = (int32_t)(((int64_t)(hp_y[0] + x0 - hp_x[0]) * 32558) >> 15);
+            y1 = (int32_t)(((int64_t)(hp_y[1] + x1 - hp_x[1]) * 32558) >> 15);
+            hp_x[0] = x0; hp_x[1] = x1; hp_y[0] = y0; hp_y[1] = y1;
+            lp_y[0] += (int32_t)(((int64_t)(y0 - lp_y[0]) * 464) >> 15);
+            lp_y[1] += (int32_t)(((int64_t)(y1 - lp_y[1]) * 464) >> 15);
+            mix_l[j] = y0 + (lp_y[0] >> 3) + (lp_y[0] >> 4);
+            mix_r[j] = y1 + (lp_y[1] >> 3) + (lp_y[1] >> 4);
+        }
+    }
     m1 = (int32_t)song.master_q12;
     m0 = master_cur < 0 ? m1 : master_cur;
     master_cur = m1;

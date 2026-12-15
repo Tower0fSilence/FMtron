@@ -116,12 +116,12 @@ FM-1 DIST/INSERT/DUST) remain as additional layers on top.
 
 | Element | FMtron (FM-1 + Vibe) | Remaining gap |
 |---|---|---|
-| Bandwidth | 16 kHz ADPCM + per-track LP (to 14 kHz) | Add fixed Mellotron ceiling ≈11–12 kHz + head bump |
+| Bandwidth | 16 kHz ADPCM + per-track LP (to 14 kHz); master 45 Hz HP + head-contour shelf added 2026-12-16 (§9) | Fixed 12 kHz LP not needed (16 kHz zones already ceiling at 8 kHz) |
 | Wow/flutter | LFO layer + per-track WOW/FLUT ✓ + Chua motor (Vibe) | Attack droop per voice, scrape flutter |
 | Saturation | Per-track SAT ✓ + Broken SAT (master, Vibe) + DIST/DRV (FM-1) | Pre-emphasis interaction |
 | Wear/dropouts | Per-track WEAR ✓ + Broken dips/crackle (master) | — |
 | Hiss | Real loop, **gated** to transport/voices ✓ | Flywheel/mechanics bed, key clicks |
-| Attack character | Tape ADSR samples keep natural attacks | Droop layer for user/editor samples |
+| Attack character | Tape ADSR samples keep natural attacks; tape ramp-up droop added 2026-12-16 (§9) | Release blip not modelled |
 | Print-through | — | Optional −50 dB ghost — probably skip |
 
 ## 8. Implementation plan (both firmwares, shared chain) — steps 3/5 done (SAT/WOW/FLUT/WEAR + editor import); 1/2/4 remain as enhancements
@@ -143,3 +143,53 @@ Sources: Artyuria Mellotron V manual & Tape MELLO-FI manual; SOS (Robjohns on sc
 flutter; M4000 review); Tonalux physics breakdown; MTG/ARP journal Mellotron detection
 study; Echoes Mellotron Laboratories (how it works); Strymon tape dynamics white paper;
 MRL equalization fundamentals; Streetly/Mellotron service literature via mellotron.com.
+
+## 9. Update 2026-12-16 — second research round, implemented in both firmwares
+
+Fresh evidence gathered against the M400 owner's manual and current emulation
+practice (GForce M-Tron Pro IV, Arturia Tape MELLO-FI, the open-source Spool
+VCV module), then applied where it is audible character rather than nostalgia:
+
+**Manual-confirmed hardware facts.** Tape velocity 7.5 ips; reproduce
+50 Hz–12 kHz ±3 dB on a modified NARTB characteristic; tone control ≈12 dB cut
+at 10 kHz; signal chain headblock (35 heads in series) → preamp (modified-NARTB
+EQ + tone) → line amp. At 7.5 ips the gap-loss null sits at 12–15 kHz
+(12 kHz = 0.625 mil wavelength) and the head contour effect is modest
+(Ampex: at 7½ ips the problem is reduced, at 3¾ practically gone) — so the
+shelf below is deliberately gentle, not the +2…+4 dB peak §6.5 estimated.
+
+**Shipped this round** (always-on tape character, no new parameters, defaults
+unchanged elsewhere):
+
+1. **Tape ramp-up (attack droop, §3/§6.4)** — each voice starts ≈20 cents flat
+   and settles with a ≈24 ms half-life, before its loop start only (no re-droop
+   per repeat; unison-delayed voices ramp from their own start).
+2. **Motor sag (§3)** — the shared capstan slows under load: from the 6th
+   sounding tape voice, pitch dips ≈3 cents per extra voice, capped ≈20 cents
+   (the CMC-10 behaviour players worked around with crawling-spider chords).
+3. **Per-tape variation (§3, §6.4)** — deterministic per note+zone micro-detune
+   (±6.25 cents FM-1, ±5.25 cents Vibe) and level variation (±3%): the same
+   tape gives the same offset on every press, neighbours differ. This is the
+   measurable form of "each note was its own recording and its own transport".
+4. **Two-component wow (§6.4, after Spool)** — a 0.31 Hz wander under the
+   0.45 Hz wow at half amplitude, so WOW reads as transport wander, not vibrato.
+5. **Master tape output chain (§6.5, simplified)** — 45 Hz high-pass (below the
+   50 Hz reproduce spec) + low shelf (+1.5 dB under ≈100 Hz, the contour
+   effect), after saturation/hiss, before the master limiter. No fixed HF
+   ceiling LP: the 16 kHz zones already end at 8 kHz.
+
+**Still deliberate gaps:** pre-emphasis → saturation → de-emphasis pairing
+(§8.1; SAT exists without the pre/de pair), scrape flutter, a mechanics bed
+(key clicks/spring return — WEAR crackle covers the audible grit), per-voice
+HF wobble/azimuth darkening (§2), and the 8-second hard tape limit (loops
+retained by design). The §8 plan therefore stands at: steps 3/5 done in the
+previous round, the droop/sag/variation/head-bump parts of 3/5 done now;
+1 (pre-emphasis) and 4 (mechanics bed) remain open enhancements.
+
+Additional sources 2026-12-16: M400 Owner's Manual technical specification
+(smemmusic.ch PDF); Tonalux, "Each Key Is Its Own Tape Machine" (gap null,
+attack droop, per-voice spread); Echoes Mellotron Laboratories (torque
+interaction, per-key pad/roller adjustments); Ampex *Basic Concepts of Tape
+Recording* and the NAB reproducing standard (contour effect vs speed);
+GForce M-Tron Pro IV documentation (wow/flutter + instability, Brake);
+Spool manual (RAMP 0–60 ms, two-component wow, shared-capstan argument).
