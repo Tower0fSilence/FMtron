@@ -13,7 +13,8 @@
  * stored with; when that differs it is mapped by count: its last 8 values
  * are P_E0..P_E7, the first np - 8 are P_LEVEL.. in order, missing ones take
  * their defaults. So common parameters may only be added just before P_E0
- * (else bump UP_VER).
+ * (else bump UP_VER). FMtron 1.1: the record grew for P_COUNT 71 -> 75 (the
+ * tape character): banks before it ("UPB1", 192 B records) read as empty.
  *
  * With -DUP_HOST (host test) only the part above #ifndef UP_HOST is built;
  * it needs nothing but core.h. */
@@ -21,10 +22,10 @@
 #define UI_SMALL
 #endif
 #define UP_PER_BANK 16u
-#define UP_PMAX 72u                              /* room for P_COUNT to grow */
+#define UP_PMAX 76u                              /* room for P_COUNT to grow (75 today) */
 #define UP_USED 0xA5u
 #define UP_VER 1u
-#define UP_BANK_MAGIC 0x31425055u                /* "UPB1" */
+#define UP_BANK_MAGIC 0x32425055u                /* "UPB2" (UPB1: 192 B records, read as empty) */
 typedef struct {
     uint8_t used, ver, engine, np;               /* UP_USED, UP_VER, engine, P_COUNT when stored */
     char name[12];                               /* ASCII 32..126, 0-padded (no 0 when 12 long) */
@@ -36,7 +37,7 @@ typedef struct {
     uint16_t rsize, nslot;
     up_rec_t r[UP_PER_BANK];
 } up_bank_t;
-_Static_assert(sizeof(up_rec_t) == 192, "user preset record layout");
+_Static_assert(sizeof(up_rec_t) == 200, "user preset record layout");
 _Static_assert(P_COUNT <= UP_PMAX && P_COUNT < 128, "user preset record: P_COUNT");
 #ifdef UP_HOST
 static up_bank_t up_bank[UP_SLOTS / UP_PER_BANK];

@@ -189,7 +189,11 @@ VLEAD and the others before it). SLOOP 2.6 adds ten track parameters just before
 C, MIX; ANALOG's filter FTYPE; ESYNC; LFO 2's LSYNC, LTRIG, LPOL): P_COUNT 71, P_E0 63; and twelve globals (ids 33..44: CH1, CH2,
 CH3, OTHER for GLO > MIDI; SRC, LEVEL, TONE, MOVE, RATE, WHEN, DUCK for GLO > TEXTURE; BEND for GLO > MIDI 2):
 G_COUNT 45. An editor reads both from `INFO` and maps a patch file by its own count (61 or 71 values; `pCount`,
-`pE0` in the file). User preset records of 61 values load with the new parameters at their defaults. Backup object
+`pE0` in the file). User preset records of 61 values load with the new parameters at their defaults. FMtron 1.1
+adds four track parameters just before P_E0 (ids 63..66: SAT, WOW, FLUT, WEAR — the tape character):
+P_COUNT 75, P_E0 67, protocol 13. Projects become format 7 (3832 B; format 6 converts by id, the new
+parameters off). User preset records grow to 200 B ("UPB2"): older banks read as empty. Records of
+71 values map by count with the tape character at its defaults. Backup object
 10 holds the MIDI LEARN map and the GLO > MIDI settings (40 bytes; listed only when not the default).
 
 ## v2: live sync

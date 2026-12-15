@@ -6,7 +6,9 @@
  * the transport is stopped and nothing sounds) and comes back at power-on: SLOOP starts where you
  * left it.
  *
- * Formats: 6 ("FUN6", written, SLOOP 2.6): format 5 with the ten parameters of 2.6 (P_ITYPE .. P_LPOL, just
+ * Formats: 7 ("FUN7", written, FMtron 1.1): format 6 with the tape-character parameters (P_SAT .. P_WEAR, just
+ * before P_E0) in a byte each (3832 bytes, 8 spare); converted by id, the new parameters at their defaults (off),
+ * a lock on P_E0.. moved by 4. 6 ("FUN6", SLOOP 2.6): format 5 with the ten parameters of 2.6 (P_ITYPE .. P_LPOL, just
  * before P_E0: the INSERT, the ANALOG filter TYPE, ENV SYNC, LFO 2) in a byte each, and each step's nudge (6 bits)
  * and fill condition (2 bits) in one byte: format 5 was full (3840 bytes, one flash object), this is 3816.
  * Read and converted: 5 ("FUN5", SLOOP 2.4 .. 2.5: format 4 plus, per track, the nudge of each step (micro), NLOCK
@@ -24,7 +26,8 @@
 #ifndef UI_SMALL                 /* (2.7) compiled for size: not the audio path (gfx.c UI_SMALL); the host tests: nothing */
 #define UI_SMALL
 #endif
-#define PROJ_MAGIC 0x46554E36u                 /* "FUN6": format 5 + the 2.6 parameters, nudge and condition in a byte */
+#define PROJ_MAGIC 0x46554E37u                 /* "FUN7": format 6 + the tape-character parameters in a byte each */
+#define PROJ_MAGIC_V6 0x46554E36u              /* "FUN6": format 5 + the 2.6 parameters, nudge and condition in a byte */
 #define PROJ_MAGIC_V5 0x46554E35u              /* "FUN5": format 4 + per-step nudge, parameter locks, fill conditions (SLOOP 2.4) */
 #define PROJ_MAGIC_V4 0x46554E34u              /* "FUN4": four tracks, P_COUNT parameters each, 10-byte steps; read only */
 #define PROJ_MAGIC_V3 0x46554E33u              /* "FUN3": SLOOP 1.x; read only */
@@ -42,13 +45,13 @@
 _Static_assert(G_DRDLY == PROJ_NG && G_TXSRC == PROJ_NG + 5u,
                "the globals a project holds, then G_DRDLY (then 2.6's GLO > MIDI: settings of the FM-1)");
 _Static_assert(G_FXFADE == G_CLKOUT + 1u && G_COUNT == G_FXFADE + 1u, "G_FXFADE (2.7.2) is the last global, a setting of the FM-1");
-#define PROJ_NC6 ((uint32_t)P_ITYPE)           /* format 6: the parameters kept in 16 bits, P_LEVEL .. P_VLEAD (as 5), */
-#define PROJ_NX6 ((uint32_t)(P_E0 - P_ITYPE))  /* the 2.6 ones in a byte (0..127), then P_E0 .. P_E7 */
-_Static_assert(PROJ_NC6 == PROJ_NP_V5 - 8u && PROJ_NX6 == 10u, "format 6: format 5's parameters, then ten bytes");
+#define PROJ_NC6 ((uint32_t)P_ITYPE)           /* format 7: the parameters kept in 16 bits, P_LEVEL .. P_VLEAD (as 6), */
+#define PROJ_NX6 ((uint32_t)(P_E0 - P_ITYPE))  /* the 2.6 ones and FMtron's tape character in a byte (0..127), then P_E0 .. P_E7 */
+_Static_assert(PROJ_NC6 == PROJ_NP_V5 - 8u && PROJ_NX6 == 14u, "format 7: format 6's parameters, then fourteen bytes");
 typedef struct {                               /* one track; the drum track ignores engine / preset */
     int16_t p[PROJ_NC6];                       /* P_LEVEL .. P_VLEAD (pt_get, pt_set) */
     int16_t e[8];                              /* P_E0 .. P_E7 */
-    uint8_t x[PROJ_NX6];                       /* P_ITYPE .. P_LPOL (2.6) */
+    uint8_t x[PROJ_NX6];                       /* P_ITYPE .. P_LPOL (2.6), then P_SAT .. P_WEAR (FMtron) */
     uint8_t engine, preset;
     union {
         step_t step[NSTEP];
@@ -101,6 +104,25 @@ typedef struct {                               /* format 5, read only */
     proj_trk_v5_t t[NTRK];
     uint32_t sum;
 } project_v5_t;
+typedef struct {                               /* a track of format 6 (SLOOP 2.6 .. FMtron 1.0), read only */
+    int16_t p[PROJ_NP_V5 - 8u];                 /* P_LEVEL .. P_VLEAD (53) */
+    int16_t e[8];                              /* P_E0 .. P_E7 (those ids were 63..70 then) */
+    uint8_t x[10];                             /* P_ITYPE .. P_LPOL */
+    uint8_t engine, preset;
+    union {
+        step_t step[NSTEP];
+        dstep_t dstep[NSTEP];
+    };
+    uint8_t mf[NSTEP];
+    plock_t lock[NLOCK];
+} proj_trk_v6_t;
+typedef struct {                               /* format 6, read only */
+    uint32_t magic, size;
+    int16_t g[PROJ_NG];
+    uint8_t sel, drdly, rsv[2];
+    proj_trk_v6_t t[NTRK];
+    uint32_t sum;
+} project_v6_t;
 typedef struct {                               /* a track of format 4 (SLOOP 2.0 .. 2.3), read only */
     int16_t p[PROJ_NP_V4];
     uint8_t engine, preset;
@@ -148,8 +170,9 @@ typedef struct {                               /* format 1 (until 0.5 beta), rea
     uint32_t sum;
 } project_v1_t;
 _Static_assert(sizeof(project_v2_t) == 2552u && sizeof(project_v1_t) == 688u && sizeof(project_v3_t) == 2584u &&
-               sizeof(project_v4_t) == 3112u && sizeof(project_v5_t) == 3840u, "formats 1 / 2 / 3 / 4 / 5 as they were stored");
-_Static_assert(sizeof(project_t) <= 3840u, "format 6 fits one flash object (storage.c ST_PAYLOAD_MAX)");
+               sizeof(project_v4_t) == 3112u && sizeof(project_v5_t) == 3840u && sizeof(project_v6_t) == 3816u,
+               "formats 1 / 2 / 3 / 4 / 5 / 6 as they were stored");
+_Static_assert(sizeof(project_t) <= 3840u, "format 7 fits one flash object (storage.c ST_PAYLOAD_MAX)");
 project_t proj_slot[4] __attribute__((section(".noinit")));
 
 UI_SMALL static uint32_t proj_hash(const void *p, uint32_t n)   /* FNV-1a over n bytes */
@@ -243,7 +266,7 @@ UI_SMALL static void proj_trk_v2_to_v3(proj_trk_v3_t *d, const proj_trk_v2_t *s,
     memcpy(d->step, s->step, sizeof d->step);
 }
 
-/* a format 4 project (n bytes in *v4) -> slot q as format 6: the same, no nudge, no lock, no condition, no FILTER */
+/* a format 4 project (n bytes in *v4) -> slot q as format 7: the same, no nudge, no lock, no condition, no FILTER */
 UI_SMALL static int proj_from_v4(project_t *q, const project_v4_t *v4, int n)
 {
     uint32_t i;
@@ -270,7 +293,7 @@ UI_SMALL static int proj_from_v4(project_t *q, const project_v4_t *v4, int n)
     return 1;
 }
 
-/* a format 5 project (n bytes in *v5) -> slot q as format 6: by id, the 2.6 parameters at their defaults, each step's
+/* a format 5 project (n bytes in *v5) -> slot q as format 7: by id, the 2.6 parameters at their defaults, each step's
  * nudge and condition into its byte, the locks as they were (a lock on P_E0.. follows its parameter's new id) */
 UI_SMALL static int proj_from_v5(project_t *q, const project_v5_t *v5, int n)
 {
@@ -307,7 +330,43 @@ UI_SMALL static int proj_from_v5(project_t *q, const project_v5_t *v5, int n)
     return 1;
 }
 
-/* a format 3 project -> slot q as format 6 */
+/* a format 6 project (n bytes in *v6) -> slot q as format 7: by id, the tape-character bytes at their defaults
+ * (off), the rest as they were (a lock on P_E0.. follows its parameter's new id, +4) */
+UI_SMALL static int proj_from_v6(project_t *q, const project_v6_t *v6, int n)
+{
+    uint32_t i, k;
+    if (n != (int)sizeof *v6 || v6->magic != PROJ_MAGIC_V6 || v6->size != sizeof *v6 ||
+        v6->sum != proj_hash(v6, sizeof *v6 - 4u))
+        return 0;
+    memset(q, 0, sizeof *q);
+    q->magic = PROJ_MAGIC;
+    q->size = sizeof *q;
+    memcpy(q->g, v6->g, sizeof q->g);
+    q->sel = v6->sel;
+    q->drdly = v6->drdly;
+    memcpy(q->rsv, v6->rsv, sizeof q->rsv);     /* TEXTURE's bytes (proj_tx_get) ride along */
+    for (i = 0; i < NTRK; i++) {
+        const proj_trk_v6_t *s = &v6->t[i];
+        proj_trk_t *d = &q->t[i];
+        proj_trk_plain(d);                       /* the byte parameters at their defaults.. */
+        memcpy(d->p, s->p, sizeof d->p);
+        memcpy(d->e, s->e, sizeof d->e);
+        memcpy(d->x, s->x, 10u);                 /* .. then P_ITYPE..P_LPOL as stored (P_SAT..P_WEAR: off) */
+        d->engine = s->engine;
+        d->preset = s->preset;
+        memcpy(d->step, s->step, sizeof d->step);
+        memcpy(d->mf, s->mf, sizeof d->mf);
+        for (k = 0; k < NLOCK; k++) {
+            d->lock[k] = s->lock[k];
+            if (s->lock[k].step != LOCK_FREE && s->lock[k].param >= 63u)   /* P_E0.. of format 6 */
+                d->lock[k].param = (uint8_t)(s->lock[k].param + 4u);
+        }
+    }
+    q->sum = proj_sum(q);
+    return 1;
+}
+
+/* a format 3 project -> slot q as format 7 */
 UI_SMALL static void proj_from_v3_ok(project_t *q, const project_v3_t *v3)
 {
     uint32_t i;
@@ -330,7 +389,7 @@ UI_SMALL static int proj_from_v3(project_t *q, const project_v3_t *v3, int n)
 }
 
 static project_v3_t proj_v3_tmp;               /* (formats 1, 2: through format 3) */
-/* a format 2 project (n bytes in *v2) -> slot q as format 5 */
+/* a format 2 project (n bytes in *v2) -> slot q as format 7 */
 UI_SMALL static int proj_from_v2(project_t *q, const project_v2_t *v2, int n)
 {
     project_v3_t *v3 = &proj_v3_tmp;
@@ -347,7 +406,7 @@ UI_SMALL static int proj_from_v2(project_t *q, const project_v2_t *v2, int n)
     return 1;
 }
 
-/* a format 1 project (n bytes in *v1) -> slot q as format 5: the instrument becomes track 1,
+/* a format 1 project (n bytes in *v1) -> slot q as format 7: the instrument becomes track 1,
  * tracks 2..4 start empty (their sounds as at power-on) */
 UI_SMALL static int proj_from_v1(project_t *q, const project_v1_t *v1, int n)
 {
@@ -376,14 +435,15 @@ UI_SMALL static int proj_from_v1(project_t *q, const project_v1_t *v1, int n)
     return 1;
 }
 
-/* n bytes of a stored project (any format) -> slot q as format 5; 0 = not a project */
+/* n bytes of a stored project (any format) -> slot q as format 7; 0 = not a project */
 UI_SMALL static int proj_import(project_t *q, const void *b, int n)
 {
     if (n == (int)sizeof *q && proj_ok((const project_t *)b)) {
         memcpy(q, b, sizeof *q);
         return 1;
     }
-    return proj_from_v5(q, (const project_v5_t *)b, n) || proj_from_v4(q, (const project_v4_t *)b, n) ||
+    return proj_from_v6(q, (const project_v6_t *)b, n) || proj_from_v5(q, (const project_v5_t *)b, n) ||
+           proj_from_v4(q, (const project_v4_t *)b, n) ||
            proj_from_v3(q, (const project_v3_t *)b, n) ||
            proj_from_v2(q, (const project_v2_t *)b, n) || proj_from_v1(q, (const project_v1_t *)b, n);
 }

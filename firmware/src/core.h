@@ -88,6 +88,9 @@ enum {                          /* per-track parameters */
     P_FTYPE,                                   /* ANALOG's filter TYPE: LP (as before) / BP / HP (eng_analog.c) */
     P_ESYNC,                                   /* ENV SYNC: ATK DEC REL as note values of the tempo (voice.c) */
     P_LSYNC, P_LTRIG, P_LPOL,                  /* LFO 2: SYNC to the tempo, TRIG (NOTE / FREE), POL (BI / UNI) (voice.c) */
+    /* FMtron tape character (per track, 0..127 amounts, all default off): saturation, wow, flutter, wear.
+     * Kept in a project byte each (format 7, project.c), just before P_E0 like the 2.6 parameters. */
+    P_SAT, P_WOW, P_FLUT, P_WEAR,
     P_E0, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7,
     P_COUNT
 };
@@ -143,6 +146,8 @@ typedef struct {
     uint32_t ph[3];
     int32_t s[8];                /* engine state (filters, envs) */
     uint32_t age;
+    uint32_t tph_wow, tph_flut;  /* FMtron tape character: per-voice wow/flutter phases (each key its own transport) */
+    int32_t tjit;                /* .. and its smoothed wear pitch jitter */
 } voice_t;
 
 typedef struct {                 /* per-voice control-rate modulation, computed in voice.c */

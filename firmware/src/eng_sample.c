@@ -162,6 +162,12 @@ static void sample_note_on(track_t *t, voice_t *v)
     v->s[5] = 0;                 /* (after Clipper 1.2) no start delay (UNISON: sample_spread) */
     v->s[6] = zi == 0xFFFFu;     /* 1 = sample ended (one-shot); a kit key with no sound stays silent */
     v->s[7] = 0;                 /* lo-pass state */
+#ifdef FMTRON                                  /* tape character: each key is its own transport */
+    v->tph_wow = (uint32_t)v->age * 2654435761u;
+    v->tph_flut = (uint32_t)(v->age * 40503u) ^ 0x9E3779B9u;
+    v->ph[2] = (uint32_t)v->age * 22695477u + 1u;   /* the wear jitter's noise state */
+    v->tjit = 0;
+#endif
 }
 
 #ifndef SMP_STEP_MAX
@@ -186,6 +192,29 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     int32_t drv = p[P_E6], sh = bits / 10;
     vmod_t m0;
     stepq = stepq * vs / 1000u;                       /* varispeed: pitch and tape speed together */
+#ifdef FMTRON
+    {   /* tape character: wow (0.45 Hz) / flutter (6 Hz) / wear jitter pitch wobble on the step, block-rate.
+         * At 0 the step is exactly as before. sine_i is Q15; the shifts give +-52 / +-26 / +-13 cents at full. */
+        int32_t wow = p[P_WOW], flut = p[P_FLUT], wear = p[P_WEAR];
+        if (wow | flut | wear) {
+            int32_t mult = 1024;
+            if (wow) {
+                v->tph_wow += n * 43835u;             /* 0.45 Hz: Q32 turns per output sample at 44.1 kHz */
+                mult += (sine_i(v->tph_wow) * wow) >> 17;
+            }
+            if (flut) {
+                v->tph_flut += n * 584467u;           /* 6 Hz */
+                mult += (sine_i(v->tph_flut) * flut) >> 18;
+            }
+            if (wear) {
+                int32_t tg = (int32_t)(noise32((int32_t *)&v->ph[2]) >> 16) - 32768;
+                v->tjit += (tg - v->tjit) >> 4;       /* smoothed random walk, ~12 ms */
+                mult += (v->tjit * wear) >> 19;
+            }
+            stepq = stepq * (uint32_t)clamp(mult, 512, 1536) >> 10;
+        }
+    }
+#endif
     if (stepq > (lim > SMP_STEP_MAX ? lim : SMP_STEP_MAX))
         stepq = lim > SMP_STEP_MAX ? lim : SMP_STEP_MAX;
     if (v->s[6] || !z->n) {

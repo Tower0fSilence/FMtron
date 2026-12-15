@@ -28,7 +28,7 @@
 /* FMtron ships one sampled kit, the Cassette drums (the PERC set); 1..4 are the same samples with the
  * filter / drive / dust treatments SLOOP had. The synth and user kits are not part of the product. */
 #define DRUM_KITS 5u
-static const char *const DRUM_KIT_NAMES[] = {"CASSETTE", "DEEP", "TIGHT", "BRIGHT", "DUST"};
+static const char *const DRUM_KIT_NAMES[] = {"TAPE", "DEEP", "TIGHT", "BRIGHT", "DUST"};
 static const char *const DRUM_KIT_STYLES[] = {"TAPE", "SOFT", "PUNCHY", "BRIGHT", "DUSTY"};
 #else
 #define DRUM_KITS (DRUM_SYN + DSU_N)

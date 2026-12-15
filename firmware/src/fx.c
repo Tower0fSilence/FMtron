@@ -55,6 +55,48 @@ static void track_dist(track_t *t, int32_t *b, uint32_t n)
     }
 }
 
+/* FMtron tape character, per track (the TAPE page): saturation (after DIST), then wear.
+ * SAT: a drive into the same soft clipper, with make-up; at 0, bit-identical. */
+static void track_sat(track_t *t, int32_t *b, uint32_t n)
+{
+    int32_t d = t->p[P_SAT], i, g, mk;
+    if (!d)
+        return;
+    g = 4096 + d * d * 2;                                /* Q12 drive, as DIST's: 1x .. ~9x */
+    mk = 30000 - d * 120;
+    for (i = 0; i < (int32_t)n; i++) {
+        int32_t x = clamp(b[i], -230000, 230000);
+        b[i] = mulq15(softclip(MULQ12R(x, g, 2)), mk);
+    }
+}
+
+/* WEAR: oxide loss as random level dips and crackle pops (per track, its own noise state:
+ * the dual-core split in units_split must not see a shared rng draw). At 0, bit-identical. */
+static struct {
+    int32_t rng, drop, pop;
+} wear_st[NTRK] = { { 0x2545F491, 0, 0 }, { 0x1B873593, 0, 0 }, { 0x9E3779B9, 0, 0 }, { 0x85EBCA6B, 0, 0 } };
+static void track_wear(track_t *t, int32_t *b, uint32_t n)
+{
+    int32_t w = t->p[P_WEAR], i;
+    uint32_t ti = (uint32_t)(t - trk) % NTRK;
+    if (!w) {
+        wear_st[ti].drop = wear_st[ti].pop = 0;
+        return;
+    }
+    for (i = 0; i < (int32_t)n; i++) {
+        uint32_t u = noise32(&wear_st[ti].rng) & 0xFFFFu;
+        int32_t x = b[i];
+        if (u > 65535u - (uint32_t)(w >> 2))             /* a dropout: rare, ~16 ms deep dip */
+            wear_st[ti].drop = 32767;
+        wear_st[ti].drop -= wear_st[ti].drop >> 10;
+        x = mulq15(x, 32767 - ((wear_st[ti].drop >> 2) * w >> 5));
+        if (u > 65535u - (uint32_t)(w >> 1))             /* a crackle pop: a decaying click */
+            wear_st[ti].pop = (u & 0x100u) ? 9000 : -9000;
+        wear_st[ti].pop -= wear_st[ti].pop >> 4;
+        b[i] = x + ((wear_st[ti].pop * w) >> 7);
+    }
+}
+
 /* master: peak limiter in front of the soft clipper, a 35 ms hold then ~46 ms release (2.6), threshold where tanh is still nearly linear,
  * so chords get quieter instead of crushed. SLOOP 2.6: it looks one block ahead (lim_block): the output is the mix
  * CTL samples late (0.73 ms) and the gain glides over each block to what the loudest sample of it and of the next one
@@ -695,6 +737,8 @@ static void mix_part_run(track_t *t, uint32_t n, mixacc_t *mx, int32_t *b)
         int32_t ga = mulq15(g0, duck.g0), gb = mulq15(g1, duck.g1);   /* mute x duck, ramped over the block */
         xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);   /* sends: loud chords at a high LEVEL */
         track_dist(t, b, n);
+        track_sat(t, b, n);                              /* FMtron tape character (after DIST, before INSERT) */
+        track_wear(t, b, n);
         if (t->p[P_ITYPE] | t->ins_run) {
             track_insert(t, b, n);                      /* the INSERT (2.6): off, nothing */
             t->ins_res = (uint16_t)(b[n - 1u] < 0 ? (-b[n - 1u] > 65535 ? 65535 : -b[n - 1u])
