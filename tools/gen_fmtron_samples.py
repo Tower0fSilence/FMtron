@@ -171,6 +171,17 @@ MELLOTRON = [
     # Karoryfer CC0 libraries (release zips under extra/zips, unzipped under extra/):
     ("extra/bear-sax/Bear_Sax/Samples", "BARI SAX", "BK_LEAD", "", "looped"),
     ("extra/erhu/Samples/sus", "ERHU", "BK_LEAD", "", ""),
+    # second extra/ batch: Karoryfer War Tuba, FreePats drawbar organ + FSBS distorted guitar,
+    # VCSL ocean drum, and single-recording CC0 finds (whirly tube, tanpura, conch, sho slice, djembe)
+    ("extra/war-tuba/War_tuba/Samples", "WAR TUBA", "BK_BASS", "", "_ss_"),
+    ("extra/dist-guitar", "DIST GTR", "BK_KEYS", "", ""),
+    ("extra/drawbar", "DRAWBAR", "BK_ORGAN", "", ""),
+    ("extra/ocean-drum", "OCEAN", "BK_PAD", "", "Sus"),
+    ("extra/whirly", "WHIRLY", "BK_FX", "", ""),
+    ("extra/tanpura", "TANPURA", "BK_PLUCK", "", ""),
+    ("extra/conch", "CONCH", "BK_STAB", "", ""),
+    ("extra/sho", "SHO", "BK_PAD", "", ""),
+    ("extra/djembe", "DJEMBE", "BK_PLUCK", "", ""),
 ]
 
 # Default 12-instrument selection (high-quality build). Pick by name with --select.
