@@ -597,14 +597,14 @@ def pack_mellotron(x, sr):
             if sustain > 1e-9 and e > 0.5 * sustain:
                 attack = t
                 break
-        attack = max(int(0.12 * sr), min(int(1.0 * sr), attack))
+        attack = max(int(0.30 * sr), min(int(0.80 * sr), attack))
         # align to period
         p0, _pc0 = _detect_period(list(x), sr, start=max(0, attack - int(0.05*sr)))
         if p0 > 0:
-            attack = max(int(0.12 * sr), int(round(attack / p0)) * p0)
+            attack = max(int(0.30 * sr), int(round(attack / p0)) * p0)
         # FM fixed slot: keep total 40000 samples (20000B). Loop length varies with attack.
         loop_len = (int(MELLO_ATTACK_S * sr) + int(MELLO_LOOP_S * sr)) - attack
-        loop_len = max(int(0.5 * sr), loop_len)
+        loop_len = max(int(1.0 * sr), loop_len)
     xf = max(8, int(MELLO_XFADE_S * sr))
     if not x:
         raise ValueError("pack_mellotron: empty clip")
@@ -635,7 +635,7 @@ def pack_mellotron(x, sr):
             j = abs(math.log(h30 / p30)) if p30 > 1e-12 else 0.0
             if atk30 > 1e-12: j += 1.5 * abs(math.log(h30 / atk30))
             return j
-        lo_cand = max(jf0, attack // 2)
+        lo_cand = max(jf0, attack)
         hi_cand = min(attack + int(1.0 * sr), len(src) - loop_len)
         best_sc, best_o = None, attack
         for cand in range(lo_cand, max(lo_cand + 1, hi_cand + 1), 80):
@@ -749,15 +749,21 @@ def pack_mellotron(x, sr):
     if best_k > 0:
         loop_body = loop_body[best_k:] + loop_body[:best_k]
 
-    # micro de-click at the exact wrap boundary (rotation already aligned phase)
-    N = 8
-    for i in range(N):
-        t = (i + 1) / N
-        fo = 0.5 + 0.5 * math.cos(math.pi * t)
-        fi = 1.0 - fo
-        j = loop_len - N + i
-        # smooth the last few samples into the first few
-        loop_body[j] = loop_body[j] * fo + loop_body[i] * fi
+    # de-click: force boundary continuous (no step at wrap)
+    N = min(64, loop_len // 16)
+    if N > 4:
+        # make last sample approach first sample
+        for i in range(N):
+            t = (i + 1) / N
+            loop_body[loop_len - N + i] = loop_body[loop_len - N + i] * (1.0 - t) + loop_body[0] * t
+    # also smooth the first samples after boundary
+    M = min(64, loop_len // 16)
+    if M > 4:
+        s0 = loop_body[0]
+        s1 = loop_body[M]
+        for i in range(M):
+            t = i / M
+            loop_body[i] = s0 * (1.0 - t) + s1 * t
 
     # junction: wide crossfade attack tail into loop end predecessor
     jf = min(max(int(0.20 * sr), xf), attack, loop_len // 2)
