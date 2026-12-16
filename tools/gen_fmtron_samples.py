@@ -771,15 +771,12 @@ def pack_mellotron(x, sr, name=None):
     if best_k > 0:
         loop_body = loop_body[best_k:] + loop_body[:best_k]
 
-    # baked crossfade at wrap: blend loop end into loop start neighborhood.
-    # Keep start unchanged so the wrap lands on a continuous waveform segment.
-    N = min(128, max(32, (p * 2) if p and p > 0 else 64), loop_len // 8)
+    # micro de-click at wrap: land last samples exactly on loop start (no pop).
+    # Keep it tiny (<=1ms) to avoid audible flattening; rotation already aligned phase.
+    N = min(16, max(8, loop_len // 2000))
     for i in range(N):
         t = (i + 1) / N
-        # equal-power-ish blend: end -> start region
-        a = math.cos(t * math.pi * 0.5)
-        b = math.sin(t * math.pi * 0.5)
-        loop_body[loop_len - N + i] = loop_body[loop_len - N + i] * a + loop_body[i] * b
+        loop_body[loop_len - N + i] = loop_body[loop_len - N + i] * (1.0 - t) + loop_body[0] * t
 
     # junction: wide crossfade attack tail into loop end predecessor
     jf = min(max(int(0.20 * sr), xf), attack, loop_len // 2)

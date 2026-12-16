@@ -133,7 +133,9 @@ static inline int32_t sample_next(const smp_zone_t *z, voice_t *v, int loop)
     if (pos > z->le && z->looped && loop && (z->looped != SMP_LOOP_HELD || v->gate)) {   /* (HELD, let go: the tail) */
         /* Mellotron behavior: tape runs ~8 s total, then stops (no infinite loop). */
         uint32_t loop_len = (z->le > z->ls) ? (z->le - z->ls + 1u) : 1u;
-        uint32_t max_loops = (8u * (uint32_t)(z->rate >> 16) + loop_len - 1u) / loop_len;
+        uint32_t sr_hz = ((uint32_t)z->rate * 44100u) >> 16;
+        if (!sr_hz) sr_hz = 16000u;
+        uint32_t max_loops = (8u * sr_hz + loop_len - 1u) / loop_len;
         if (max_loops < 1u) max_loops = 1u;
         if ((uint32_t)(uint8_t)v->kill + 1u >= max_loops) {
             v->s[6] = 1; /* tape ran out */
