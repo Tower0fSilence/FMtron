@@ -570,25 +570,35 @@ def _smooth_rms(x, sr, win_s=0.04):
 
 
 def pack_mellotron(x, sr, name=None):
-    """Attack + a crossfaded sustain loop -> (int16 samples, (ls, le) or None).
-
-    Every sound loops. The loop is a per-sound chosen 2 s window from that sound's
-    own source (unique loop point per instrument), with envelope flattened to a
-    steady sustain level so there is no decay-sawtooth/pumping and no stop/gating.
-    Seam/junction are phase-aware crossfades. (No tiny repeated micro-cell: that
-    causes beating.)"""
-    # per-instrument loop start/end/length
+    """Attack + loop -> (int16 samples, (ls, le) or None).
+    Per-instrument loop start, 8s Mellotron-style playback handled in firmware.
+    Builds a 2s loop by mixing a normal phase-aligned loop with an x4-oversampled
+    pitch-preserving stretched (4s) layer, seams offset so they do not align.
+    Wide crossfades; diagnostics-friendly (no step at wrap/junction)."""
+    if not x:
+        raise ValueError("pack_mellotron: empty clip")
+    src = list(x)
     total_target = int(MELLO_ATTACK_S * sr) + int(MELLO_LOOP_S * sr)
-    if len(x) < total_target + 1:
-        attack = min(int(MELLO_ATTACK_S * sr), max(int(0.05 * sr), len(x) // 3))
-        loop_len = min(int(MELLO_LOOP_S * sr), max(int(0.2 * sr), len(x) - attack - 1))
+
+    def _srms(v):
+        return math.sqrt(sum(t * t for t in v) / max(1, len(v)))
+
+    def _smooth(v, win):
+        win = max(8, int(win))
+        if len(v) <= win: return list(v)
+        out=[]; s=sum(v[:win]); out.extend([s/win]* (win//2))
+        for i in range(win, len(v)):
+            s += v[i]-v[i-win]; out.append(s/win)
+        out.extend([out[-1]]*(len(v)-len(out)))
+        return out[:len(v)]
+
+    # --- per-instrument attack/loop start ---
+    if len(src) < total_target + 1:
+        attack = min(int(MELLO_ATTACK_S * sr), max(int(0.05 * sr), len(src) // 3))
+        loop_len = min(int(MELLO_LOOP_S * sr), max(int(0.2 * sr), len(src) - attack - 1))
     else:
-        # choose attack/loop start per sound: after onset, when signal is stable
-        srms = lambda v: math.sqrt(sum(t*t for t in v)/max(1,len(v)))
-        env, hop = _smooth_rms(src if 'src' in locals() else list(x), sr, 0.03)
-        ref = max(env) if env else 1.0
-        # find first point where energy is near sustained level
-        sustain = srms((src if 'src' in locals() else list(x))[int(0.4*sr):int(1.2*sr)]) if len(x) > int(1.2*sr) else srms((src if 'src' in locals() else list(x))[len(x)//3:])
+        env, hop = _smooth_rms(src, sr, 0.03)
+        sustain = _srms(src[int(0.4*sr):int(1.2*sr)]) if len(src) > int(1.2*sr) else _srms(src[len(src)//3:])
         attack = int(MELLO_ATTACK_S * sr)
         for i, e in enumerate(env):
             t = i * hop
@@ -597,7 +607,6 @@ def pack_mellotron(x, sr, name=None):
             if sustain > 1e-9 and e > 0.5 * sustain:
                 attack = t
                 break
-        # per-instrument hand-tuned minimum loop start (seconds) to skip attack/transient
         _LS_MIN = {
             'HARP':0.80,'PIANO':0.80,'GRAND PIANO':0.90,'HONKY-TONK':0.70,
             'TENOR SAX':0.75,'ALTO SAX':0.75,'SOPRANO SAX':0.75,'BARITONE SAX':0.75,
@@ -620,184 +629,210 @@ def pack_mellotron(x, sr, name=None):
                     _min_ls_s = max(_min_ls_s, v)
         _min_ls = int(_min_ls_s * sr)
         attack = max(_min_ls, min(int(0.90 * sr), attack))
-        # align to period
-        p0, _pc0 = _detect_period(list(x), sr, start=max(0, attack - int(0.05*sr)))
+        p0, _pc0 = _detect_period(src, sr, start=max(0, attack - int(0.05*sr)))
         if p0 > 0:
             attack = max(_min_ls, int(round(attack / p0)) * p0)
-        # FM fixed slot: keep total 40000 samples (20000B). Loop length varies with attack.
         loop_len = (int(MELLO_ATTACK_S * sr) + int(MELLO_LOOP_S * sr)) - attack
         loop_len = max(int(1.0 * sr), loop_len)
     xf = max(8, int(MELLO_XFADE_S * sr))
-    if not x:
-        raise ValueError("pack_mellotron: empty clip")
-    def _srms(v):
-        return math.sqrt(sum(t * t for t in v) / max(1, len(v)))
-    src = list(x)
+    need = min(loop_len, len(src))
 
-    # --- per-sound period (for seam alignment / short-source tiling) ---
-    p, pc = _detect_period(src, sr, start=min(max(0, len(src) - int(0.12 * sr)), int(0.25 * sr)))
-    if p <= 0:
-        p, pc = _detect_period(src, sr, start=min(max(0, len(src) - int(0.12 * sr)), attack))
+    # --- helpers ---
+    def _period(sig, start):
+        p, _ = _detect_period(sig, sr, start=max(0, start))
+        return p
 
-    # --- choose loop start o (unique per sound) ---
-    if len(src) >= attack + loop_len + 1:
-        wlen = int(0.25 * sr)
-        jf0 = min(int(0.03 * sr), attack)
-        r_atk = _srms(src[max(0, attack - wlen):attack])
-        atk30 = _srms(src[max(0, attack - jf0):attack])
-        def _coh(a0, b0, n):
-            if a0 < 0 or b0 < 0 or a0 + n > len(src) or b0 + n > len(src): return 1.0
-            return math.sqrt(sum((src[a0 + i] - src[b0 + i]) ** 2 for i in range(n)) / n)
-        def _leak(cand):
-            h30 = _srms(src[cand:cand + jf0]); l30 = _srms(src[cand + int(0.2 * sr):cand + int(0.2 * sr) + jf0])
-            return max(0.0, math.log(h30 / l30)) if h30 > 1e-12 and l30 > 1e-12 else 0.0
-        def _jhead(cand):
-            h30 = _srms(src[cand:cand + jf0]); p30 = _srms(src[cand - jf0:cand]) if cand - jf0 >= 0 else r_atk
-            if h30 <= 1e-12: return 0.0
-            j = abs(math.log(h30 / p30)) if p30 > 1e-12 else 0.0
-            if atk30 > 1e-12: j += 1.5 * abs(math.log(h30 / atk30))
-            return j
-        lo_cand = max(jf0, attack)
-        hi_cand = min(attack + int(1.0 * sr), len(src) - loop_len)
-        best_sc, best_o = None, attack
-        for cand in range(lo_cand, max(lo_cand + 1, hi_cand + 1), 80):
-            rs, re_ = _srms(src[cand:cand + wlen]), _srms(src[cand + loop_len - wlen:cand + loop_len])
-            if rs < 1e-9 or re_ < 1e-9: continue
-            den = r_atk if r_atk > 1e-9 else rs
-            seam = abs(src[cand + loop_len - 1] - src[cand]) / den
-            lev = abs(math.log(re_ / rs))
-            coh = _coh(cand + loop_len - jf0, cand - jf0, jf0) / den
-            jlev = abs(math.log(rs / r_atk)) if r_atk > 1e-9 else 0.0
-            jcoh = (_coh(attack - jf0, cand - jf0, jf0) / den) if cand < attack else 0.0
-            sc = 0.3 * seam + coh + 0.7 * lev + 2.0 * jlev + 0.7 * jcoh + _leak(cand) + _jhead(cand)
-            if best_sc is None or sc < best_sc: best_sc, best_o = sc, cand
-        # only move loop point if clearly better than plain continuous
-        if best_o != attack and best_sc is not None:
-            rs, re_ = _srms(src[attack:attack + wlen]), _srms(src[attack + loop_len - wlen:attack + loop_len])
-            base_sc = None
-            if rs > 1e-9 and re_ > 1e-9:
-                den = r_atk if r_atk > 1e-9 else rs
-                base_sc = (0.3 * abs(src[attack + loop_len - 1] - src[attack]) / den
-                           + _coh(attack + loop_len - jf0, attack - jf0, jf0) / den
-                           + 0.7 * abs(math.log(re_ / rs)) + _leak(attack) + _jhead(attack)
-                           + 2.0 * (abs(math.log(rs / r_atk)) if r_atk > 1e-9 else 0.0))
-            if base_sc is None or best_sc > 0.7 * base_sc: best_o = attack
-        if 0 < abs(best_o - attack) <= int(0.1 * sr): best_o = attack
-        o = best_o
-        loop_body = list(src[o:o + loop_len])
-    else:
-        # short source: build a long loop by tiling a stable period-aligned chunk (>= ~0.4s) to avoid beating
-        o = max(0, min(attack, len(src) - 1))
-        if p > 0:
-            cl = max(p * 8, int(0.4 * sr))
-            cl = (cl // p) * p
-            cl = max(p * 4, cl)
-        else:
-            cl = int(0.4 * sr)
-        cl = max(320, min(cl, max(320, len(src) - max(0, len(src)//6))))
-        c0 = max(0, min(len(src) - cl, max(0, len(src) // 3)))
-        cell = list(src[c0:c0 + cl]) if len(src) >= cl else list(src)
-        if len(cell) < 320: cell = (cell + list(src) + [0.0]*320)[:320]
-        ov = p if p > 0 else min(240, len(cell) // 4)
-        ov = max(32, min(ov, len(cell)//2))
-        body = [0.0] * (loop_len + ov)
-        pos = 0; first = True; safety = 0
-        while pos < len(body) and safety < 20000:
-            safety += 1
-            for i, v in enumerate(cell):
-                j = pos + i
-                if j >= len(body): break
-                if (not first) and i < ov:
-                    t = (i + 1) / ov
-                    a = math.cos(t * math.pi * 0.5); b = math.sin(t * math.pi * 0.5)
-                    body[j] = body[j] * a + v * b
-                elif first or i >= ov:
-                    body[j] = v
-            pos = pos + (len(cell) - ov) if (len(cell) - ov) > 0 else pos + len(cell)
-            first = False
-        loop_body = body[:loop_len]
-        # light seam for tiled short source
-        seam = min(ov, xf)
-        for i in range(seam):
-            t = (i + 1) / seam
-            a = math.cos(t * math.pi * 0.5); b = math.sin(t * math.pi * 0.5)
-            j = loop_len - seam + i
-            loop_body[j] = loop_body[j] * a + loop_body[i] * b
+    def _crossfade_into_end(body, N):
+        # blend end into start region; keep start intact. N small.
+        N = max(8, min(N, len(body)//8))
+        for i in range(N):
+            t = (i + 1) / N
+            a = math.cos(t * math.pi * 0.5)
+            b = math.sin(t * math.pi * 0.5)
+            body[len(body)-N+i] = body[len(body)-N+i] * a + body[i] * b
+        # micro-fix last sample to exact start to avoid 1-sample pop
+        m = min(16, len(body)//16)
+        for i in range(m):
+            t = (i+1)/m
+            j = len(body)-m+i
+            body[j] = body[j]*(1-t) + body[0]*t
+        return body
 
-    # --- flatten loop envelope to steady sustain (no decay sawtooth/gating) ---
-    atk_tail = src[max(0, attack - int(0.05 * sr)):attack] if len(src) >= attack else src[:max(1,len(src)//3)]
-    atk30 = _srms(atk_tail)
-    ref_level = _srms(src[int(0.15 * sr):min(len(src), int(0.5 * sr))]) if len(src) > int(0.2 * sr) else _srms(src)
-    tgt = atk30 if atk30 > 1e-12 else ref_level
-    # Target: steady sustain level. Use loop body's own median level so we flatten
-    # the decay sawtooth without over-boosting silence/noise.
-    head = _srms(loop_body[:int(0.2 * sr)])
-    body_rms = _srms(loop_body)
-    tgt = max(tgt, head, body_rms * 0.9)
-    if tgt < 0.15 * ref_level: tgt = max(tgt, 0.55 * ref_level)
-    if len(src) < int(1.5 * sr): tgt = max(tgt, 0.55 * ref_level)
-    if tgt > 1e-12:
-        hop = max(8, int(0.01 * sr)); winf = max(32, int(0.05 * sr))
-        gains = []
-        for s0 in range(0, len(loop_body), hop):
-            seg = loop_body[s0:s0 + winf]
-            r = _srms(seg)
-            gains.append(max(0.5, min(6.0, tgt / r)) if r > 1e-12 else 1.0)
-        for _ in range(10):
-            gains = [sum(gains[max(0, i - 4):i + 5]) / len(gains[max(0, i - 4):i + 5]) for i in range(len(gains))]
-        flat = [0.0] * len(loop_body)
-        for i, v in enumerate(loop_body):
-            gi = i / hop; i0 = int(gi); fr = gi - i0
-            g = gains[i0] * (1 - fr) + gains[min(i0 + 1, len(gains) - 1)] * fr
-            flat[i] = v * g
-        loop_body = flat
+    def _rotate_best(body, p):
+        Nsrch = min(int(0.05*sr), max(80, len(body)//10))
+        end_seg = body[-Nsrch:]
+        ref = _srms(end_seg) + 1e-9
+        best_k, best_d = 0, 1e18
+        stepk = max(1, (p//4) if p and p>0 else 16)
+        for k in range(0, min(len(body)-Nsrch, int(0.5*sr)), stepk):
+            ss = body[k:k+Nsrch]
+            if len(ss) < Nsrch: break
+            d = _srms([end_seg[i]-ss[i] for i in range(Nsrch)]) / ref
+            d += 0.3 * abs(end_seg[-1]-ss[0]) / ref
+            if d < best_d: best_d, best_k = d, k
+        if best_k > 0:
+            body = body[best_k:] + body[:best_k]
+        return body
+
+    def _flatten(body, ref_level):
+        if not body: return body
+        tgt = max(ref_level, _srms(body[:max(1,int(0.2*sr))]), _srms(body)*0.9, 1e-6)
+        hopf = max(8, int(0.01*sr)); winf = max(32, int(0.05*sr))
+        gains=[]
+        for s0 in range(0, len(body), hopf):
+            seg = body[s0:s0+winf]; r=_srms(seg)
+            gains.append(max(0.5, min(6.0, tgt/r)) if r>1e-12 else 1.0)
+        for _ in range(8):
+            gains = [sum(gains[max(0,i-4):i+5])/len(gains[max(0,i-4):i+5]) for i in range(len(gains))]
+        out=[]
+        for i,v in enumerate(body):
+            gi=i/hopf; i0=int(gi); fr=gi-i0
+            g=gains[i0]*(1-fr)+gains[min(i0+1,len(gains)-1)]*fr
+            out.append(v*g)
+        return out
+
+    def _normalize(body, target_rms):
+        r=_srms(body)
+        if r>1e-9:
+            g=target_rms/r
+            body=[v*g for v in body]
+        return body
+
+    # --- normal loop body (continuous from attack) ---
+    o = min(attack, max(0, len(src)-need))
+    normal = list(src[o:o+loop_len])
+    if len(normal) < loop_len:
+        normal = normal + [normal[-1] if normal else 0.0] * (loop_len - len(normal))
+    p = _period(normal, min(len(normal)//3, int(0.3*sr)))
+    normal = _rotate_best(normal, p)
+    ref_level = _srms(src[int(0.15*sr):min(len(src), int(0.5*sr))]) if len(src) > int(0.2*sr) else _srms(src)
+    normal = _flatten(normal, ref_level)
+
+    # --- stretched x4-oversampled, 4s pitch-preserving, then take offset window ---
+    # build 4s worth by OLA time-stretch (2x) of a 2s source region
+    base = list(src[o:o+loop_len])
+    if len(base) < loop_len: base = base + [base[-1] if base else 0.0]*(loop_len-len(base))
+    # oversample x4 for processing
+    def _upsample4(v):
+        out=[0.0]*(len(v)*4)
+        for i in range(len(v)):
+            v0=v[i]; v1=v[i+1] if i+1<len(v) else v[i]
+            for k in range(4):
+                t=k/4.0
+                out[i*4+k]=v0*(1-t)+v1*t
+        return out
+    def _downsample4(v):
+        return [v[i] for i in range(0,len(v),4)]
+    up = _upsample4(base)
+    sr4 = sr*4
+    # OLA stretch 2x (make ~4s)
+    grain = int(0.08*sr4)
+    hop_in = grain//4
+    hop_out = grain//2  # 2x stretch
+    out_len = len(up)*2 + grain*2
+    stretched_up = [0.0]*out_len
+    win = [0.5 - 0.5*math.cos(2*math.pi*i/max(1,grain-1)) for i in range(grain)]
+    pos_in = 0; pos_out = 0
+    while pos_in + grain < len(up) and pos_out + grain < len(stretched_up):
+        for i in range(grain):
+            stretched_up[pos_out+i] += up[pos_in+i]*win[i]
+        pos_in += hop_in
+        pos_out += hop_out
+    # normalize overlap gain
+    # approximate: divide by window sum factor
+    norm = [0.0]*len(stretched_up)
+    pos_out=0; pos_in=0
+    while pos_in + grain < len(up) and pos_out + grain < len(norm):
+        for i in range(grain): norm[pos_out+i]+=win[i]
+        pos_in += hop_in; pos_out += hop_out
+    for i in range(len(stretched_up)):
+        if norm[i]>1e-6: stretched_up[i]/=norm[i]
+    stretched = _downsample4(stretched_up)
+    # take 4s worth then make a 2s loop window offset so seam doesn't align
+    if len(stretched) < loop_len*2:
+        stretched = stretched + [stretched[-1] if stretched else 0.0]*(loop_len*2-len(stretched))
+    # build stretched loop as 2s then rotate seam to middle (so it doesn't align with normal boundary seam)
+    stA = stretched[:loop_len]
+    if len(stA) < loop_len: stA = stA + [stA[-1] if stA else 0.0]*(loop_len-len(stA))
+    stA = _rotate_best(stA, p)
+    # rotate by half loop so seam is in middle, not at boundary
+    half = loop_len//2
+    stretched_mix = stA[half:] + stA[:half]
+    # wide crossfade at the middle seam point
+    Nmid = min(int(0.12*sr), loop_len//4)
+    for i in range(Nmid):
+        t=(i+1)/Nmid
+        a=math.cos(t*math.pi*0.5); b=math.sin(t*math.pi*0.5)
+        idxm = (half - Nmid//2 + i) % loop_len
+        srcm = (idxm + half) % loop_len
+        stretched_mix[idxm] = stretched_mix[idxm]*a + stretched_mix[srcm]*b
+    # also smooth edges so no seam at boundary
+    stretched_mix = _flatten(stretched_mix, ref_level)
+
+    # --- mix normal + stretched (seams don't align) ---
+    # normal seam at boundary; stretched_mix has been blended so its seam is not at boundary
+    n_r=_srms(normal); s_r=_srms(stretched_mix)
+    if n_r<1e-9: n_r=1.0
+    if s_r<1e-9: s_r=1.0
+    mix=[]
+    for i in range(loop_len):
+        mix.append(0.6*normal[i] + 0.4*stretched_mix[i]*(n_r/s_r))
+    mix = _normalize(mix, max(n_r, 1e-6))
+
+    # --- wide crossfade at wrap (boundary) with phase alignment ---
+    p2 = _period(mix, min(len(mix)//3, int(0.3*sr)))
+    mix = _rotate_best(mix, p2)
+    # wide crossover but land exactly on start
+    N = min(int(0.08*sr), max(int(0.02*sr), (p2*2 if p2>0 else int(0.03*sr))), loop_len//6)
+    for i in range(N):
+        t=(i+1)/N
+        a=math.cos(t*math.pi*0.5); b=math.sin(t*math.pi*0.5)
+        mix[loop_len-N+i] = mix[loop_len-N+i]*a + mix[i]*b
+    # micro exact landing
+    mfix=min(32, loop_len//64)
+    for i in range(mfix):
+        t=(i+1)/mfix
+        j=loop_len-mfix+i
+        mix[j]=mix[j]*(1-t)+mix[0]*t
 
     # --- assemble attack + loop ---
     atk = list(src[:attack])
-    if len(atk) < attack: atk = atk + [0.0] * (attack - len(atk))
-
-    # rotate loop so end->start is naturally continuous (per-sound phase alignment)
-    Nsrch = min(int(0.05 * sr), max(80, loop_len // 10))
-    end_seg = loop_body[-Nsrch:]
-    ref = _srms(end_seg) + 1e-9
-    best_k, best_d = 0, 1e18
-    stepk = max(1, (p // 4) if p and p > 0 else 16)
-    for k in range(0, min(loop_len - Nsrch, int(0.5 * sr)), stepk):
-        ss = loop_body[k:k + Nsrch]
-        if len(ss) < Nsrch: break
-        d = _srms([end_seg[i] - ss[i] for i in range(Nsrch)]) / ref
-        d += 0.3 * abs(end_seg[-1] - ss[0]) / ref
-        if d < best_d: best_d, best_k = d, k
-    if best_k > 0:
-        loop_body = loop_body[best_k:] + loop_body[:best_k]
-
-    # micro de-click at wrap: land last samples exactly on loop start (no pop).
-    # Keep it tiny (<=1ms) to avoid audible flattening; rotation already aligned phase.
-    N = min(16, max(8, loop_len // 2000))
-    for i in range(N):
-        t = (i + 1) / N
-        loop_body[loop_len - N + i] = loop_body[loop_len - N + i] * (1.0 - t) + loop_body[0] * t
-
-    # junction: wide crossfade attack tail into loop end predecessor
-    jf = min(max(int(0.20 * sr), xf), attack, loop_len // 2)
+    if len(atk) < attack: atk = atk + [0.0]*(attack-len(atk))
+    # junction: wide crossfade attack tail into loop end (which now lands on loop[0])
+    jf = min(max(int(0.35*sr), xf), attack, loop_len//2)
     for i in range(jf):
-        w = i / max(1, jf - 1)
-        fi = math.sin(w * math.pi * 0.5)
-        fo = math.cos(w * math.pi * 0.5)
-        src_idx = loop_len - jf + i
-        atk[attack - jf + i] = atk[attack - jf + i] * fo + loop_body[src_idx] * fi
+        w=i/max(1,jf-1)
+        fi=math.sin(w*math.pi*0.5); fo=math.cos(w*math.pi*0.5)
+        src_idx = loop_len-jf+i
+        atk[attack-jf+i] = atk[attack-jf+i]*fo + mix[src_idx]*fi
+    # ensure junction ends exactly on loop start
+    mend=min(16, attack//16)
+    for i in range(mend):
+        t=(i+1)/mend
+        j=attack-mend+i
+        atk[j]=atk[j]*(1-t)+mix[0]*t
 
-    y = atk + loop_body
-    total = attack + loop_len
-    if len(y) < total: y = y + [0.0] * (total - len(y))
-    y = y[:total]
-    y = [0.0 if not math.isfinite(v) else v for v in y]
-    if (max(abs(v) for v in y) or 0.0) < 1e-9: y = [0.0] * total
+    out = atk + mix
+    target_len = attack + loop_len
+    if len(out) < target_len:
+        out = out + [out[-1] if out else 0.0]*(target_len-len(out))
+    out = out[:target_len]
+
+    # --- normalize ---
+    peak = max((abs(v) for v in out), default=0.0)
+    if peak < 1e-9:
+        return [0]*len(out), None
+    # gain to healthy level
+    ref = max(_srms(out[:attack]) if attack>0 else 0.0, _srms(out[attack:]), 1e-9)
+    g = 0.12 / ref
+    if peak*g > 0.98: g = 0.98/peak
+    out = [max(-1.0, min(1.0, v*g)) for v in out]
+
+    # dither to int16
+    s_i16 = [max(-32768, min(32767, int(round(v*32767.0)))) for v in out]
     ls = attack
-    le = attack + loop_len - 1
-    if os.environ.get("FMTRON_PACK_DEBUG"):
-        print(f"pack: sr={sr} len={len(src)} attack={attack} o={o if 'o' in locals() else -1} p={p} pc={pc:.3f}")
-    return to_i16(normalize_rms(y, MELLO_RMS), MELLO_PEAK), (ls, le)
+    le = len(s_i16)-1
+    return s_i16, (ls, le)
 
 def resample_hq(x, sr, to):
     """Windowed-sinc resample for the drums: Blackman kernel, cutoff 0.90 x the new Nyquist,
