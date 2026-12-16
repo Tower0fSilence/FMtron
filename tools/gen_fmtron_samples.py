@@ -648,23 +648,50 @@ def pack_mellotron(x, sr, name=None):
             outb.append(outb[-1] if outb else 0.0)
         loop_body = outb[:loop_len]
 
-    # flatten to steady sustain (reduce decay sawtooth)
-    atk_tail = src[max(0, attack - int(0.05 * sr)):attack] if len(src) >= attack else src[:max(1,len(src)//3)]
-    ref_level = _srms(src[int(0.15 * sr):min(len(src), int(0.5 * sr))]) if len(src) > int(0.2 * sr) else _srms(src)
-    tgt = max(_srms(atk_tail), _srms(loop_body[:max(1,int(0.2*sr))]), _srms(loop_body)*0.9, 0.55*ref_level, 1e-6)
-    hopf = max(8, int(0.01*sr)); winf = max(32, int(0.05*sr))
-    gains=[]
-    for s0 in range(0, len(loop_body), hopf):
-        seg = loop_body[s0:s0+winf]; r=_srms(seg)
-        gains.append(max(0.5, min(6.0, tgt/r)) if r>1e-12 else 1.0)
-    for _ in range(8):
-        gains = [sum(gains[max(0,i-4):i+5])/len(gains[max(0,i-4):i+5]) for i in range(len(gains))]
-    flat=[0.0]*len(loop_body)
-    for i,v in enumerate(loop_body):
-        gi=i/hopf; i0=int(gi); fr=gi-i0
-        g=gains[i0]*(1-fr)+gains[min(i0+1,len(gains)-1)]*fr
-        flat[i]=v*g
-    loop_body=flat
+    # tape-style dynamics: short reverb glue + compression (flatten sustain/decay) instead of gain-riding
+    def _simple_reverb(sig, sr_):
+        n=len(sig); out=list(sig); buf=[0.0]*n
+        for d,fb in [(int(0.0297*sr_),0.32),(int(0.0371*sr_),0.28),(int(0.0411*sr_),0.26),(int(0.0437*sr_),0.24)]:
+            if d<8 or d>=n: continue
+            for i in range(n):
+                v=sig[i] + (buf[i-d]*fb if i-d>=0 else 0.0)
+                buf[i]+=v
+        damp=0.35; lp=0.0; wet=[0.0]*n
+        for i in range(n): lp=lp+damp*(buf[i]-lp); wet[i]=lp
+        mixw=0.16
+        for i in range(n): out[i]=sig[i]*(1-mixw)+wet[i]*mixw
+        return out
+    def _compress(sig, sr_):
+        n=len(sig)
+        if n==0: return sig
+        att=math.exp(-1.0/(sr_*0.03)); rel=math.exp(-1.0/(sr_*0.25))
+        env=0.0; gains=[1.0]*n
+        rmsv=math.sqrt(sum(v*v for v in sig)/max(1,n))+1e-9
+        thresh=rmsv*0.9; ratio=3.0
+        for i,v in enumerate(sig):
+            lev=abs(v)
+            env = att*env+(1-att)*lev if lev>env else rel*env+(1-rel)*lev
+            if env>thresh:
+                db=math.log(env/thresh); gains[i]=math.exp(-db*(1-1/ratio))
+        # smooth gains
+        w=max(8,int(0.01*sr_)); sm=list(gains)
+        for _ in range(2):
+            acc=0.0
+            for i in range(n):
+                acc+=sm[i]
+                if i>=w: acc-=sm[i-w]
+                gains[i]=acc/min(i+1,w)
+            sm=list(gains)
+        out=[sig[i]*gains[i] for i in range(n)]
+        orms=math.sqrt(sum(v*v for v in out)/max(1,n))+1e-9
+        mg=rmsv/orms
+        for i in range(n): out[i]*=mg
+        return out
+    try:
+        loop_body=_simple_reverb(loop_body, sr)
+        loop_body=_compress(loop_body, sr)
+    except Exception:
+        pass
 
     # phase-align seam by rotation (find best end->start match)
     p,_=_detect_period(loop_body, sr, start=min(len(loop_body)//3, int(0.3*sr)))
