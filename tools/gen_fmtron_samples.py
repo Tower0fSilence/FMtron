@@ -626,34 +626,63 @@ def pack_mellotron(x, sr, name=None):
 
     xf = max(8, int(MELLO_XFADE_S * sr))
     o = min(attack, max(0, len(src) - loop_len))
-    loop_body = list(src[o:o+loop_len])
-    if len(loop_body) < loop_len:
-        # tile with crossfade if short
-        base = list(src[o:]) if o < len(src) else list(src)
-        if not base: base = [0.0]
-        # trim trailing near-silence so we don't loop dead air
-        if len(base) > int(0.2*sr):
-            base_rms = _srms(base) + 1e-9
-            be = len(base)
-            while be > int(0.2*sr) and _srms(base[be-int(0.02*sr):be]) < 0.05 * base_rms:
-                be -= int(0.01*sr)
-            base = base[:max(int(0.2*sr), be)]
-        outb=[]; pos=0
-        while len(outb) < loop_len:
-            chunk = base[:loop_len-len(outb)]
-            if not outb:
-                outb.extend(chunk)
-            else:
-                ov=min(xf, len(outb), len(chunk))
+    base = list(src[o:]) if o < len(src) else list(src)
+    if not base: base = [0.0]
+    # trim trailing near-silence so we don't loop dead air
+    if len(base) > int(0.2*sr):
+        base_rms = _srms(base) + 1e-9
+        be = len(base)
+        while be > int(0.2*sr) and _srms(base[be-int(0.02*sr):be]) < 0.05 * base_rms:
+            be -= int(0.01*sr)
+        base = base[:max(int(0.2*sr), be)]
+    # Ping-pong sustain: take a steady segment and alternate forward/backward.
+    # This avoids the "repeated chunk / delay" feel of forward-only looping.
+    seg_len = min(len(base), max(int(0.6*sr), loop_len // 2))
+    # pick steadiest window of seg_len
+    best_s = 0; best_sc = 1e18
+    step = max(1, int(0.02*sr))
+    if len(base) > seg_len:
+        for s0 in range(0, len(base) - seg_len + 1, step):
+            w = base[s0:s0+seg_len]
+            # score: prefer steady RMS and avoid silence
+            nseg = 6
+            rs = []
+            for k in range(nseg):
+                a = k*len(w)//nseg; b = (k+1)*len(w)//nseg
+                rs.append(_srms(w[a:b]))
+            meanr = sum(rs)/len(rs) + 1e-9
+            var = sum((r-meanr)**2 for r in rs)/len(rs)
+            sc = (var**0.5)/meanr - 0.3*meanr
+            if sc < best_sc:
+                best_sc, best_s = sc, s0
+    seg = base[best_s:best_s+seg_len]
+    if len(seg) < int(0.1*sr): seg = base[:max(int(0.1*sr), len(base))]
+    # build one ping-pong cycle (forward then backward, no duplicate endpoints)
+    rev = list(reversed(seg))
+    if len(rev) > 2: rev = rev[1:-1]
+    cycle = seg + rev
+    if len(cycle) < 2: cycle = seg if seg else [0.0]
+    # tile cycle to loop_len with smooth crossfades
+    outb = []
+    while len(outb) < loop_len:
+        remain = loop_len - len(outb)
+        chunk = cycle[:remain]
+        if not outb:
+            outb.extend(chunk)
+        else:
+            ov = min(max(xf, int(0.02*sr)), len(outb), len(chunk), max(8, len(chunk)//4))
+            if ov > 8:
                 for i in range(ov):
-                    t=(i+1)/ov
-                    a=math.cos(t*math.pi*0.5); b=math.sin(t*math.pi*0.5)
-                    outb[-ov+i]=outb[-ov+i]*a + chunk[i]*b
+                    t = (i+1)/ov
+                    a = math.cos(t*math.pi*0.5); b = math.sin(t*math.pi*0.5)
+                    outb[-ov+i] = outb[-ov+i]*a + chunk[i]*b
                 outb.extend(chunk[ov:])
-            if len(chunk) >= len(base): break
-        while len(outb) < loop_len:
-            outb.append(outb[-1] if outb else 0.0)
-        loop_body = outb[:loop_len]
+            else:
+                outb.extend(chunk)
+        if len(chunk) >= len(cycle):
+            # full cycle added; continue tiling
+            pass
+    loop_body = outb[:loop_len]
 
     # flatten to steady sustain (reduce decay sawtooth)
     atk_tail = src[max(0, attack - int(0.05 * sr)):attack] if len(src) >= attack else src[:max(1,len(src)//3)]
