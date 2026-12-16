@@ -724,13 +724,14 @@ def pack_mellotron(x, sr, name=None):
     # assemble attack + loop
     atk = list(src[:attack])
     if len(atk) < attack: atk = atk + [0.0]*(attack-len(atk))
-    jf = min(max(int(0.35*sr), xf), attack, loop_len//2)
+    # Junction: crossfade attack tail into LOOP START (not loop end) so transition is natural.
+    jf = min(max(int(0.20*sr), xf), attack, loop_len//2)
     for i in range(jf):
         w=i/max(1,jf-1)
         fi=math.sin(w*math.pi*0.5); fo=math.cos(w*math.pi*0.5)
-        src_idx = loop_len-jf+i
-        atk[attack-jf+i] = atk[attack-jf+i]*fo + loop_body[src_idx]*fi
-    mend=min(32, attack//16)
+        atk[attack-jf+i] = atk[attack-jf+i]*fo + loop_body[i]*fi
+    # exact continuity at junction: atk[-1] == loop_body[0]
+    mend=min(16, attack//16)
     for i in range(mend):
         t=(i+1)/mend
         j=attack-mend+i
