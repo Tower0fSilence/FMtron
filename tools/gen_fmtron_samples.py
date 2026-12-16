@@ -577,8 +577,34 @@ def pack_mellotron(x, sr):
     steady sustain level so there is no decay-sawtooth/pumping and no stop/gating.
     Seam/junction are phase-aware crossfades. (No tiny repeated micro-cell: that
     causes beating.)"""
-    attack = min(int(MELLO_ATTACK_S * sr), max(int(0.05 * sr), len(x) // 3)) if len(x) < int(MELLO_ATTACK_S * sr) + int(0.2 * sr) else int(MELLO_ATTACK_S * sr)
-    loop_len = min(int(MELLO_LOOP_S * sr), max(int(0.2 * sr), len(x) - attack - 1)) if len(x) < int(MELLO_ATTACK_S * sr) + int(MELLO_LOOP_S * sr) + 1 else int(MELLO_LOOP_S * sr)
+    # per-instrument loop start/end/length
+    total_target = int(MELLO_ATTACK_S * sr) + int(MELLO_LOOP_S * sr)
+    if len(x) < total_target + 1:
+        attack = min(int(MELLO_ATTACK_S * sr), max(int(0.05 * sr), len(x) // 3))
+        loop_len = min(int(MELLO_LOOP_S * sr), max(int(0.2 * sr), len(x) - attack - 1))
+    else:
+        # choose attack/loop start per sound: after onset, when signal is stable
+        srms = lambda v: math.sqrt(sum(t*t for t in v)/max(1,len(v)))
+        env, hop = _smooth_rms(src if 'src' in locals() else list(x), sr, 0.03)
+        ref = max(env) if env else 1.0
+        # find first point where energy is near sustained level
+        sustain = srms((src if 'src' in locals() else list(x))[int(0.4*sr):int(1.2*sr)]) if len(x) > int(1.2*sr) else srms((src if 'src' in locals() else list(x))[len(x)//3:])
+        attack = int(MELLO_ATTACK_S * sr)
+        for i, e in enumerate(env):
+            t = i * hop
+            if t < int(0.12 * sr): continue
+            if t > int(1.0 * sr): break
+            if sustain > 1e-9 and e > 0.5 * sustain:
+                attack = t
+                break
+        attack = max(int(0.12 * sr), min(int(1.0 * sr), attack))
+        # align to period
+        p0, _pc0 = _detect_period(list(x), sr, start=max(0, attack - int(0.05*sr)))
+        if p0 > 0:
+            attack = max(int(0.12 * sr), int(round(attack / p0)) * p0)
+        # FM fixed slot: keep total 40000 samples (20000B). Loop length varies with attack.
+        loop_len = (int(MELLO_ATTACK_S * sr) + int(MELLO_LOOP_S * sr)) - attack
+        loop_len = max(int(0.5 * sr), loop_len)
     xf = max(8, int(MELLO_XFADE_S * sr))
     if not x:
         raise ValueError("pack_mellotron: empty clip")
@@ -1060,7 +1086,7 @@ def main():
             z = allb.zones[i]
             nb = (z["n"] + 1) // 2
             blob = bytes(allb.blob[z["off"]:z["off"] + nb])
-            assets.append(dict(name=p["name"], cat=p["cat"], pred=z["pred"], idx=z["idx"], looped=bool(z["looped"]),
+            assets.append(dict(name=p["name"], cat=p["cat"], pred=z["pred"], idx=z["idx"], n=z["n"], ls=z["ls"], le=z["le"], looped=bool(z["looped"]),
                                bytes=len(blob), adpcm=base64.b64encode(blob).decode("ascii")))
         # The rhythm sections: every lane of every kit, packed to the uniform 2800 B lane size
         # (see drum_pcm), so the editor can patch any one kit over the base image's PERC set.

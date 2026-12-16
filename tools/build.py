@@ -342,7 +342,7 @@ def write_patch_map(syms):
         "product": PRODUCT,
         "instruments": n,
         "name_w": int(m.group(1)),
-        "zone_stride": 28, "zone_pred": 22, "zone_idx": 24,   # smp_zone_t (eng_sample.c asserts these)
+        "zone_stride": 28, "zone_off": 0, "zone_n": 4, "zone_ls": 8, "zone_le": 12, "zone_rate": 16, "zone_root16": 20, "zone_pred": 22, "zone_idx": 24, "zone_looped": 27,   # smp_zone_t (eng_sample.c asserts these)
         "bank_stride": 8, "bank_kind": 0,                    # ui.c BANK entry {uint8_t kind, e; const char *name}
         "app_xip": APP_XIP,
         "app_slot": APP_SLOT,

@@ -371,14 +371,17 @@ function patchFirmware(baseFwsc, choices, P, assets, drumKit) {
     const blob = b64(a.adpcm);
     app.set(blob, P.offsets.data + k * APP_BYTES);
     const zo = P.offsets.zones + k * P.zone_stride;
-    const dv = new DataView(app.buffer, app.byteOffset + zo + P.zone_pred, 2);
-    dv.setInt16(0, a.pred, true);
+    const dv = new DataView(app.buffer, app.byteOffset + zo, P.zone_stride);
+    if (P.zone_n != null) dv.setUint32(P.zone_n, a.n >>> 0, true);
+    if (P.zone_ls != null) dv.setUint32(P.zone_ls, a.ls >>> 0, true);
+    if (P.zone_le != null) dv.setUint32(P.zone_le, a.le >>> 0, true);
+    dv.setInt16(P.zone_pred, a.pred | 0, true);
     app[zo + P.zone_idx] = a.idx & 0xFF;
-    /* one-shot assets (decaying sources): clear the zone looped flag (last byte of the
-       28-byte zone) and set le to the slot end, so the tape plays once and stops */
+    if (P.zone_looped != null) app[zo + P.zone_looped] = a.looped ? 1 : 0;
+    /* one-shot assets (decaying sources): keep looped flag/points consistent */
     if (a.looped === false) {
-      app[zo + P.zone_stride - 1] = 0;
-      new DataView(app.buffer, app.byteOffset + zo + 12, 4).setUint32(0, 39999, true);
+      if (P.zone_looped != null) app[zo + P.zone_looped] = 0;
+      dv.setUint32(P.zone_le, (a.le != null ? a.le : (a.n ? a.n - 1 : 39999)) >>> 0, true);
     }
     const no = P.offsets.names + k * P.name_w;
     app.fill(0, no, no + P.name_w);
@@ -525,7 +528,7 @@ function packUserWav(samples, sr) {          /* Float32 [-1,1] mono -> {adpcm,pr
   const blob = new Uint8Array(20000); blob.set(enc.bytes);
   let bin = "";
   for (let i = 0; i < blob.length; i += 8192) bin += String.fromCharCode.apply(null, blob.subarray(i, i + 8192));
-  return { adpcmB64: btoa(bin), pred: enc.pred, idx: enc.idx, looped: ls < y.length };
+  return { adpcmB64: btoa(bin), pred: enc.pred, idx: enc.idx, n: y.length, ls: ls, le: le, looped: true };
 }
 async function decodeUserWav(file) {
   const buf = await file.arrayBuffer();
@@ -626,7 +629,7 @@ async function addUserFiles(files) {
       const clean = f.name.replace(/\.[^.]+$/, "");
       const name = slugName(clean, taken);
       taken.add(name.toLowerCase());
-      const asset = { name, cat: "BK_PAD", pred: pack.pred, idx: pack.idx, bytes: 20000, adpcm: pack.adpcmB64, user: true, srcName: f.name, looped: pack.looped };
+      const asset = { name, cat: "BK_PAD", pred: pack.pred, idx: pack.idx, n: pack.n, ls: pack.ls, le: pack.le, bytes: 20000, adpcm: pack.adpcmB64, user: true, srcName: f.name, looped: pack.looped };
       state.assets.instruments.push(asset);
       userAssets.set(name, asset);
       added++;
