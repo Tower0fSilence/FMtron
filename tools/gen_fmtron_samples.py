@@ -739,34 +739,32 @@ def pack_mellotron(x, sr):
     end_seg = loop_body[-Nsrch:]
     ref = _srms(end_seg) + 1e-9
     best_k, best_d = 0, 1e18
-    stepk = p if p and p > 0 else max(16, int(0.005 * sr))
+    stepk = max(1, (p // 4) if p and p > 0 else 16)
     for k in range(0, min(loop_len - Nsrch, int(0.5 * sr)), stepk):
         ss = loop_body[k:k + Nsrch]
         if len(ss) < Nsrch: break
         d = _srms([end_seg[i] - ss[i] for i in range(Nsrch)]) / ref
-        # also prefer small value jump
         d += 0.3 * abs(end_seg[-1] - ss[0]) / ref
         if d < best_d: best_d, best_k = d, k
     if best_k > 0:
         loop_body = loop_body[best_k:] + loop_body[:best_k]
 
-    # short equal-power seam crossfade (fixed-length safe: small N)
-    N = min(int(0.02 * sr), 320, loop_len // 8)
+    # micro de-click at the exact wrap boundary (rotation already aligned phase)
+    N = 8
     for i in range(N):
         t = (i + 1) / N
-        fo = math.cos(t * math.pi * 0.5)
-        fi = math.sin(t * math.pi * 0.5)
+        fo = 0.5 + 0.5 * math.cos(math.pi * t)
+        fi = 1.0 - fo
         j = loop_len - N + i
+        # smooth the last few samples into the first few
         loop_body[j] = loop_body[j] * fo + loop_body[i] * fi
 
-    # junction: wide crossfade attack tail into loop start predecessor
-    # make atk tail approach loop_body[-N..-1] so atk[-1]->loop_body[0] is smooth
-    jf = min(max(int(0.25 * sr), xf), attack, loop_len // 2)
+    # junction: wide crossfade attack tail into loop end predecessor
+    jf = min(max(int(0.20 * sr), xf), attack, loop_len // 2)
     for i in range(jf):
         w = i / max(1, jf - 1)
         fi = math.sin(w * math.pi * 0.5)
         fo = math.cos(w * math.pi * 0.5)
-        # blend attack toward the end of loop (predecessor of loop start)
         src_idx = loop_len - jf + i
         atk[attack - jf + i] = atk[attack - jf + i] * fo + loop_body[src_idx] * fi
 
