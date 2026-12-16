@@ -663,7 +663,7 @@ def pack_mellotron(x, sr, name=None):
     gains=[]
     for s0 in range(0, len(loop_body), hopf):
         seg = loop_body[s0:s0+winf]; r=_srms(seg)
-        gains.append(max(0.5, min(6.0, tgt/r)) if r>1e-12 else 1.0)
+        gains.append(max(0.45, min(8.0, tgt/r)) if r>1e-12 else 1.0)
     for _ in range(8):
         gains = [sum(gains[max(0,i-4):i+5])/len(gains[max(0,i-4):i+5]) for i in range(len(gains))]
     flat=[0.0]*len(loop_body)
@@ -691,7 +691,7 @@ def pack_mellotron(x, sr, name=None):
 
     # wrap: overlap-add tail into head for a smooth musical transition.
     # Tail crossfades into head over N samples (decay/swell back is OK if smooth).
-    N = min(max(int(0.30 * sr), 16), loop_len // 3)
+    N = min(max(int(0.40 * sr), 16), loop_len // 3)
     tail = loop_body[loop_len - N:loop_len]
     for i in range(N):
         t = i / max(1, N - 1)
