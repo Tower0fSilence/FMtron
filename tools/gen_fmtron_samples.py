@@ -682,33 +682,36 @@ def pack_mellotron(x, sr, name=None):
     if best_k > 0:
         loop_body = loop_body[best_k:] + loop_body[:best_k]
 
-    # wide crossfade at wrap: blend end into start, then exact landing on start
-    N = min(int(0.12*sr), max(int(0.04*sr), (p*4 if p and p>0 else int(0.06*sr))), loop_len//4)
+    # wrap: overlap-add tail into head (tiny N) for value continuity at wrap.
+    # N kept minimal (1ms) to avoid slope distortion; seam search already aligned end~=start.
+    N = min(max(16, int(0.001 * sr)), loop_len // 4)
+    tail = loop_body[loop_len - N:loop_len]
     for i in range(N):
-        t=(i+1)/N
-        a=math.cos(t*math.pi*0.5); b=math.sin(t*math.pi*0.5)
-        loop_body[loop_len-N+i] = loop_body[loop_len-N+i]*a + loop_body[i]*b
-    mfix=min(32, loop_len//64)
-    for i in range(mfix):
-        t=(i+1)/mfix
-        j=loop_len-mfix+i
-        loop_body[j]=loop_body[j]*(1-t)+loop_body[0]*t
+        t = i / max(1, N - 1)
+        fo = math.cos(t * math.pi * 0.5)  # 1->0
+        fi = math.sin(t * math.pi * 0.5)  # 0->1
+        loop_body[i] = tail[i] * fo + loop_body[i] * fi
+    actual_loop_len = loop_len - N
+    loop_body_play = loop_body[:actual_loop_len]
+    pad = loop_len - len(loop_body_play)
+    if pad > 0:
+        loop_body = loop_body_play + loop_body_play[:pad]
+    else:
+        loop_body = loop_body_play
+    loop_len_play = actual_loop_len
 
     # assemble attack + loop
     atk = list(src[:attack])
     if len(atk) < attack: atk = atk + [0.0]*(attack-len(atk))
-    # Junction: crossfade attack tail into LOOP START (not loop end) so transition is natural.
-    jf = min(max(int(0.20*sr), xf), attack, loop_len//2)
-    for i in range(jf):
-        w=i/max(1,jf-1)
-        fi=math.sin(w*math.pi*0.5); fo=math.cos(w*math.pi*0.5)
-        atk[attack-jf+i] = atk[attack-jf+i]*fo + loop_body[i]*fi
-    # exact continuity at junction: atk[-1] == loop_body[0]
-    mend=min(16, attack//16)
-    for i in range(mend):
-        t=(i+1)/mend
-        j=attack-mend+i
-        atk[j]=atk[j]*(1-t)+loop_body[0]*t
+    # junction: slope-matched micro blend (no big crossfade) so attack leads into loop_body[0]
+    slope0 = (loop_body[1] - loop_body[0]) if len(loop_body) > 1 else 0.0
+    M = min(max(16, int(0.004 * sr)), attack // 4, max(1, len(loop_body) // 4))
+    for i in range(M):
+        j = attack - M + i
+        t = (i + 1) / M
+        dist = attack - j  # M..1
+        target = loop_body[0] - slope0 * dist
+        atk[j] = atk[j] * (1.0 - t) + target * t
 
     out = atk + loop_body
     target_len = attack + loop_len
@@ -725,7 +728,8 @@ def pack_mellotron(x, sr, name=None):
     out = [max(-1.0, min(1.0, v*g)) for v in out]
     s_i16 = [max(-32768, min(32767, int(round(v*32767.0)))) for v in out]
     ls = attack
-    le = len(s_i16)-1
+    actual_ll = loop_len_play if 'loop_len_play' in locals() else len(loop_body)
+    le = min(len(s_i16) - 1, ls + actual_ll - 1)
     return s_i16, (ls, le)
 
 def resample_hq(x, sr, to):
