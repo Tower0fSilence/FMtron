@@ -533,26 +533,6 @@ def drum_pcm(path, peak_db):
     return s_i16
 
 
-def _envelope_decays(x, sr):
-    """True if the envelope decays away (Vibe's rule, plus short-clip form): looping such a
-    source repeats its attack transient every 2 s (envelope sawtooth + morph pre-rise --
-    the dominant audible seam on plucked/piano/percussive instruments), so they pack as
-    one-shots instead (zero-padded to the fixed slot in pack_mellotron)."""
-    def _r(v):
-        return math.sqrt(sum(t * t for t in v) / max(1, len(v)))
-    a, b, c, d = int(0.45 * sr), int(0.75 * sr), int(1.15 * sr), int(1.45 * sr)
-    if len(x) >= d:
-        e = _r(x[a:b]); l = _r(x[c:d])
-        return e > 1e-9 and l < 0.35 * e
-    if len(x) >= int(1.0 * sr):
-        e = _r(x[a:b]); l = _r(x[int(0.85 * sr):])
-        return e > 1e-9 and l < 0.35 * e
-    if len(x) >= int(0.2 * sr):
-        e = _r(x[:len(x) // 3]); l = _r(x[-len(x) // 5:])
-        return e > 1e-9 and l < 0.35 * e
-    return False
-
-
 def pack_mellotron(x, sr):
     """Attack + a crossfaded sustain loop -> (int16 samples, (ls, le) or None).
 
@@ -562,21 +542,13 @@ def pack_mellotron(x, sr):
     the jumps are continuous (details at the splice code below). Every
     instrument uses this fixed geometry
     (short clips are tiled to fill it, below): editor slots are exactly
-    attack+loop. Decaying sources instead pack as one-shots zero-padded to
-    the same slot size (looped=False; the editor patches the zone flag).
+    attack+loop. Every source loops (short clips tiled below); loop envelopes
+    are flattened to the attack-tail level below, so nothing sustains-then-stops.
     """
 
     attack = int(MELLO_ATTACK_S * sr)
     loop_len = int(MELLO_LOOP_S * sr)
     xf = max(8, int(MELLO_XFADE_S * sr))
-    if _envelope_decays(x, sr):
-        s = list(x[:attack + loop_len])
-        if len(s) == attack + loop_len:   # truncated mid-decay: fade the cut
-            fade = min(int(0.05 * sr), len(s) // 2)
-            for i in range(fade):
-                s[-fade + i] *= 0.5 * (1.0 + math.cos(math.pi * (i + 1) / fade))
-        s += [0.0] * (attack + loop_len - len(s))
-        return to_i16(normalize_rms(s, MELLO_RMS), MELLO_PEAK), None
     if len(x) < attack + loop_len + 1:
         # A short clip (a mallet hit, a kalimba note) is tiled with 10 ms crossfaded joins to fill
         # the fixed tape geometry: editor slots are exactly attack+loop (20000 B, loop start =
@@ -610,6 +582,7 @@ def pack_mellotron(x, sr):
         return math.sqrt(sum(t * t for t in v) / max(1, len(v)))
     o = attack
     jf_chosen = None
+    flat = None; ext0 = 0
     if len(x) >= attack + loop_len:
         # Score (lower better): wrap coherence (loop-end segment vs the segment that precedes the
         # loop head: phase match at the splice) + envelope flatness over the loop (no sawtooth
@@ -818,9 +791,31 @@ def pack_mellotron(x, sr):
         if sim_best is not None and base_sim is not None and sim_best < 0.8 * base_sim:
             best_o, xf, jf_chosen = sim_pair
         o = best_o
+        # Envelope flattening: sustain the loop at attack-tail level (uniform policy --
+        # decaying loops otherwise repeat their decay as a level sawtooth at every wrap,
+        # and gating only some decaying instruments stops them inconsistently). Partial
+        # (sqrt) flattening toward the 30 ms attack-tail level, gains heavily smoothed
+        # so no gain slope lands on a splice; the junction morph targets the same
+        # flattened field, so both splices stay exact.
+        flat_tgt = atk30 if atk30 > 1e-12 else r_atk
+        if flat_tgt > 1e-12:
+            ext0 = max(0, o - 3200)
+            ext = x[ext0:o + loop_len]
+            hop = max(8, int(0.01 * sr)); winf = max(32, int(0.05 * sr))
+            gains = []
+            for s0 in range(0, len(ext), hop):
+                r = _srms(ext[s0:s0 + winf])
+                gains.append(math.sqrt(max(0.45, min(2.2, flat_tgt / r))) if r > 1e-12 else 1.0)
+            for _ in range(6):
+                gains = [sum(gains[max(0, i - 2):i + 3]) / len(gains[max(0, i - 2):i + 3]) for i in range(len(gains))]
+            flat = []
+            for i, v in enumerate(ext):
+                gi = i / hop; i0 = int(gi); fr = gi - i0
+                g = gains[i0] * (1 - fr) + gains[min(i0 + 1, len(gains) - 1)] * fr
+                flat.append(v * g)
     if os.environ.get("FMTRON_PACK_DEBUG"):
         print(f"pack: sr={sr} len={len(x)} attack={attack} o={o} loop_len={loop_len} xf={xf}")
-    y = list(x[:attack]) + list(x[o:o + loop_len])
+    y = list(x[:attack]) + list(flat[o - ext0:o - ext0 + loop_len] if flat is not None else x[o:o + loop_len])
     ls = attack
     le = attack + loop_len - 1
     if o != attack:
@@ -829,11 +824,12 @@ def pack_mellotron(x, sr):
         # the loop head's exact natural predecessor (no step, no level jump at the splice).
         # Applies for o > attack too (loop head taken from later in the file).
         jf = jf_chosen if jf_chosen else min(xf, attack, o)   # stage B chooses junction length independently of seam xf
+        pred_src = flat[o - jf - ext0:o - ext0] if flat is not None else x[o - jf:o]
         for i in range(jf):
             t = (i + 1) / jf
             a = math.cos(t * math.pi * 0.5)
             b = math.sin(t * math.pi * 0.5)
-            y[attack - jf + i] = y[attack - jf + i] * a + x[o - jf + i] * b
+            y[attack - jf + i] = y[attack - jf + i] * a + pred_src[i] * b
     # Seam crossfade over the last xf samples (per-sample xf, stage B; equal-power): morph the loop end into the
     # segment preceding the loop head, UNSCALED, so the last stored sample is that segment's
     # final sample: the wrap step le->ls is then the natural waveform step (no click), and the
