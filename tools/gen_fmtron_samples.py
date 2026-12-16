@@ -625,39 +625,90 @@ def pack_mellotron(x, sr, name=None):
         loop_len = max(int(1.0 * sr), loop_len)
 
     xf = max(8, int(MELLO_XFADE_S * sr))
-    o = min(attack, max(0, len(src) - loop_len))
-    loop_body = list(src[o:o+loop_len])
-    if len(loop_body) < loop_len:
-        # tile with crossfade if short
-        base = list(src[o:]) if o < len(src) else list(src)
-        if not base: base = [0.0]
-        outb=[]; pos=0
-        while len(outb) < loop_len:
-            chunk = base[:loop_len-len(outb)]
-            if not outb:
-                outb.extend(chunk)
+    # --- ADSR-ish sustain window selection ---
+    # Skip attack/early decay; loop the sustain. For decaying instruments this
+    # picks the most stable post-decay region and the seam crossfade makes the
+    # decay->sustain transition musical (user: decaying/sustaining again is OK).
+    env_win = max(32, int(0.02 * sr))
+    env_hop = max(8, int(0.005 * sr))
+    env = []
+    for i in range(0, len(src), env_hop):
+        seg = src[i:i+env_win]
+        env.append(_srms(seg) if seg else 0.0)
+    peak_env = max(env) if env else 0.0
+    peak_i = env.index(peak_env) if env else 0
+    sustain_start_samp = min(attack, len(src)//2)
+    if peak_env > 1e-9:
+        stable = 0
+        look_after = peak_i + int(0.03*sr/env_hop)
+        for j in range(look_after, max(look_after, len(env)-2)):
+            if j >= len(env): break
+            tpos = j * env_hop
+            if tpos < int(0.12*sr): continue
+            j2 = min(len(env)-1, j + int(0.05*sr/env_hop))
+            slope = (env[j2] - env[j]) / max(1e-9, peak_env)
+            if env[j] < 0.05*peak_env:
+                continue
+            if slope > -0.18:
+                stable += 1
             else:
-                ov=min(xf, len(outb), len(chunk))
-                for i in range(ov):
-                    t=(i+1)/ov
-                    a=math.cos(t*math.pi*0.5); b=math.sin(t*math.pi*0.5)
-                    outb[-ov+i]=outb[-ov+i]*a + chunk[i]*b
-                outb.extend(chunk[ov:])
-            if len(chunk) >= len(base): break
+                stable = 0
+            if stable >= 4:
+                sustain_start_samp = j * env_hop
+                break
+        else:
+            sustain_start_samp = max(attack, (peak_i * env_hop) + int(0.2*sr))
+    sustain_start_samp = max(int(0.10*sr), min(sustain_start_samp, max(int(0.10*sr), len(src) - int(0.3*sr))))
+    sustain_end_samp = len(src)
+    for j in range(len(env)-1, peak_i, -1):
+        if env[j] > 0.06*peak_env:
+            sustain_end_samp = min(len(src), j * env_hop + env_win)
+            break
+    if sustain_end_samp - sustain_start_samp < int(0.2*sr):
+        sustain_start_samp = min(attack, max(0, len(src)//3))
+        sustain_end_samp = len(src)
+
+    xf = max(8, int(MELLO_XFADE_S * sr))
+    o = sustain_start_samp
+    avail = list(src[o:sustain_end_samp])
+    if len(avail) < int(0.05*sr):
+        avail = list(src[o:]) if o < len(src) else list(src)
+    if not avail: avail = [0.0]
+    if len(avail) >= loop_len:
+        loop_body = avail[:loop_len]
+    else:
+        # tile the sustain region to fill loop_len with smooth crossfades
+        base = avail
+        be = len(base)
+        base_rms = _srms(base) + 1e-9
+        while be > int(0.1*sr) and _srms(base[be-int(0.02*sr):be]) < 0.05*base_rms:
+            be -= int(0.01*sr)
+        base = base[:max(int(0.1*sr), be)]
+        outb = list(base)
         while len(outb) < loop_len:
-            outb.append(outb[-1] if outb else 0.0)
+            remain = loop_len - len(outb)
+            chunk = base[:remain]
+            ov = min(max(xf, int(0.08*sr)), len(outb), len(chunk), max(8, len(chunk)//4))
+            if ov > 8:
+                for i in range(ov):
+                    tt = (i+1)/ov
+                    a = math.cos(tt*math.pi*0.5); b = math.sin(tt*math.pi*0.5)
+                    outb[-ov+i] = outb[-ov+i]*a + chunk[i]*b
+                outb.extend(chunk[ov:])
+            else:
+                outb.extend(chunk)
         loop_body = outb[:loop_len]
 
     # flatten to steady sustain (reduce decay sawtooth)
     atk_tail = src[max(0, attack - int(0.05 * sr)):attack] if len(src) >= attack else src[:max(1,len(src)//3)]
     ref_level = _srms(src[int(0.15 * sr):min(len(src), int(0.5 * sr))]) if len(src) > int(0.2 * sr) else _srms(src)
-    tgt = max(_srms(atk_tail), _srms(loop_body[:max(1,int(0.2*sr))]), _srms(loop_body)*0.9, 0.55*ref_level, 1e-6)
+    tgt = max(_srms(loop_body[:max(1,int(0.2*sr))]), _srms(loop_body)*0.95, 0.45*ref_level, 1e-6)
     hopf = max(8, int(0.01*sr)); winf = max(32, int(0.05*sr))
     gains=[]
     for s0 in range(0, len(loop_body), hopf):
         seg = loop_body[s0:s0+winf]; r=_srms(seg)
-        gains.append(max(0.5, min(6.0, tgt/r)) if r>1e-12 else 1.0)
-    for _ in range(8):
+        gains.append(max(0.55, min(4.5, tgt/r)) if r>1e-12 else 1.0)
+    for _ in range(6):
         gains = [sum(gains[max(0,i-4):i+5])/len(gains[max(0,i-4):i+5]) for i in range(len(gains))]
     flat=[0.0]*len(loop_body)
     for i,v in enumerate(loop_body):
@@ -682,9 +733,10 @@ def pack_mellotron(x, sr, name=None):
     if best_k > 0:
         loop_body = loop_body[best_k:] + loop_body[:best_k]
 
-    # wrap: overlap-add tail into head (tiny N) for value continuity at wrap.
-    # N kept minimal (1ms) to avoid slope distortion; seam search already aligned end~=start.
-    N = min(max(16, int(0.001 * sr)), loop_len // 4)
+    # wrap: overlap-add tail into head for a smooth musical transition.
+    # Tail (end of loop) crossfades into head (start) over N samples so the loop
+    # can decay/swell naturally while the seam stays continuous.
+    N = min(max(int(0.35 * sr), int(0.015 * sr)), loop_len // 3)
     tail = loop_body[loop_len - N:loop_len]
     for i in range(N):
         t = i / max(1, N - 1)
