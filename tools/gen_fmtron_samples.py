@@ -569,7 +569,7 @@ def _smooth_rms(x, sr, win_s=0.04):
     return out, hop
 
 
-def pack_mellotron(x, sr):
+def pack_mellotron(x, sr, name=None):
     """Attack + a crossfaded sustain loop -> (int16 samples, (ls, le) or None).
 
     Every sound loops. The loop is a per-sound chosen 2 s window from that sound's
@@ -597,11 +597,33 @@ def pack_mellotron(x, sr):
             if sustain > 1e-9 and e > 0.5 * sustain:
                 attack = t
                 break
-        attack = max(int(0.30 * sr), min(int(0.80 * sr), attack))
+        # per-instrument hand-tuned minimum loop start (seconds) to skip attack/transient
+        _LS_MIN = {
+            'HARP':0.80,'PIANO':0.80,'GRAND PIANO':0.90,'HONKY-TONK':0.70,
+            'TENOR SAX':0.75,'ALTO SAX':0.75,'SOPRANO SAX':0.75,'BARITONE SAX':0.75,
+            'CLARINET':0.70,'OBOE':0.70,'BASSOON':0.70,'FLUTE':0.60,'OBOE FLUTE':0.60,
+            'VIOLINS':0.70,'VIOLAS':0.70,'CELLOS':0.70,'STRING ENSEMBLE':0.70,'PIZZ SOLO':0.60,
+            'TRUMPET':0.70,'TROMBONE':0.70,'FRENCH HORN':0.70,'TUBA':0.70,'BRASS SECTION':0.70,
+            'GUITAR':0.70,'STEEL GUITAR':0.70,'NYLON GUITAR':0.70,'BASS':0.60,
+            'VIBES':0.50,'GLOCK':0.25,'MARIMBA':0.50,'XYLOPHONE':0.45,'CELESTA':0.45,
+            'MUSIC BOX':0.50,'KALIMBA':0.60,'STEEL DRUM':0.50,'HARP LUTE':0.70,'KOTO':0.60,'SITAR':0.70,
+            'ORGAN':0.40,'PIPE ORGAN':0.40,'ACCORDION':0.50,'CONCERTINA':0.50,'HARMONICA':0.50,
+            'BANDONEON':0.50,'OUD':0.60,'SHAMISEN':0.50,
+            'CHOIR':0.60,'GIRLS CHOIR':0.60,'WIND CHOIR':0.60,
+            'SAW':0.50,'SINE':0.20,'SQUARE':0.20,'GLASS':0.50,'BELL':0.50,'GONG':0.40,'ECHO':0.50,
+        }
+        _min_ls_s = 0.35
+        if name:
+            nm = str(name).upper()
+            for k,v in _LS_MIN.items():
+                if k == nm or k in nm or nm in k:
+                    _min_ls_s = max(_min_ls_s, v)
+        _min_ls = int(_min_ls_s * sr)
+        attack = max(_min_ls, min(int(0.90 * sr), attack))
         # align to period
         p0, _pc0 = _detect_period(list(x), sr, start=max(0, attack - int(0.05*sr)))
         if p0 > 0:
-            attack = max(int(0.30 * sr), int(round(attack / p0)) * p0)
+            attack = max(_min_ls, int(round(attack / p0)) * p0)
         # FM fixed slot: keep total 40000 samples (20000B). Loop length varies with attack.
         loop_len = (int(MELLO_ATTACK_S * sr) + int(MELLO_LOOP_S * sr)) - attack
         loop_len = max(int(1.0 * sr), loop_len)
@@ -749,21 +771,15 @@ def pack_mellotron(x, sr):
     if best_k > 0:
         loop_body = loop_body[best_k:] + loop_body[:best_k]
 
-    # de-click: force boundary continuous (no step at wrap)
-    N = min(64, loop_len // 16)
-    if N > 4:
-        # make last sample approach first sample
-        for i in range(N):
-            t = (i + 1) / N
-            loop_body[loop_len - N + i] = loop_body[loop_len - N + i] * (1.0 - t) + loop_body[0] * t
-    # also smooth the first samples after boundary
-    M = min(64, loop_len // 16)
-    if M > 4:
-        s0 = loop_body[0]
-        s1 = loop_body[M]
-        for i in range(M):
-            t = i / M
-            loop_body[i] = s0 * (1.0 - t) + s1 * t
+    # baked crossfade at wrap: blend loop end into loop start neighborhood.
+    # Keep start unchanged so the wrap lands on a continuous waveform segment.
+    N = min(128, max(32, (p * 2) if p and p > 0 else 64), loop_len // 8)
+    for i in range(N):
+        t = (i + 1) / N
+        # equal-power-ish blend: end -> start region
+        a = math.cos(t * math.pi * 0.5)
+        b = math.sin(t * math.pi * 0.5)
+        loop_body[loop_len - N + i] = loop_body[loop_len - N + i] * a + loop_body[i] * b
 
     # junction: wide crossfade attack tail into loop end predecessor
     jf = min(max(int(0.20 * sr), xf), attack, loop_len // 2)
@@ -851,7 +867,7 @@ class Bank:
 
     def add_mellotron(self, name, s_f, sr, cat="BK_PAD", root_note=None):
         """One zone over the whole keyboard, root = root_note; attack + crossfaded loop."""
-        s_i16, loop = pack_mellotron(s_f, sr)
+        s_i16, loop = pack_mellotron(s_f, sr, name=name)
         ls, le = loop if loop else (len(s_i16), len(s_i16))
         off, st = self.add_adpcm(s_i16, ls)
         z0 = len(self.zones)
@@ -905,7 +921,7 @@ class Bank:
         old = (MELLO_ATTACK_S, MELLO_LOOP_S, MELLO_XFADE_S, MELLO_ONESHOT_S)
         globals()['MELLO_ATTACK_S'], globals()['MELLO_LOOP_S'], globals()['MELLO_XFADE_S'], globals()['MELLO_ONESHOT_S'] = TAPE_ATTACK_S, TAPE_LOOP_S, TAPE_XFADE_S, 99.0
         try:
-            s_i16, loop = pack_mellotron(x, TAPE_RATE)
+            s_i16, loop = pack_mellotron(x, TAPE_RATE, name='TAPE HISS')
         finally:
             globals()['MELLO_ATTACK_S'], globals()['MELLO_LOOP_S'], globals()['MELLO_XFADE_S'], globals()['MELLO_ONESHOT_S'] = old
         ls, le = loop if loop else (len(s_i16), len(s_i16))

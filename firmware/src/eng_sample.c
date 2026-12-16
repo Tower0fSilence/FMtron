@@ -131,9 +131,18 @@ static inline int32_t sample_next(const smp_zone_t *z, voice_t *v, int loop)
     pos++;
     { int32_t out = v->s[0];   /* the sample just decoded (at le on the wrap): returning after the reseed discarded it, substituting pred */
     if (pos > z->le && z->looped && loop && (z->looped != SMP_LOOP_HELD || v->gate)) {   /* (HELD, let go: the tail) */
-        pos = z->ls;
-        v->s[0] = z->pred;
-        v->s[1] = z->idx;
+        /* Mellotron behavior: tape runs ~8 s total, then stops (no infinite loop). */
+        uint32_t loop_len = (z->le > z->ls) ? (z->le - z->ls + 1u) : 1u;
+        uint32_t max_loops = (8u * (uint32_t)(z->rate >> 16) + loop_len - 1u) / loop_len;
+        if (max_loops < 1u) max_loops = 1u;
+        if ((uint32_t)(uint8_t)v->kill + 1u >= max_loops) {
+            v->s[6] = 1; /* tape ran out */
+        } else {
+            v->kill = (uint8_t)(v->kill + 1u);
+            pos = z->ls;
+            v->s[0] = z->pred;
+            v->s[1] = z->idx;
+        }
     }
     v->ph[0] = pos;
     return out; }
@@ -180,6 +189,7 @@ static void sample_note_on(track_t *t, voice_t *v)
     v->s[5] = 0;                 /* (after Clipper 1.2) no start delay (UNISON: sample_spread) */
     v->s[6] = zi == 0xFFFFu;     /* 1 = sample ended (one-shot); a kit key with no sound stays silent */
     v->s[7] = 0;                 /* lo-pass state */
+    v->kill = 0;                 /* loop counter for 8s Mellotron tape length */
 #ifdef FMTRON                                  /* tape character: each key is its own transport */
     v->tph_wow = (uint32_t)v->age * 2654435761u;
     v->tph_flut = (uint32_t)(v->age * 40503u) ^ 0x9E3779B9u;
