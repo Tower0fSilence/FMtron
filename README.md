@@ -115,23 +115,18 @@ FMtron is free software under the **GNU GPL-3.0**, based on Felucca / SLOOP by
 Leo Kuroshita (@kurogedelic) and the JieLi AC79 SDK.
 
 Sample sources (converted and processed at build time, `tools/gen_fmtron_samples.py`).
-Every sample in the bank is **CC0 1.0** â€” free for any use, no attribution required:
+Every sample in the bank is **CC0 1.0** — free for any use, no attribution required
+(sources named below):
 
-- **Instruments and drums** â€” **VSCO 2 CE** and **VCSL** by **Versilian Studios**
-  (99 of the 125 editor instruments, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND kits),
-  picked note-per-instrument and processed through the tape character chain
-- **Karoryfer Samples (CC0)** â€” Bear Sax (BARI SAX), War Tuba, Weresax alto sax,
-  Ergo bowed bass, erhu; drum kits Gogodze I (GHANA), Big Rusty (RUSTY) and
-  Swirly Drums brushed kit (SWIRLY) and its Big Rusty brush articulations (RUSTY BRUSH)
-- **FreePats (CC0)** â€” accordion, bagpipe, drawbar organ, distorted guitar,
-  ukulele, hang, tubular bells, xylophone
-- **Individual CC0 singles** â€” via Freesound (harmonium, singing bowl, bullroarer,
-  duduk, choir, tanpura, conch, sho, djembe, EBow guitar), Wikimedia Commons
-  (shakuhachi, whirly tube) and OpenGameArt (theremin); didgeridoo, bowed
-  vibraphone and ocean drum come from VCSL raw files
-- **Tape hiss** â€” CC0 by **stecman** (Freesound 375984)
+- **Versilian Studios — VSCO 2 CE + VCSL (CC0 1.0)** (99 of the 125 editor instruments, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND drum kits):
+  - VSCO 2 CE: flute, oboe, clarinet, bassoon, piccolo, violin/viola/cello sections, solo violin, contrabass, horn, trumpet, tenor trombone, tuba, concert harp, glockenspiel, marimba, xylophone, tubular bells, pizzicato strings, tremolo strings, muted trumpet, old trombone (+ buzz/vibrato), muted horn, timpani rolls.
+  - VCSL: tenor sax, baroque/soprano/tenor/bass recorders, pipe + renaissance organs, Yamaha upright, Knight upright, Steinway B grand, French harpsichord, bowed psaltery, wine glasses, harmonicas, saxello, ocarinas, concert + folk harps, strumstick, dan tranh, TX81Z Clavisynth, kalimbas/mbiras/nyunga, struck idiophones (agogo-vibraslap, both gongs), anvil; didgeridoo, bowed vibraphone and ocean drum from VCSL raw files.
+- **Karoryfer Samples (CC0)**: Bear Sax (bari sax), War Tuba, Weresax (alto sax), Ergo (bowed bass), erhu. Drum kits: Gogodze I (GHANA), Big Rusty (RUSTY), Swirly Drums brushed kit (SWIRLY), Big Rusty brush articulations (RUSTY BRUSH).
+- **FreePats (CC0)**: accordion, bagpipe, drawbar organ, distorted guitar, ukulele, hang, tubular bells, xylophone.
+- **Individual CC0 singles**: Freesound (harmonium, singing bowl, bullroarer, duduk, choir, tanpura, conch, sho, djembe, EBow guitar); Wikimedia Commons (shakuhachi, whirly tube); OpenGameArt CC0 Moog Theremini pack (theremin).
+- **Tape hiss**: stecman, CC0 (Freesound 375984).
 
 See [`SAMPLE_SOURCES.md`](SAMPLE_SOURCES.md) for the full audit and
-[`CLEARED_BANKS.md`](CLEARED_BANKS.md) for the licence-clean bank inventory.
+[`CLEARED_BANKS.md`](CLEARED_BANKS.md) for the full inventory.
 
 Unofficial firmware, without warranty: you install it at your own risk.
