@@ -55,7 +55,7 @@ track's line is reversed ice blue. Everything is played live â€” no factory
 - **Cheat sheet:** https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html
 - **Firmware package:** https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc
 - **Repository:** https://github.com/Tower0fSilence/FMtron
-- **Release v1.9.24:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.9.24
+- **Release v1.9.25:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.9.25
 
 ## Install
 
