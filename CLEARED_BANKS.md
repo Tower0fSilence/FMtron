@@ -31,7 +31,7 @@ tapes" upload in the FM-1 web editor).
 
 Every shipped sample is CC0-1.0. By source (counts from the generator catalogs):
 
-**Versilian Studios — VSCO 2 CE + VCSL (CC0-1.0)** — FM-1 editor catalog 99/125,
+**Versilian Studios — VSCO 2 CE + VCSL (CC0-1.0)** — FM-1 editor catalog 87/116,
 Vibe 23/33, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND drum kits (VSCO/VCSL lanes):
 
 - VSCO 2 CE: flute, oboe, clarinet, bassoon, piccolo, violin/viola/cello sections,
@@ -42,7 +42,7 @@ Vibe 23/33, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND drum kits (VSCO/VCSL lanes):
   Yamaha upright, Knight upright, Steinway B grand, French harpsichord, bowed
   psaltery, wine glasses, harmonicas ×3, saxello, ocarinas ×2, concert + folk harps,
   strumstick, dan tranh, TX81Z Clavisynth, kalimbas/mbiras/nyunga, the struck
-  idiophones (agogo … vibraslap, both gongs), anvil; didgeridoo, bowed vibraphone
+  idiophones (agogo … vibraslap, both gongs); didgeridoo, bowed vibraphone
   and ocean drum from VCSL raw files.
 
 **Karoryfer Samples (CC0)** — FM-1: Bear Sax (BARI SAX), War Tuba, Weresax
@@ -56,7 +56,7 @@ ukulele, hang, tubular bells, xylophone. Vibe: distorted guitar, hang.
 **Individual CC0 singles** — via Freesound: harmonium, singing bowl, bullroarer,
 duduk, choir, tanpura, conch, sho, djembe, EBow guitar (harmonium/duduk/choir/
 tanpura/conch also in Vibe). Via Wikimedia Commons: shakuhachi, whirly tube
-(FM-1). Via OpenGameArt (CC0 Moog Theremini pack): theremin (FM-1).
+(FM-1).
 
 **Tape hiss** — stecman, CC0 (Freesound 375984), both firmwares.
 
@@ -277,7 +277,18 @@ PERC set); Vibe bakes all eight and switches at runtime (`drum_kit` parameter;
 the device cycles the default three — TAPE/ETHNIC/ORCHESTRAL — the Editor
 dropdown reaches all eight).
 Vibe carries 33 multisampled instruments under the 4 MB wasm ceiling
-(newest additions at reduced root counts; Piccolo + Whirly are FM-1-only). Researched but not shipped: lur (BOOM's free pack bans
+(newest additions at reduced root counts; Piccolo + Whirly are FM-1-only).
+
+**Trimmed (2026-12-17):** loop-quality pass over the FM-1 catalog. Sources with
+no take that could be made musical within the 2.5 s slot were dropped from the
+selectable catalog (9: THEREMIN, BALAFON, CABASA, CAJON, CLAPS, CLAVES, COWBELL,
+SLAPSTICK, ANVIL) and every other sub-2.5 s source was re-picked to its longest
+clean take (PIZZ VLN, PIZZ BASS, HANG, ACCORDION, WAR TUBA, WHIRLY, TBN BUZZ,
+AGOGO, GUIRO, TUB GLOCK, BOWED BASS; HANG in Vibe too). Only ACCORDION (2.47 s),
+AGOGO (2.45 s) and GUIRO (2.44 s) still need a sub-0.1 s tail extension; the
+source trees are untouched.
+
+Researched but not shipped: lur (BOOM's free pack bans
 redistribution as audio assets; no CC0 source found), wave organ (CC BY /
 unstated only), aeolian wind harp (CC BY-NC only), ney (CC BY-NC), glass
 harmonica proper (Sampling+ / commercial only — tuned wine glasses shipped as

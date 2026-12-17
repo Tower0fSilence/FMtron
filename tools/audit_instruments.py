@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audit every shipped instrument: pitch correctness, loop seam, attack/sustain balance.
 
-FM-1: the 125 catalog picks (tools/gen_fmtron_samples.py): for the picked file, compare the
+FM-1: the 116 catalog picks (tools/gen_fmtron_samples.py): for the picked file, compare the
 filename note with the measured fundamental of the trimmed 16 kHz audio, then pack it exactly
 as the generator does and measure the decoded loop seam (click + level jump) and the
 attack/loop level balance. Vibe: every multisample root the generator packs

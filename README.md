@@ -19,7 +19,7 @@ FMTRON turns the FM-1 into a four-track tape groovebox: **three tracks of Mellot
 instruments and a fixed CC0 drum kit**, keeping the full SLOOP sequencer workflow.
 
 - **12 tape instruments on the device, chosen by you.** The web sample editor holds
-  125 CC0 instruments (every instrument in the VSCO 2 CE + VCSL trees we carry, plus
+  116 CC0 instruments (every instrument in the VSCO 2 CE + VCSL trees we carry, plus
   single-recording CC0 finds under `extra/`, one A3
   tape sample each, pitched across the keyboard): pick any 12, put them in slot order,
   optionally rename the slots â€” the editor builds a custom 12-slot firmware and installs
@@ -55,7 +55,7 @@ track's line is reversed ice blue. Everything is played live â€” no factory
 - **Cheat sheet:** https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html
 - **Firmware package:** https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc
 - **Repository:** https://github.com/Tower0fSilence/FMtron
-- **Release v1.9.29:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.9.29
+- **Release v1.9.30:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.9.30
 
 ## Install
 
@@ -118,12 +118,12 @@ Sample sources (converted and processed at build time, `tools/gen_fmtron_samples
 Every sample in the bank is **CC0 1.0** — free for any use, no attribution required
 (sources named below):
 
-- **Versilian Studios — VSCO 2 CE + VCSL (CC0 1.0)** (99 of the 125 editor instruments, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND drum kits):
+- **Versilian Studios — VSCO 2 CE + VCSL (CC0 1.0)** (87 of the 116 editor instruments, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND drum kits):
   - VSCO 2 CE: flute, oboe, clarinet, bassoon, piccolo, violin/viola/cello sections, solo violin, contrabass, horn, trumpet, tenor trombone, tuba, concert harp, glockenspiel, marimba, xylophone, tubular bells, pizzicato strings, tremolo strings, muted trumpet, old trombone (+ buzz/vibrato), muted horn, timpani rolls.
-  - VCSL: tenor sax, baroque/soprano/tenor/bass recorders, pipe + renaissance organs, Yamaha upright, Knight upright, Steinway B grand, French harpsichord, bowed psaltery, wine glasses, harmonicas, saxello, ocarinas, concert + folk harps, strumstick, dan tranh, TX81Z Clavisynth, kalimbas/mbiras/nyunga, struck idiophones (agogo-vibraslap, both gongs), anvil; didgeridoo, bowed vibraphone and ocean drum from VCSL raw files.
+  - VCSL: tenor sax, baroque/soprano/tenor/bass recorders, pipe + renaissance organs, Yamaha upright, Knight upright, Steinway B grand, French harpsichord, bowed psaltery, wine glasses, harmonicas, saxello, ocarinas, concert + folk harps, strumstick, dan tranh, TX81Z Clavisynth, kalimbas/mbiras/nyunga, struck idiophones (agogo-vibraslap, both gongs); didgeridoo, bowed vibraphone and ocean drum from VCSL raw files.
 - **Karoryfer Samples (CC0)**: Bear Sax (bari sax), War Tuba, Weresax (alto sax), Ergo (bowed bass), erhu. Drum kits: Gogodze I (GHANA), Big Rusty (RUSTY), Swirly Drums brushed kit (SWIRLY), Big Rusty brush articulations (RUSTY BRUSH).
 - **FreePats (CC0)**: accordion, bagpipe, drawbar organ, distorted guitar, ukulele, hang, tubular bells, xylophone.
-- **Individual CC0 singles**: Freesound (harmonium, singing bowl, bullroarer, duduk, choir, tanpura, conch, sho, djembe, EBow guitar); Wikimedia Commons (shakuhachi, whirly tube); OpenGameArt CC0 Moog Theremini pack (theremin).
+- **Individual CC0 singles**: Freesound (harmonium, singing bowl, bullroarer, duduk, choir, tanpura, conch, sho, djembe, EBow guitar); Wikimedia Commons (shakuhachi, whirly tube).
 - **Tape hiss**: stecman, CC0 (Freesound 375984).
 
 See [`SAMPLE_SOURCES.md`](SAMPLE_SOURCES.md) for the full audit and
