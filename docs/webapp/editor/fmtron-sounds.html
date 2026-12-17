@@ -565,7 +565,21 @@ function packTape(src) {
       }
     }
   }
-  const loopBody = fwd.concat(fwd.slice(1, L - 1).reverse());
+  const loopBody0 = fwd.concat(fwd.slice(1, L - 1).reverse());
+  /* eased turnaround: the read speed goes +1 -> 0 -> -1 over a few ms (a tape dip) */
+  const T = Math.max(8, Math.min(Math.round(0.03 * RATE), Math.floor((L - 2) / 8)));
+  const A = L - 1 - T;
+  let loopBody = loopBody0;
+  if (A > Math.round(0.1 * RATE)) {
+    const traj = [];
+    for (let i = 0; i < A; i++) traj.push(i);
+    for (let i = 0; i <= T; i++) traj.push(A + (T / Math.PI) * Math.sin(Math.PI * i / T));
+    for (let p = A - 1; p >= 1; p--) traj.push(p);
+    loopBody = traj.map((q) => {
+      const i = Math.floor(q), fr = q - i;
+      return i + 1 < fwd.length ? fwd[i] * (1 - fr) + fwd[i + 1] * fr : fwd[i];
+    });
+  }
   /* attack + loop, normalised like the bank (0.12 RMS reference, 0.98 peak cap) */
   const atk = src.slice(0, ls);
   const out = atk.concat(loopBody);

@@ -627,6 +627,23 @@ def pack_mellotron(x, sr, name=None):
                 u = (1.0 - math.cos(math.pi * i / max(1, L - 1))) / 2.0
                 fwd[i] *= 10 ** (-end_db * u / 20.0)
     loop_body = fwd + fwd[-2:0:-1]
+    # eased turnaround: the read speed goes from +1 through 0 to -1 over a few ms
+    # (a tape-like dip), so the mirror is a turn, not an instant reversal
+    T = max(8, min(int(0.03 * sr), (L - 2) // 8))
+    A = L - 1 - T
+    if A > int(0.1 * sr):
+        traj = [float(i) for i in range(A)]
+        for i in range(T + 1):
+            traj.append(A + (T / math.pi) * math.sin(math.pi * i / T))
+        p = A - 1
+        while p >= 1:
+            traj.append(float(p))
+            p -= 1
+        body = []
+        for q in traj:
+            i = int(q); fr = q - i
+            body.append(fwd[i] * (1 - fr) + fwd[i + 1] * fr if i + 1 < len(fwd) else fwd[i])
+        loop_body = body
 
     # assemble attack + loop (natural junction: attack end -> loop start are
     # adjacent samples in the source)
