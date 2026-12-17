@@ -397,10 +397,10 @@ KIT_DESCS = {
 
 # Mellotron: A3 = MIDI 57 (C4 = 60), one zone over the whole keyboard.
 MELLO_ROOT = 57
-MELLO_RATE = 16000          # Hz; higher quality (12 slots gives room for longer/higher-rate samples)
+MELLO_RATE = 8000           # Hz; 40000 samples per slot = 5 s of tape (8 kHz keeps the 4 kHz tape band)
 SMP_NAME_W = 12             # bytes per patchable instrument name, NUL padded (the web editor patches these)
-MELLO_ATTACK_S = 0.50       # attack kept before the loop point
-MELLO_LOOP_S = 2.00         # sustain loop length (longer loop = less obvious loop point)
+MELLO_ATTACK_S = 1.00       # attack kept before the loop point (fills the 5 s slot with the loop)
+MELLO_LOOP_S = 4.00         # sustain loop length: the ping-pong cycle is ~2x its unique half
 
 DRUM_RATE = 8000            # Hz; the CC0 kit is lo-fi at 8 kHz (smaller bank; hats/cymbals duller)
 DRUM_MAX_S = 0.70           # cymbals; longer tails are capped here (50 ms fade-out on the cut, add_drum)
