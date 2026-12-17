@@ -618,28 +618,48 @@ def pack_mellotron(x, sr, name=None):
     grms = _rmsr(0, total_target) + 1e-12
     W2 = max(16, min(int(0.02 * sr), lo // 2))
     def _turn_score(j):
-        lr = _rmsr(ls + j - W2, ls + j + W2) + 1e-9
-        asym = math.sqrt(sum((ext[ls + j - d] - ext[ls + j + d]) ** 2 for d in range(1, W2)) / max(1, W2 - 1)) / lr
-        return asym + 0.5 * abs(lp[ls + j - 1] - lp[ls + j - 2]) / lr + 0.5 * lr / grms
+        lr = _rmsr(ls + j - W2, ls + j + W2)
+        asym = math.sqrt(sum((ext[ls + j - 1 - d] - ext[ls + j - 1 + d]) ** 2 for d in range(1, W2)) / max(1, W2 - 1))
+        # errors are judged against the whole loop's level (audibility), not the local
+        # one - normalising by the local level rewarded loud, asymmetric spots
+        return asym / grms + 0.5 * abs(lp[ls + j - 1] - lp[ls + j - 2]) / grms + 0.3 * lr / grms
     L = max(2, min(range(lo, hi + 1), key=_turn_score))
-    fwd = ext[ls:ls + L]
-    # smooth (raised-cosine in dB) level ramp on the forward half: the mirrored
-    # envelope then turns around with zero slope - a straight ramp would leave a
-    # cusp at the turnaround
+    W = max(8, min(int(0.015 * sr), (L - 2) // 8))
+    fwd = _extend_tail(src, ls + L + W + 2, sr)[ls:ls + L + W]
+    # raised-cosine in dB level ramp over the forward half (the end gain is held
+    # past it): the mirrored envelope turns around with zero slope
     hop_l = max(1, int(0.05 * sr))
     lv = [20 * math.log10(_srms(fwd[s0:s0 + hop_l]) + 1e-9)
-          for s0 in range(0, max(0, len(fwd) - hop_l), hop_l)]
+          for s0 in range(0, max(0, L - hop_l), hop_l)]
+    end_db = 0.0
     if len(lv) >= 4:
         n = len(lv)
         mx = (n - 1) / 2.0
         my = sum(lv) / n
         slope = sum((i - mx) * (v - my) for i, v in enumerate(lv)) / sum((i - mx) ** 2 for i in range(n))
         end_db = max(-12.0, min(12.0, slope * (n - 1)))
-        if abs(end_db) > 0.5:
-            for i in range(L):
-                u = (1.0 - math.cos(math.pi * i / max(1, L - 1))) / 2.0
-                fwd[i] *= 10 ** (-end_db * u / 20.0)
-    loop_body = fwd + fwd[-2:0:-1]
+    def _gain(i):
+        if abs(end_db) <= 0.5:
+            return 1.0
+        u = (1.0 - math.cos(math.pi * min(i, L - 1) / max(1, L - 1))) / 2.0
+        return 10 ** (-end_db * u / 20.0)
+    for i in range(len(fwd)):
+        fwd[i] *= _gain(i)
+    # turn morph: over 2W samples the output crossfades from forward (x[j+d]) to
+    # reversed (x[j-d]). No hard mirror and no silent stop - both directions sound
+    # through the turn, which is what smooths a noisy waveform.
+    j = L - 1
+    loop_body = fwd[:L] + fwd[L-2:0:-1]
+    if j - W > int(0.1 * sr):
+        body = [fwd[i] for i in range(j - W)]
+        for dd in range(-W, W + 1):
+            u = (dd + W) / (2.0 * W)
+            body.append(fwd[j + dd] * (1 - u) + fwd[j - dd] * u)
+        p = j - W - 1
+        while p >= 1:
+            body.append(fwd[p])
+            p -= 1
+        loop_body = body
 
     # assemble attack + loop (natural junction: attack end -> loop start are
     # adjacent samples in the source)

@@ -549,35 +549,49 @@ function packTape(src) {
   const grms = rmsr(0, totalTarget) + 1e-12;
   const W2 = Math.max(16, Math.min(Math.round(0.02 * RATE), Math.floor(lo / 2)));
   const turnScore = (j) => {
-    const lr = rmsr(ls + j - W2, ls + j + W2) + 1e-9;
+    const lr = rmsr(ls + j - W2, ls + j + W2);
     let s = 0;
-    for (let d = 1; d < W2; d++) { const e = ext[ls + j - d] - ext[ls + j + d]; s += e * e; }
-    const asym = Math.sqrt(s / Math.max(1, W2 - 1)) / lr;
-    return asym + 0.5 * Math.abs(lp[ls + j - 1] - lp[ls + j - 2]) / lr + 0.5 * lr / grms;
+    for (let d = 1; d < W2; d++) { const e = ext[ls + j - 1 - d] - ext[ls + j - 1 + d]; s += e * e; }
+    const asym = Math.sqrt(s / Math.max(1, W2 - 1));
+    return asym / grms + 0.5 * Math.abs(lp[ls + j - 1] - lp[ls + j - 2]) / grms + 0.3 * lr / grms;
   };
   let bj = lo, bs2 = Infinity;
   for (let j = lo; j <= hi; j++) { const sc = turnScore(j); if (sc < bs2) { bs2 = sc; bj = j; } }
   L = Math.max(2, bj);
-  const fwd = ext.slice(ls, ls + L);
-  /* smooth (raised-cosine in dB) level ramp on the forward half: the mirrored
-     envelope then turns around with zero slope (a straight ramp leaves a cusp) */
+  const W = Math.max(8, Math.min(Math.round(0.015 * RATE), Math.floor((L - 2) / 8)));
+  const fwd = extendTail(src, ls + L + W + 2, RATE).slice(ls, ls + L + W);
+  /* raised-cosine in dB level ramp over the forward half (end gain held past it) */
   const hopL = Math.max(1, Math.round(0.05 * RATE));
   const lv = [];
-  for (let s0 = 0; s0 + hopL <= fwd.length; s0 += hopL) lv.push(20 * Math.log10(srms(fwd.slice(s0, s0 + hopL)) + 1e-9));
+  for (let s0 = 0; s0 + hopL <= L; s0 += hopL) lv.push(20 * Math.log10(srms(fwd.slice(s0, s0 + hopL)) + 1e-9));
+  let endDb = 0;
   if (lv.length >= 4) {
     const n = lv.length, mx = (n - 1) / 2;
     let my = 0; for (const v of lv) my += v; my /= n;
     let num = 0, den = 0;
     for (let i = 0; i < n; i++) { num += (i - mx) * (lv[i] - my); den += (i - mx) * (i - mx); }
-    const endDb = Math.max(-12, Math.min(12, (num / den) * (n - 1)));
-    if (Math.abs(endDb) > 0.5) {
-      for (let i = 0; i < L; i++) {
-        const u = (1 - Math.cos(Math.PI * i / Math.max(1, L - 1))) / 2;
-        fwd[i] *= Math.pow(10, -endDb * u / 20);
-      }
-    }
+    endDb = Math.max(-12, Math.min(12, (num / den) * (n - 1)));
   }
-  const loopBody = fwd.concat(fwd.slice(1, L - 1).reverse());
+  const gainAt = (i) => {
+    if (Math.abs(endDb) <= 0.5) return 1;
+    const u = (1 - Math.cos(Math.PI * Math.min(i, L - 1) / Math.max(1, L - 1))) / 2;
+    return Math.pow(10, -endDb * u / 20);
+  };
+  for (let i = 0; i < fwd.length; i++) fwd[i] *= gainAt(i);
+  /* turn morph: over 2W samples crossfade forward (x[j+d]) into reversed (x[j-d]) -
+     no hard mirror and no silent stop */
+  const jj = L - 1;
+  let loopBody = fwd.slice(0, L).concat(fwd.slice(1, L - 1).reverse());
+  if (jj - W > Math.round(0.1 * RATE)) {
+    const body = [];
+    for (let i = 0; i < jj - W; i++) body.push(fwd[i]);
+    for (let dd = -W; dd <= W; dd++) {
+      const u = (dd + W) / (2 * W);
+      body.push(fwd[jj + dd] * (1 - u) + fwd[jj - dd] * u);
+    }
+    for (let p = jj - W - 1; p >= 1; p--) body.push(fwd[p]);
+    loopBody = body;
+  }
   /* attack + loop, normalised like the bank (0.12 RMS reference, 0.98 peak cap) */
   const atk = src.slice(0, ls);
   const out = atk.concat(loopBody);
