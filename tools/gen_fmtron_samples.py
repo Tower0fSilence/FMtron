@@ -990,6 +990,7 @@ def main():
             z = allb.zones[i]
             nb = (z["n"] + 1) // 2
             blob = bytes(allb.blob[z["off"]:z["off"] + nb])
+            blob += bytes(20000 - len(blob))   # the fixed 12-slot image: every slot is 20000 B
             assets.append(dict(name=p["name"], cat=p["cat"], pred=z["pred"], idx=z["idx"], n=z["n"], ls=z["ls"], le=z["le"], looped=bool(z["looped"]),
                                bytes=len(blob), adpcm=base64.b64encode(blob).decode("ascii")))
         # The rhythm sections: every lane of every kit, packed to the uniform 2800 B lane size
