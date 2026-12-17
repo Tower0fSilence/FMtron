@@ -526,7 +526,7 @@ def _extend_tail(x, n, sr):
     return out[:n]
 
 
-def pack_mellotron(x, sr, name=None):
+def pack_mellotron(x, sr, name=None, turn_dip_s=0.0):
     """Attack + loop -> (int16 samples, (ls, le) or None).
     Per-instrument loop start. Single clean loop (no mixed echo layer).
     Wide crossfades, phase-aligned seam, exact boundary continuity."""
@@ -660,6 +660,23 @@ def pack_mellotron(x, sr, name=None):
             body.append(fwd[p])
             p -= 1
         loop_body = body
+    # experiment: cosine read-speed dip (+1 -> 0 -> -1 over turn_dip_s, no dwell)
+    if turn_dip_s > 0:
+        T = max(8, min(int(turn_dip_s * sr), (L - 2) // 4))
+        A = L - 1 - T // 2
+        if A > int(0.1 * sr):
+            traj = [float(i) for i in range(A)]
+            for i in range(T + 1):
+                traj.append(A + (T / math.pi) * math.sin(math.pi * i / T))
+            p = A - 1
+            while p >= 1:
+                traj.append(float(p))
+                p -= 1
+            body = []
+            for q in traj:
+                i = int(q); fr = q - i
+                body.append(fwd[i] * (1 - fr) + fwd[i + 1] * fr if i + 1 < len(fwd) else fwd[i])
+            loop_body = body
 
     # assemble attack + loop (natural junction: attack end -> loop start are
     # adjacent samples in the source)
