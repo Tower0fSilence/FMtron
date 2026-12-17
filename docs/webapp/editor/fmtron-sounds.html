@@ -538,7 +538,8 @@ function packTape(src) {
         for (let i = 0; i < W; i++) { const a = w0[i] - ma, b = w1[i] - mb; num += a * b; da += a * a; db += b * b; }
         const c = da > 1e-12 && db > 1e-12 ? num / Math.sqrt(da * db) : 0;
         const lvl = Math.abs(Math.log((srms(w1) + 1e-9) / (r0 + 1e-9)));
-        cands.push([2.0 * (1 - c) + 2.0 * lvl + 0.15 * (cand - minLs) / RATE, cand, ll]);
+        const step = Math.abs(ext[cand + ll] - src[cand]);     /* the wrap step itself */
+        cands.push([2.0 * (1 - c) + 2.0 * lvl + 1.5 * Math.log(1 + step / (r0 + 1e-9)) + 0.15 * (cand - minLs) / RATE, cand, ll]);
       }
     }
     cands.sort((a, b) => a[0] - b[0]);
@@ -558,19 +559,11 @@ function packTape(src) {
   /* short equal-power fade of the end into the material just before ls */
   const p0 = detectPeriod(src, RATE, Math.max(0, ls - Math.round(0.05 * RATE)));
   let xf = p0 > 0 ? 2 * p0 : 0;
-  xf = Math.max(16, Math.min(Math.max(Math.round(0.012 * RATE), xf), Math.round(0.025 * RATE), Math.floor(L / 8)));
+  xf = Math.max(16, Math.min(Math.max(Math.round(0.008 * RATE), xf), Math.round(0.016 * RATE), Math.floor(L / 8)));
   const ext2 = extendTail(src, ls + L + xf, RATE);
   const body = ext2.slice(ls, ls + L);
   let pre = ext2.slice(Math.max(0, ls - xf), ls);
   if (pre.length < xf) pre = new Array(xf - pre.length).fill(0).concat(pre);
-  /* one smooth exponential ramp (never the old local-RMS pumping) */
-  const headR = srms(body.slice(0, Math.max(1, Math.round(0.05 * RATE))));
-  const preR = srms(pre);
-  const gEnd = preR > 1e-9 ? Math.max(0.5, Math.min(4.0, headR / preR)) : 1.0;
-  if (Math.abs(gEnd - 1.0) > 0.02) {
-    for (let i = 0; i < L; i++) body[i] *= Math.pow(gEnd, i / Math.max(1, L - 1));
-    for (let i = 0; i < pre.length; i++) pre[i] *= gEnd;
-  }
   for (let i = 0; i < xf; i++) {
     const t = (i + 1) / xf;
     const s = Math.sin(0.5 * Math.PI * t) ** 2;

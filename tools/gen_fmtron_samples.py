@@ -635,8 +635,10 @@ def pack_mellotron(x, sr, name=None):
                     num += a * b; da += a * a; db += b * b
                 c = num / math.sqrt(da * db) if da > 1e-12 and db > 1e-12 else 0.0
                 lvl = abs(math.log((_srms(w1) + 1e-9) / (r0 + 1e-9)))
+                step = abs(ext[cand + ll] - src[cand])       # the wrap step itself
                 # prefer the earliest region among near-equal matches (keeps sustain level)
-                cands.append((2.0 * (1 - c) + 2.0 * lvl + 0.15 * (cand - _min_ls) / sr, cand, ll))
+                cands.append((2.0 * (1 - c) + 2.0 * lvl + 1.5 * math.log(1.0 + step / (r0 + 1e-9))
+                              + 0.15 * (cand - _min_ls) / sr, cand, ll))
         cands.sort()
         best = None
         for sc, cand, ll in cands[:8]:
@@ -656,22 +658,12 @@ def pack_mellotron(x, sr, name=None):
     # the last sample becomes src[ls-1], so the wrap to src[ls] continues it
     p0, _pc0 = _detect_period(src, sr, start=max(0, ls - int(0.05 * sr)))
     xf = 2 * p0 if p0 > 0 else 0
-    xf = max(16, min(max(int(0.012 * sr), xf), int(0.025 * sr), L // 8))
+    xf = max(16, min(max(int(0.008 * sr), xf), int(0.016 * sr), L // 8))
     ext = _extend_tail(src, ls + L + xf, sr)
     loop_body = ext[ls:ls + L]
     pre = ext[max(0, ls - xf):ls]
     if len(pre) < xf:
         pre = [0.0] * (xf - len(pre)) + pre
-    # gentle exponential gain ramp: the loop end comes up to the head's level, so the
-    # wrap has no level step - a slow swell instead of a thump (deliberately NOT the old
-    # local-RMS flattening, which pumped: one smooth ramp over the whole loop)
-    head_r = _srms(loop_body[:max(1, int(0.05 * sr))])
-    pre_r = _srms(pre)
-    g_end = max(0.5, min(4.0, head_r / pre_r)) if pre_r > 1e-9 else 1.0
-    if abs(g_end - 1.0) > 0.02:
-        for i in range(L):
-            loop_body[i] *= g_end ** (i / max(1, L - 1))
-        pre = [v * g_end for v in pre]
     for i in range(xf):
         t = (i + 1) / xf
         s = math.sin(0.5 * math.pi * t) ** 2
