@@ -604,11 +604,20 @@ def pack_mellotron(x, sr, name=None):
     L = (total_target - ls) // 2 + 1
     if p0 > 0:
         L = max(int(0.3 * sr), (L // p0) * p0)
-    # turnaround corner: 2*|fwd[L-1]-fwd[L-2]|
+    # turnaround point: flat slope AND quiet, so there is little material to reverse
     reach = max(p0, int(0.05 * sr))
     lo = max(int(0.3 * sr), L - reach)
     hi = min((total_target - ls) // 2 + 1, L + reach)
-    L = max(2, min(range(lo, hi + 1), key=lambda j: abs(lp[ls + j - 1] - lp[ls + j - 2])))
+    cs = [0.0]
+    for v in ext:
+        cs.append(cs[-1] + v * v)
+    def _rmsr(a, b):
+        a = max(0, a); b = min(len(ext), b)
+        return math.sqrt(max(0.0, cs[b] - cs[a]) / max(1, b - a))
+    grms = _rmsr(0, total_target) + 1e-12
+    L = max(2, min(range(lo, hi + 1),
+                   key=lambda j: abs(lp[ls + j - 1] - lp[ls + j - 2]) / (_rmsr(ls + j - 480, ls + j + 480) + 1e-9)
+                                  + 0.7 * _rmsr(ls + j - 480, ls + j + 480) / grms))
     fwd = ext[ls:ls + L]
     # smooth (raised-cosine in dB) level ramp on the forward half: the mirrored
     # envelope then turns around with zero slope - a straight ramp would leave a
@@ -627,9 +636,9 @@ def pack_mellotron(x, sr, name=None):
                 u = (1.0 - math.cos(math.pi * i / max(1, L - 1))) / 2.0
                 fwd[i] *= 10 ** (-end_db * u / 20.0)
     loop_body = fwd + fwd[-2:0:-1]
-    # eased turnaround: the read speed goes from +1 through 0 to -1 over a few ms
-    # (a tape-like dip), so the mirror is a turn, not an instant reversal
-    T = max(8, min(int(0.03 * sr), (L - 2) // 8))
+    # eased turnaround: the read speed follows a cosine from +1 through 0 to -1
+    # over 150 ms (a tape-like dip), so the mirror is a turn, not an instant reversal
+    T = max(8, min(int(0.15 * sr), (L - 2) // 8))
     A = L - 1 - T
     if A > int(0.1 * sr):
         traj = [float(i) for i in range(A)]

@@ -543,8 +543,16 @@ function packTape(src) {
   const reach = Math.max(p0, Math.round(0.05 * RATE));
   const lo = Math.max(Math.round(0.3 * RATE), L - reach);
   const hi = Math.min(Math.floor((totalTarget - ls) / 2) + 1, L + reach);
+  const cs = [0];
+  for (const v of ext) cs.push(cs[cs.length - 1] + v * v);
+  const rmsr = (a, b) => { a = Math.max(0, a); b = Math.min(ext.length, b); return Math.sqrt(Math.max(0, cs[b] - cs[a]) / Math.max(1, b - a)); };
+  const grms = rmsr(0, totalTarget) + 1e-12;
   let bj = lo, bs2 = Infinity;
-  for (let j = lo; j <= hi; j++) { const s = Math.abs(lp[ls + j - 1] - lp[ls + j - 2]); if (s < bs2) { bs2 = s; bj = j; } }
+  for (let j = lo; j <= hi; j++) {
+    const lr = rmsr(ls + j - 480, ls + j + 480);
+    const sc = Math.abs(lp[ls + j - 1] - lp[ls + j - 2]) / (lr + 1e-9) + 0.7 * lr / grms;
+    if (sc < bs2) { bs2 = sc; bj = j; }
+  }
   L = Math.max(2, bj);
   const fwd = ext.slice(ls, ls + L);
   /* smooth (raised-cosine in dB) level ramp on the forward half: the mirrored
@@ -566,8 +574,8 @@ function packTape(src) {
     }
   }
   const loopBody0 = fwd.concat(fwd.slice(1, L - 1).reverse());
-  /* eased turnaround: the read speed goes +1 -> 0 -> -1 over a few ms (a tape dip) */
-  const T = Math.max(8, Math.min(Math.round(0.03 * RATE), Math.floor((L - 2) / 8)));
+  /* eased turnaround: read speed follows a cosine +1 -> 0 -> -1 over 150 ms */
+  const T = Math.max(8, Math.min(Math.round(0.15 * RATE), Math.floor((L - 2) / 8)));
   const A = L - 1 - T;
   let loopBody = loopBody0;
   if (A > Math.round(0.1 * RATE)) {
