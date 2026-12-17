@@ -486,72 +486,107 @@ function detectPeriod(x, sr, start) {
 }
 /* 16 kHz mono floats -> { y (int16), ls, le }: attack + contiguous loop, RMS-flattened,
    normalised like the bank. No instrument name here, so the 0.35 s loop-start floor applies. */
+function extendTail(x, n, sr) {
+  if (n <= x.length) return x.slice(0, n);
+  const tail = x.slice(Math.max(0, x.length - Math.round(0.25 * sr)));
+  const out = x.slice();
+  while (out.length < n) for (const v of tail) out.push(v);
+  return out.slice(0, n);
+}
+/* cheap timbre fingerprint: log energy of successive high-pass residuals */
+function spectralFp(w) {
+  const rms = (v) => Math.sqrt(v.reduce((s, t) => s + t * t, 0) / Math.max(1, v.length));
+  const e0 = rms(w) + 1e-12;
+  const fp = [];
+  let y = w.slice();
+  for (const fc of [0.06, 0.12, 0.25, 0.5]) {
+    const a = Math.exp(-2 * Math.PI * fc);
+    const lp = [];
+    let acc = 0;
+    for (const x of y) { acc = a * acc + (1 - a) * x; lp.push(acc); }
+    fp.push(Math.log(rms(y.map((v, i) => v - lp[i])) / e0 + 1e-9));
+    y = lp;
+  }
+  fp.push(Math.log(rms(y) / e0 + 1e-9));
+  return fp;
+}
+/* 16 kHz mono floats -> { y (int16), ls, le }: loop finder (matched region) + short
+   period-aligned fade of the end into the pre-loop material, bank normalisation. */
 function packTape(src) {
   const RATE = 16000;
-  const totalTarget = Math.round(0.5 * RATE) + Math.round(2.0 * RATE);   /* 0.5 s attack + 2.0 s loop */
+  const totalTarget = Math.round(0.5 * RATE) + Math.round(2.0 * RATE);
   const srms = (v) => Math.sqrt(v.reduce((s, t) => s + t * t, 0) / Math.max(1, v.length));
   const minLs = Math.round(0.35 * RATE);
-  let attack;
-  if (src.length < totalTarget + 1) {
-    attack = Math.min(Math.round(0.5 * RATE), Math.max(Math.round(0.05 * RATE), Math.floor(src.length / 3)));
-    attack = Math.max(minLs, attack);
-  } else {
-    /* first point where the 30 ms RMS envelope exceeds half the sustain level */
-    const win = Math.max(32, Math.round(0.03 * RATE)), hop = Math.max(8, win >> 2);
-    const sustain = src.length > Math.round(1.2 * RATE)
-      ? srms(src.slice(Math.round(0.4 * RATE), Math.round(1.2 * RATE)))
-      : srms(src.slice(Math.floor(src.length / 3)));
-    attack = Math.round(0.5 * RATE);
-    for (let i = 0; i * hop < src.length; i++) {
-      const t = i * hop;
-      if (t < Math.round(0.12 * RATE)) continue;
-      if (t > Math.round(1.0 * RATE)) break;
-      if (sustain > 1e-9 && srms(src.slice(t, t + win)) > 0.5 * sustain) { attack = t; break; }
+  /* --- loop finder: the region whose end matches its start --- */
+  const lsMax = Math.min(src.length - Math.round(1.0 * RATE), Math.round(1.5 * RATE), totalTarget - Math.round(1.0 * RATE));
+  let ls = -1, L = -1;
+  if (lsMax > minLs) {
+    const W = Math.round(0.06 * RATE);
+    const ext = extendTail(src, lsMax + totalTarget + W, RATE);
+    const cands = [];
+    for (let cand = minLs; cand <= lsMax; cand += 160) {
+      const w0 = src.slice(cand, cand + W);
+      const r0 = srms(w0);
+      if (r0 < 1e-4) continue;
+      const l0 = totalTarget - cand;
+      for (let ll = l0; ll > Math.max(Math.round(1.0 * RATE), l0 - 640); ll -= 32) {
+        const w1 = ext.slice(cand + ll, cand + ll + W);
+        let ma = 0, mb = 0;
+        for (let i = 0; i < W; i++) { ma += w0[i]; mb += w1[i]; }
+        ma /= W; mb /= W;
+        let num = 0, da = 0, db = 0;
+        for (let i = 0; i < W; i++) { const a = w0[i] - ma, b = w1[i] - mb; num += a * b; da += a * a; db += b * b; }
+        const c = da > 1e-12 && db > 1e-12 ? num / Math.sqrt(da * db) : 0;
+        const lvl = Math.abs(Math.log((srms(w1) + 1e-9) / (r0 + 1e-9)));
+        cands.push([2.0 * (1 - c) + 2.0 * lvl + 0.15 * (cand - minLs) / RATE, cand, ll]);
+      }
     }
-    attack = Math.max(minLs, Math.min(Math.round(0.90 * RATE), attack));
-    const p0 = detectPeriod(src, RATE, Math.max(0, attack - Math.round(0.05 * RATE)));
-    if (p0 > 0) attack = Math.max(minLs, Math.round(attack / p0) * p0);
+    cands.sort((a, b) => a[0] - b[0]);
+    let best = null;
+    for (const [sc, cand, ll] of cands.slice(0, 8)) {
+      const f0 = spectralFp(src.slice(cand, cand + W));
+      const f1 = spectralFp(ext.slice(cand + ll, cand + ll + W));
+      let spec = 0;
+      for (let i = 0; i < f0.length; i++) spec += Math.abs(f0[i] - f1[i]);
+      spec /= f0.length;
+      const cost = sc + 0.8 * spec;
+      if (!best || cost < best[0]) best = [cost, cand, ll];
+    }
+    if (best) { ls = best[1]; L = best[2]; }
   }
-  const ls = attack;
-  let L = totalTarget - ls;
-  if (L < Math.round(0.2 * RATE)) L = Math.round(0.2 * RATE);
+  if (ls < 0) { ls = Math.min(minLs, Math.max(800, Math.floor(src.length / 3))); L = Math.max(Math.round(0.2 * RATE), totalTarget - ls); }
+  /* short equal-power fade of the end into the material just before ls */
   const p0 = detectPeriod(src, RATE, Math.max(0, ls - Math.round(0.05 * RATE)));
-  if (p0 > 0) L = Math.max(Math.round(1.0 * RATE), Math.floor(L / p0) * p0);   /* whole periods */
-  let xf = Math.max(Math.round(0.10 * RATE), p0 > 0 ? 2 * p0 : 0);
-  xf = Math.max(16, Math.min(xf, Math.floor(L / 3)));
-  /* B = src[ls : ls+L+xf] (its tail tiled if the source is short - never its attack) */
-  const need = ls + L + xf;
-  let B;
-  if (src.length >= need) B = src.slice(ls, need);
-  else {
-    const tail = src.slice(Math.max(0, src.length - Math.round(0.25 * RATE)));
-    B = src.slice();
-    while (B.length < need) B = B.concat(tail);
-    B = B.slice(ls, need);
+  let xf = p0 > 0 ? 2 * p0 : 0;
+  xf = Math.max(16, Math.min(Math.max(Math.round(0.012 * RATE), xf), Math.round(0.025 * RATE), Math.floor(L / 8)));
+  const ext2 = extendTail(src, ls + L + xf, RATE);
+  const body = ext2.slice(ls, ls + L);
+  let pre = ext2.slice(Math.max(0, ls - xf), ls);
+  if (pre.length < xf) pre = new Array(xf - pre.length).fill(0).concat(pre);
+  /* one smooth exponential ramp (never the old local-RMS pumping) */
+  const headR = srms(body.slice(0, Math.max(1, Math.round(0.05 * RATE))));
+  const preR = srms(pre);
+  const gEnd = preR > 1e-9 ? Math.max(0.5, Math.min(4.0, headR / preR)) : 1.0;
+  if (Math.abs(gEnd - 1.0) > 0.02) {
+    for (let i = 0; i < L; i++) body[i] *= Math.pow(gEnd, i / Math.max(1, L - 1));
+    for (let i = 0; i < pre.length; i++) pre[i] *= gEnd;
   }
-  const loopBody = B.slice(0, L);
-  /* blend the loop end into the material just before ls: the wrap le -> ls
-     continues the waveform by construction */
-  const preLen = Math.min(xf, ls), preStart = ls - preLen, pad = xf - preLen;
   for (let i = 0; i < xf; i++) {
     const t = (i + 1) / xf;
     const s = Math.sin(0.5 * Math.PI * t) ** 2;
     const j = L - xf + i;
-    const pv = i >= pad ? src[preStart + (i - pad)] : 0;
-    loopBody[j] = loopBody[j] * (1 - s) + pv * s;
+    body[j] = body[j] * (1 - s) + pre[i] * s;
   }
-  /* attack + loop, normalised like the bank (0.12 RMS reference, 0.98 peak cap) */
-  const atk = src.slice(0, attack);
-  while (atk.length < attack) atk.push(0);
-  const out = atk.concat(loopBody);
+  const atk = src.slice(0, ls);
+  const out = atk.concat(body);
   let peak = 0;
   for (const v of out) peak = Math.max(peak, Math.abs(v));
   if (peak < 1e-9) throw new Error("silent file");
-  const ref = Math.max(attack > 0 ? srms(out.slice(0, attack)) : 0, srms(out.slice(attack)), 1e-9);
+  const ref = Math.max(ls > 0 ? srms(out.slice(0, ls)) : 0, srms(out.slice(ls)), 1e-9);
   let g = 0.12 / ref;
   if (peak * g > 0.98) g = 0.98 / peak;
   const y = out.map((v) => Math.max(-32768, Math.min(32767, Math.round(Math.max(-1, Math.min(1, v * g)) * 32767))));
-  const le = Math.min(y.length - 1, ls + loopBody.length - 1);
+  const le = Math.min(y.length - 1, ls + body.length - 1);
   return { y, ls, le };
 }
 function packUserWav(samples, sr) {          /* Float32 [-1,1] mono -> {adpcm,pred,idx,looped} */
