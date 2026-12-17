@@ -1,15 +1,15 @@
-﻿<p align="center"><b style="font-size:34px;letter-spacing:.14em">FMTRON</b></p>
+<p align="center"><b style="font-size:34px;letter-spacing:.14em">FMTRON</b></p>
 
 <p align="center"><b>A Mellotron-style tape rompler for the M-VAVE FM-1.</b><br>
-Free and open source (GPL-3.0), based on <a href="https://github.com/hugelton/Felucca">Felucca</a> / SLOOP by Leo Kuroshita (HÃ¼gelton Instruments).
+Free and open source (GPL-3.0), based on <a href="https://github.com/hugelton/Felucca">Felucca</a> / SLOOP by Leo Kuroshita (Hügelton Instruments).
 </p>
 
 <p align="center">
-<a href="https://tower0fsilence.github.io/FMtron/webapp/emulator/"><b>Try FMtron online</b></a> Â·
-<a href="https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html">Sample editor &amp; installer</a> Â·
-<a href="https://tower0fsilence.github.io/FMtron/webapp/backup/">Backup, arrangement &amp; record</a> Â·
-<a href="https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html">Cheat sheet</a> Â·
-<a href="https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc">Download firmware</a> Â·
+<a href="https://tower0fsilence.github.io/FMtron/webapp/emulator/"><b>Try FMtron online</b></a> ·
+<a href="https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html">Sample editor &amp; installer</a> ·
+<a href="https://tower0fsilence.github.io/FMtron/webapp/backup/">Backup, arrangement &amp; record</a> ·
+<a href="https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html">Cheat sheet</a> ·
+<a href="https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc">Download firmware</a> ·
 <a href="https://github.com/Tower0fSilence/FMtron/releases">Releases</a>
 </p>
 
@@ -22,29 +22,29 @@ instruments and a fixed CC0 drum kit**, keeping the full SLOOP sequencer workflo
   116 CC0 instruments (every instrument in the VSCO 2 CE + VCSL trees we carry, plus
   single-recording CC0 finds under `extra/`, one A3
   tape sample each, pitched across the keyboard): pick any 12, put them in slot order,
-  optionally rename the slots â€” the editor builds a custom 12-slot firmware and installs
+  optionally rename the slots — the editor builds a custom 12-slot firmware and installs
   it over USB. You can also drop in your **own WAVs** ("Your own tapes"): trimmed,
   looped and packed like the library.
 - **Rhythm section, your choice of one:** at Install, pick ONE kit to upload with the
-  firmware â€” **TAPE** (CC0 acoustic kit), **ETHNIC** (world hand percussion), **ORCHESTRAL**
-  (timpani/concert percussion), **FOUND** (brake drum, anvil, log drum, ratchetâ€¦),
+  firmware — **TAPE** (CC0 acoustic kit), **ETHNIC** (world hand percussion), **ORCHESTRAL**
+  (timpani/concert percussion), **FOUND** (brake drum, anvil, log drum, ratchet…),
   **GHANA** (bobobo drums), **RUSTY** (Karoryfer Big Rusty kit), **SWIRLY**
   (Karoryfer brushed soft-jazz kit: brush stirs, flutters, brushed cymbals) or
   **RUSTY BRUSH** (the Big Rusty kit played with brushes).
   16 lanes at 8 kHz, hidden low-pass and gentle bus saturation; the DEEP/TIGHT/BRIGHT/DUST
   treatments still apply on top.
-- **Per-instrument varispeed:** MkII-style tape speed, Â±10 % continuous, saved per slot.
+- **Per-instrument varispeed:** MkII-style tape speed, ±10 % continuous, saved per slot.
 - **Per-track tape character (FX > TAPE page):** SAT (saturation), WOW (slow pitch wander),
   FLUT (fast flutter) and WEAR (worn-tape dropouts, pitch jitter and crackle) per synth
-  track â€” every sound gets Mellotron character from the same chain, all off at zero.
+  track — every sound gets Mellotron character from the same chain, all off at zero.
 - **Tape hiss:** a real tape-noise loop as the TEXTURE bed (SRC OFF/TAPE, LEVEL default 32),
-  under the tape tracks only â€” never on the drums.
+  under the tape tracks only — never on the drums.
 - **FX:** reverb, delay, drive, chorus, HP and LP filters.
 - **Both flash chips:** P25Q80 (older units) and UC25HQ80 (newer units) are both supported,
   in the app, the recovery mode and the update loader.
 
 Boot and HOME both show the Mellotron tape animation; on the TRACKS screen the selected
-track's line is reversed ice blue. Everything is played live â€” no factory patterns.
+track's line is reversed ice blue. Everything is played live — no factory patterns.
 
 ## Try it in your browser
 
@@ -55,24 +55,24 @@ track's line is reversed ice blue. Everything is played live â€” no factory
 - **Cheat sheet:** https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html
 - **Firmware package:** https://tower0fsilence.github.io/FMtron/firmware/fmtron.fwsc
 - **Repository:** https://github.com/Tower0fSilence/FMtron
-- **Release v1.9.30:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.9.30
+- **Release v1.9.31:** https://github.com/Tower0fSilence/FMtron/releases/tag/v1.9.31
 
 ## Install
 
-Use the **web sample editor** â€” live at
+Use the **web sample editor** — live at
 https://tower0fsilence.github.io/FMtron/webapp/editor/fmtron-editor.html
 (or the locally built `fmtron-editor.html`, see [Building](#building)) in Chrome or Edge:
 
-1. **Sample edit** â€” tick exactly 12 instruments, reorder with â†‘ â†“, rename if you like
+1. **Sample edit** — tick exactly 12 instruments, reorder with ↑ ↓, rename if you like
    (or tape your own WAVs in "Your own tapes" first).
-2. **Install** â€” choose the rhythm section (TAPE / ETHNIC / ORCHESTRAL / FOUND / GHANA / RUSTY â€” one kit
+2. **Install** — choose the rhythm section (TAPE / ETHNIC / ORCHESTRAL / FOUND / GHANA / RUSTY — one kit
    is uploaded), connect the FM-1 by USB, **Connect FM-1**, then **Install selected**.
    This works from any FM-1 firmware (stock, Sloop/Felucca, Clipper, Echofield, forks):
    the device stages the update loader, is written, and reboots. If it is already in
    update mode, Install resumes the write. Download .fwsc is there as a fallback
    (install it with M-UPGRADE).
 
-If the current firmware has no USB update: power off, hold **OCTâˆ’** while turning on
+If the current firmware has no USB update: power off, hold **OCT−** while turning on
 (USB RESCUE), then press Install again.
 
 ## Building
@@ -97,7 +97,7 @@ Instrument sources are CC0 sparse checkouts of Versilian's VSCO 2 CE and VCSL on
 
 ## Compatibility
 
-- FM-1 units with **P25Q80** (`0x856014`) and **UC25HQ80** (`0xB36014`) flash â€” both are
+- FM-1 units with **P25Q80** (`0x856014`) and **UC25HQ80** (`0xB36014`) flash — both are
   1 MiB parts using the same plain SPI NOR commands; the firmware, recovery mode and
   loader accept either and refuse unknown parts.
 - Installs over stock firmware, SLOOP/Felucca and its forks, other FM-1 firmwares,
@@ -105,8 +105,8 @@ Instrument sources are CC0 sparse checkouts of Versilian's VSCO 2 CE and VCSL on
 
 ## Documentation
 
-- [Cheat sheet](https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html) â€” controls at a glance ([source](docs/webapp/cheatsheet.html))
-- `GUIDE.md` / `SLOOP.md` â€” the upstream SLOOP manuals; the sequencer workflow,
+- [Cheat sheet](https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html) — controls at a glance ([source](docs/webapp/cheatsheet.html))
+- `GUIDE.md` / `SLOOP.md` — the upstream SLOOP manuals; the sequencer workflow,
   layers, saving and effects are shared with FMtron (differences are in the cheat sheet)
 
 ## Credits and licence
@@ -115,10 +115,10 @@ FMtron is free software under the **GNU GPL-3.0**, based on Felucca / SLOOP by
 Leo Kuroshita (@kurogedelic) and the JieLi AC79 SDK.
 
 Sample sources (converted and processed at build time, `tools/gen_fmtron_samples.py`).
-Every sample in the bank is **CC0 1.0** — free for any use, no attribution required
+Every sample in the bank is **CC0 1.0** � free for any use, no attribution required
 (sources named below):
 
-- **Versilian Studios — VSCO 2 CE + VCSL (CC0 1.0)** (87 of the 116 editor instruments, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND drum kits):
+- **Versilian Studios � VSCO 2 CE + VCSL (CC0 1.0)** (87 of the 116 editor instruments, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND drum kits):
   - VSCO 2 CE: flute, oboe, clarinet, bassoon, piccolo, violin/viola/cello sections, solo violin, contrabass, horn, trumpet, tenor trombone, tuba, concert harp, glockenspiel, marimba, xylophone, tubular bells, pizzicato strings, tremolo strings, muted trumpet, old trombone (+ buzz/vibrato), muted horn, timpani rolls.
   - VCSL: tenor sax, baroque/soprano/tenor/bass recorders, pipe + renaissance organs, Yamaha upright, Knight upright, Steinway B grand, French harpsichord, bowed psaltery, wine glasses, harmonicas, saxello, ocarinas, concert + folk harps, strumstick, dan tranh, TX81Z Clavisynth, kalimbas/mbiras/nyunga, struck idiophones (agogo-vibraslap, both gongs); didgeridoo, bowed vibraphone and ocean drum from VCSL raw files.
 - **Karoryfer Samples (CC0)**: Bear Sax (bari sax), War Tuba, Weresax (alto sax), Ergo (bowed bass), erhu. Drum kits: Gogodze I (GHANA), Big Rusty (RUSTY), Swirly Drums brushed kit (SWIRLY), Big Rusty brush articulations (RUSTY BRUSH).
