@@ -515,46 +515,30 @@ function packTape(src) {
   const ls = attack;
   let L = totalTarget - ls;
   if (L < Math.round(0.2 * RATE)) L = Math.round(0.2 * RATE);
-  let O = Math.min(Math.max(16, Math.round(0.005 * RATE)), Math.floor(L / 4));
   const p0 = detectPeriod(src, RATE, Math.max(0, ls - Math.round(0.05 * RATE)));
-  if (p0 > 0 && 2 * p0 < O) O = 2 * p0;
-  O = Math.max(16, Math.min(O, Math.floor(L / 4)));
-  /* B = src[ls : ls+L+O] (tiled if the source is short); blend B[L:L+O] into B[0:O], keep B[0:L] */
-  const need = ls + L + O;
+  if (p0 > 0) L = Math.max(Math.round(1.0 * RATE), Math.floor(L / p0) * p0);   /* whole periods */
+  let xf = Math.max(Math.round(0.10 * RATE), p0 > 0 ? 2 * p0 : 0);
+  xf = Math.max(16, Math.min(xf, Math.floor(L / 3)));
+  /* B = src[ls : ls+L+xf] (its tail tiled if the source is short - never its attack) */
+  const need = ls + L + xf;
   let B;
   if (src.length >= need) B = src.slice(ls, need);
   else {
-    B = [];
-    while (B.length < need) B = B.concat(src);
+    const tail = src.slice(Math.max(0, src.length - Math.round(0.25 * RATE)));
+    B = src.slice();
+    while (B.length < need) B = B.concat(tail);
     B = B.slice(ls, need);
   }
   const loopBody = B.slice(0, L);
-  for (let i = 0; i < Math.min(O, L); i++) {
-    const t = i / Math.max(1, O - 1);
+  /* blend the loop end into the material just before ls: the wrap le -> ls
+     continues the waveform by construction */
+  const preLen = Math.min(xf, ls), preStart = ls - preLen, pad = xf - preLen;
+  for (let i = 0; i < xf; i++) {
+    const t = (i + 1) / xf;
     const s = Math.sin(0.5 * Math.PI * t) ** 2;
-    loopBody[i] = B[i] * (1 - s) + B[L + i] * s;
-  }
-  /* flatten to a steady sustain (reduce the decay sawtooth) */
-  const atkTail = src.length >= attack ? src.slice(Math.max(0, attack - Math.round(0.05 * RATE)), attack) : src.slice(0, Math.max(1, Math.floor(src.length / 3)));
-  const refLevel = src.length > Math.round(0.2 * RATE) ? srms(src.slice(Math.round(0.15 * RATE), Math.min(src.length, Math.round(0.5 * RATE)))) : srms(src);
-  const tgt = Math.max(srms(atkTail), srms(loopBody.slice(0, Math.max(1, Math.round(0.2 * RATE)))), srms(loopBody) * 0.9, 0.55 * refLevel, 1e-6);
-  const hopf = Math.max(8, Math.round(0.01 * RATE)), winf = Math.max(32, Math.round(0.05 * RATE));
-  let gains = [];
-  for (let s0 = 0; s0 < loopBody.length; s0 += hopf) {
-    const r = srms(loopBody.slice(s0, s0 + winf));
-    gains.push(r > 1e-12 ? Math.max(0.5, Math.min(4.5, tgt / r)) : 1.0);
-  }
-  for (let it = 0; it < 8; it++) {
-    const prev = gains;
-    gains = prev.map((_, i) => {
-      const a = Math.max(0, i - 4), b = Math.min(prev.length, i + 5);
-      let s = 0; for (let j = a; j < b; j++) s += prev[j];
-      return s / (b - a);
-    });
-  }
-  for (let i = 0; i < loopBody.length; i++) {
-    const gi = i / hopf, i0 = Math.floor(gi), fr = gi - i0;
-    loopBody[i] *= gains[i0] * (1 - fr) + gains[Math.min(i0 + 1, gains.length - 1)] * fr;
+    const j = L - xf + i;
+    const pv = i >= pad ? src[preStart + (i - pad)] : 0;
+    loopBody[j] = loopBody[j] * (1 - s) + pv * s;
   }
   /* attack + loop, normalised like the bank (0.12 RMS reference, 0.98 peak cap) */
   const atk = src.slice(0, attack);

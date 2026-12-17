@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only
      FMtron web emulator page, modeled on the emulator pages of other FM-1 firmwares
      (SHIFL, Echofield): an FM-1 emulator iframe with FMtron preinstalled. -->
@@ -6,7 +6,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FMtron â€” try in browser</title>
+<title>FMtron — try in browser</title>
 <style>
   :root{ --bg:#000; --fg:#ece9f4; --dim:#9b96a8; --line:#2a2737; --accent:#636287; --accent2:#8b88b8; --ice:#a8d8ea; }
   *{box-sizing:border-box}
@@ -49,20 +49,20 @@
 <div class="intro">
   <h1>Try FMtron in your browser</h1>
   <p>Running FMtron <span id="ver"></span> in the
-     <a href="https://github.com/joakimeriksson/fm1-emu" target="_blank" rel="noopener">FM-1 emulator</a> â€”
+     <a href="https://github.com/joakimeriksson/fm1-emu" target="_blank" rel="noopener">FM-1 emulator</a> —
      press <b>Start</b> there to boot it (sound needs that click), then play with the computer keyboard,
      mouse or touch. No install needed; download the real firmware when you want it on hardware.</p>
 </div>
 <div class="emu-wrap">
-  <div id="loading">Loading emulatorâ€¦</div>
+  <div id="loading">Loading emulator…</div>
   <iframe id="emu" allow="autoplay; midi" title="FMtron FM-1 emulator" hidden></iframe>
 </div>
 <p class="foot">Emulator not loading? Open the <a href="https://joakimeriksson.github.io/fm1-emu/" target="_blank" rel="noopener">full-page FM-1 emulator</a>
-and choose <b>Open .fwscâ€¦</b> with <a href="../../firmware/fmtron.fwsc" download>fmtron.fwsc</a>.
+and choose <b>Open .fwsc…</b> with <a href="../../firmware/fmtron.fwsc" download>fmtron.fwsc</a>.
 FMtron is free software under the GNU GPL-3.0, based on Felucca / SLOOP by Leo Kuroshita (@kurogedelic).
 The emulator is Joakim Eriksson's fm1-emu (MIT), running the unchanged firmware package.</p>
 <script>
-const meta = {"version": "1.9.30", "product": "FM-1_9210", "pkg": "../../firmware/fmtron.fwsc?v=1.9.30", "sha256": "b23d54dc23541cf4d6c942cfc2717ef5a9fd16ff4155d8815cb495c97af85a64"};
+const meta = {"version": "1.9.30", "product": "FM-1_9210", "pkg": "../../firmware/fmtron.fwsc?v=1.9.30", "sha256": "ab3e3b311a0c8cdd128e5cdadf87d8d18972f0b52ba0ea66dcd9ac041f8b18ec"};
 document.getElementById("ver").textContent = meta.version;
 const fwUrl = new URL(meta.pkg, location.href).href;
 const emu = document.getElementById("emu");
