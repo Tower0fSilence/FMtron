@@ -580,19 +580,28 @@ def pack_mellotron(x, sr, name=None):
             attack = max(_min_ls, int(round(attack / p0)) * p0)
 
     # --- ping-pong loop ---
-    # The loop plays forward, then mirrored back: at both turnarounds the waveform
-    # retraces itself, so value AND slope are continuous by construction - no
-    # crossfade, no pre-echo, no level step. The unique forward part is half of the
-    # remaining slot, a whole number of periods when the source is pitched.
+    # The loop plays forward, then mirrored back. Both turnarounds are placed on a
+    # sample where the waveform's slope is smallest (a peak): reflecting there is
+    # smooth - reflecting at a steep crossing leaves a corner in the derivative,
+    # which is heard as a low pop once per half cycle.
     ls = attack
     p0, _pc0 = _detect_period(src, sr, start=max(0, ls - int(0.05 * sr)))
     if p0 > 0:
         ls = max(_min_ls, int(round(ls / p0)) * p0)
+    # wrap corner at the loop start: 2*|src[ls+1]-src[ls]|
+    span = min(int(0.02 * sr), max(0, total_target - ls - int(2.0 * sr)))
+    if span > 0:
+        ls += min(range(span + 1), key=lambda d: abs(src[ls + d + 1] - src[ls + d]))
     L = (total_target - ls) // 2 + 1
     if p0 > 0:
         L = max(int(0.3 * sr), (L // p0) * p0)
-    L = max(2, L)
-    fwd = _extend_tail(src, ls + L, sr)[ls:ls + L]
+    # turnaround corner: 2*|fwd[L-1]-fwd[L-2]|
+    reach = p0 if p0 > 0 else int(0.05 * sr)
+    lo = max(int(0.3 * sr), L - reach)
+    hi = min((total_target - ls) // 2 + 1, L + reach)
+    ext = _extend_tail(src, ls + hi + 2, sr)
+    L = max(2, min(range(lo, hi + 1), key=lambda j: abs(ext[ls + j - 1] - ext[ls + j - 2])))
+    fwd = ext[ls:ls + L]
     loop_body = fwd + fwd[-2:0:-1]
 
     # assemble attack + loop (natural junction: attack end -> loop start are

@@ -519,16 +519,28 @@ function packTape(src) {
     const p0 = detectPeriod(src, RATE, Math.max(0, attack - Math.round(0.05 * RATE)));
     if (p0 > 0) attack = Math.max(minLs, Math.round(attack / p0) * p0);
   }
-  /* ping-pong loop: forward, then mirrored back - the waveform retraces itself,
-     so both turnarounds are continuous in value and slope by construction (no
-     crossfade, no pre-echo, no level step) */
+  /* ping-pong loop: forward, then mirrored back. Both turnarounds sit on a sample
+     with the smallest slope (a peak), so the reflection is smooth - a reflection at
+     a steep crossing leaves a corner in the derivative, heard as a low pop */
   const ls0 = attack;
   const p0 = detectPeriod(src, RATE, Math.max(0, ls0 - Math.round(0.05 * RATE)));
-  const ls = p0 > 0 ? Math.max(minLs, Math.round(ls0 / p0) * p0) : ls0;
+  let ls = p0 > 0 ? Math.max(minLs, Math.round(ls0 / p0) * p0) : ls0;
+  const span = Math.min(Math.round(0.02 * RATE), Math.max(0, totalTarget - ls - Math.round(2.0 * RATE)));
+  if (span > 0) {
+    let bd = 0, bs = Infinity;
+    for (let d = 0; d <= span; d++) { const s = Math.abs(src[ls + d + 1] - src[ls + d]); if (s < bs) { bs = s; bd = d; } }
+    ls += bd;
+  }
   let L = Math.floor((totalTarget - ls) / 2) + 1;
   if (p0 > 0) L = Math.max(Math.round(0.3 * RATE), Math.floor(L / p0) * p0);
-  L = Math.max(2, L);
-  const fwd = extendTail(src, ls + L, RATE).slice(ls, ls + L);
+  const reach = p0 > 0 ? p0 : Math.round(0.05 * RATE);
+  const lo = Math.max(Math.round(0.3 * RATE), L - reach);
+  const hi = Math.min(Math.floor((totalTarget - ls) / 2) + 1, L + reach);
+  const ext = extendTail(src, ls + hi + 2, RATE);
+  let bj = lo, bs2 = Infinity;
+  for (let j = lo; j <= hi; j++) { const s = Math.abs(ext[ls + j - 1] - ext[ls + j - 2]); if (s < bs2) { bs2 = s; bj = j; } }
+  L = Math.max(2, bj);
+  const fwd = ext.slice(ls, ls + L);
   const loopBody = fwd.concat(fwd.slice(1, L - 1).reverse());
   /* attack + loop, normalised like the bank (0.12 RMS reference, 0.98 peak cap) */
   const atk = src.slice(0, ls);
