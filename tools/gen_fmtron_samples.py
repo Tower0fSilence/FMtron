@@ -588,19 +588,27 @@ def pack_mellotron(x, sr, name=None):
     p0, _pc0 = _detect_period(src, sr, start=max(0, ls - int(0.05 * sr)))
     if p0 > 0:
         ls = max(_min_ls, int(round(ls / p0)) * p0)
+    ext = _extend_tail(src, ls + total_target, sr)
+    # the pop is a low-frequency corner: pick the turnarounds on the low-passed
+    # waveform, where sample noise does not hide the real slope
+    aa = math.exp(-2 * math.pi * 0.03)
+    lp = []
+    acc = 0.0
+    for v in ext:
+        acc = aa * acc + (1 - aa) * v
+        lp.append(acc)
     # wrap corner at the loop start: 2*|src[ls+1]-src[ls]|
-    span = min(int(0.02 * sr), max(0, total_target - ls - int(2.0 * sr)))
+    span = min(max(p0, 320), max(0, (total_target - ls) // 2 - int(0.3 * sr)))
     if span > 0:
-        ls += min(range(span + 1), key=lambda d: abs(src[ls + d + 1] - src[ls + d]))
+        ls += min(range(span + 1), key=lambda d: abs(lp[ls + d + 1] - lp[ls + d]))
     L = (total_target - ls) // 2 + 1
     if p0 > 0:
         L = max(int(0.3 * sr), (L // p0) * p0)
     # turnaround corner: 2*|fwd[L-1]-fwd[L-2]|
-    reach = p0 if p0 > 0 else int(0.05 * sr)
+    reach = max(p0, int(0.05 * sr))
     lo = max(int(0.3 * sr), L - reach)
     hi = min((total_target - ls) // 2 + 1, L + reach)
-    ext = _extend_tail(src, ls + hi + 2, sr)
-    L = max(2, min(range(lo, hi + 1), key=lambda j: abs(ext[ls + j - 1] - ext[ls + j - 2])))
+    L = max(2, min(range(lo, hi + 1), key=lambda j: abs(lp[ls + j - 1] - lp[ls + j - 2])))
     fwd = ext[ls:ls + L]
     loop_body = fwd + fwd[-2:0:-1]
 

@@ -525,20 +525,26 @@ function packTape(src) {
   const ls0 = attack;
   const p0 = detectPeriod(src, RATE, Math.max(0, ls0 - Math.round(0.05 * RATE)));
   let ls = p0 > 0 ? Math.max(minLs, Math.round(ls0 / p0) * p0) : ls0;
-  const span = Math.min(Math.round(0.02 * RATE), Math.max(0, totalTarget - ls - Math.round(2.0 * RATE)));
+  const ext = extendTail(src, ls + totalTarget, RATE);
+  /* the pop is a low-frequency corner: pick the turnarounds on the low-passed
+     waveform, where sample noise does not hide the real slope */
+  const aa = Math.exp(-2 * Math.PI * 0.03);
+  const lp = [];
+  let acc = 0;
+  for (const v of ext) { acc = aa * acc + (1 - aa) * v; lp.push(acc); }
+  const span = Math.min(Math.max(p0, 320), Math.max(0, Math.floor((totalTarget - ls) / 2) - Math.round(0.3 * RATE)));
   if (span > 0) {
     let bd = 0, bs = Infinity;
-    for (let d = 0; d <= span; d++) { const s = Math.abs(src[ls + d + 1] - src[ls + d]); if (s < bs) { bs = s; bd = d; } }
+    for (let d = 0; d <= span; d++) { const s = Math.abs(lp[ls + d + 1] - lp[ls + d]); if (s < bs) { bs = s; bd = d; } }
     ls += bd;
   }
   let L = Math.floor((totalTarget - ls) / 2) + 1;
   if (p0 > 0) L = Math.max(Math.round(0.3 * RATE), Math.floor(L / p0) * p0);
-  const reach = p0 > 0 ? p0 : Math.round(0.05 * RATE);
+  const reach = Math.max(p0, Math.round(0.05 * RATE));
   const lo = Math.max(Math.round(0.3 * RATE), L - reach);
   const hi = Math.min(Math.floor((totalTarget - ls) / 2) + 1, L + reach);
-  const ext = extendTail(src, ls + hi + 2, RATE);
   let bj = lo, bs2 = Infinity;
-  for (let j = lo; j <= hi; j++) { const s = Math.abs(ext[ls + j - 1] - ext[ls + j - 2]); if (s < bs2) { bs2 = s; bj = j; } }
+  for (let j = lo; j <= hi; j++) { const s = Math.abs(lp[ls + j - 1] - lp[ls + j - 2]); if (s < bs2) { bs2 = s; bj = j; } }
   L = Math.max(2, bj);
   const fwd = ext.slice(ls, ls + L);
   const loopBody = fwd.concat(fwd.slice(1, L - 1).reverse());
