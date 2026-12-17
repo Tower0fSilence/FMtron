@@ -579,30 +579,35 @@ def pack_mellotron(x, sr, name=None):
         if p0 > 0:
             attack = max(_min_ls, int(round(attack / p0)) * p0)
 
-    # --- loop construction (seamless wrap) ---
-    # Loop start ls = attack; loop play length L = total_target - ls, a whole
-    # number of periods when the source is pitched. The loop end is crossfaded
-    # into the material just BEFORE ls (equal power), so the last sample morphs
-    # into src[ls-1] and the wrap to src[ls] continues the waveform by
-    # construction (a correct loop needs no phase/level luck).
-    ls = attack
+    # --- loop construction (seamless wrap, no pre-echo) ---
+    # S = attack; the last xf samples of the loop are crossfaded (equal power) into
+    # src[S : S+xf], and the loop starts at ls = S + xf. The head the fade consumes
+    # is heard exactly once per cycle, and the fade ends on src[S+xf-1], the sample
+    # before the wrap target src[S+xf] - continuous by construction. (Blending into
+    # material BEFORE the loop start instead duplicates the head, which is heard as
+    # a delay/echo on every repeat.)
+    S = attack
+    p0, _pc0 = _detect_period(src, sr, start=max(0, S - int(0.05 * sr)))
+    if p0 > 0:
+        S = int(round(S / p0)) * p0
+    xf = max(int(0.10 * sr), 2 * p0 if p0 > 0 else 0)
+    xf = max(16, min(xf, int(0.20 * sr)))
+    ls = S + xf
     L = total_target - ls
+    if L < int(0.5 * sr):                    # very short source: no room for the fade
+        ls, xf = S, 0
+        L = total_target - ls
     if L < int(0.2 * sr):
         L = int(0.2 * sr)
-    p0, _pc0 = _detect_period(src, sr, start=max(0, ls - int(0.05 * sr)))
     if p0 > 0:
         L = max(int(1.0 * sr), (L // p0) * p0)
-    xf = max(int(0.10 * sr), 2 * p0 if p0 > 0 else 0)
-    xf = max(16, min(xf, L // 3))
-    need = ls + L + xf
+    need = ls + L
     if len(src) >= need:
         B = list(src[ls:need])
     else:
         B = _extend_tail(src, need, sr)[ls:need]
-    loop_body = list(B[:L])
-    pre = src[max(0, ls - xf):ls]
-    if len(pre) < xf:
-        pre = [0.0] * (xf - len(pre)) + pre
+    loop_body = list(B)
+    pre = src[S:S + xf]
     # flatten the loop's level trend with ONE straight line in dB (never the old
     # local-RMS inversion): a loop whose level falls and jumps back up at the wrap
     # is heard as an echo on every repeat. Gain 1 at the loop start keeps the
@@ -644,7 +649,6 @@ def pack_mellotron(x, sr, name=None):
     if peak*g > 0.98: g = 0.98/peak
     out = [max(-1.0, min(1.0, v*g)) for v in out]
     s_i16 = [max(-32768, min(32767, int(round(v*32767.0)))) for v in out]
-    ls = attack
     actual_ll = len(loop_body)
     le = min(len(s_i16) - 1, ls + actual_ll - 1)
     return s_i16, (ls, le)

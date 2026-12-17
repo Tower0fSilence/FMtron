@@ -512,15 +512,20 @@ function packTape(src) {
     const p0 = detectPeriod(src, RATE, Math.max(0, attack - Math.round(0.05 * RATE)));
     if (p0 > 0) attack = Math.max(minLs, Math.round(attack / p0) * p0);
   }
-  const ls = attack;
-  let L = totalTarget - ls;
-  if (L < Math.round(0.2 * RATE)) L = Math.round(0.2 * RATE);
-  const p0 = detectPeriod(src, RATE, Math.max(0, ls - Math.round(0.05 * RATE)));
-  if (p0 > 0) L = Math.max(Math.round(1.0 * RATE), Math.floor(L / p0) * p0);   /* whole periods */
+  /* S = the intended loop start; the fade consumes src[S:S+xf] and the loop
+     starts at ls = S+xf, so the head is heard once per cycle (no pre-echo) and
+     the fade ends on src[S+xf-1], just before the wrap target src[S+xf] */
+  const S = attack;
+  const p0 = detectPeriod(src, RATE, Math.max(0, S - Math.round(0.05 * RATE)));
   let xf = Math.max(Math.round(0.10 * RATE), p0 > 0 ? 2 * p0 : 0);
-  xf = Math.max(16, Math.min(xf, Math.floor(L / 3)));
-  /* B = src[ls : ls+L+xf] (its tail tiled if the source is short - never its attack) */
-  const need = ls + L + xf;
+  xf = Math.max(16, Math.min(xf, Math.round(0.20 * RATE)));
+  let ls = S + xf;
+  let L = totalTarget - ls;
+  if (L < Math.round(0.5 * RATE)) { ls = S; xf = 0; L = totalTarget - ls; }
+  if (L < Math.round(0.2 * RATE)) L = Math.round(0.2 * RATE);
+  if (p0 > 0) L = Math.max(Math.round(1.0 * RATE), Math.floor(L / p0) * p0);   /* whole periods */
+  /* B = src[ls : ls+L] (its tail tiled if the source is short - never its attack) */
+  const need = ls + L;
   let B;
   if (src.length >= need) B = src.slice(ls, need);
   else {
@@ -529,7 +534,7 @@ function packTape(src) {
     while (B.length < need) B = B.concat(tail);
     B = B.slice(ls, need);
   }
-  const loopBody = B.slice(0, L);
+  const loopBody = B.slice();
   /* flatten the loop's level trend with ONE straight line in dB (never the old
      local-RMS inversion): a loop whose level falls and jumps back up at the wrap
      is heard as an echo on every repeat. Gain 1 at the loop start keeps the attack
@@ -550,13 +555,11 @@ function packTape(src) {
   }
   /* blend the loop end into the material just before ls: the wrap le -> ls
      continues the waveform by construction */
-  const preLen = Math.min(xf, ls), preStart = ls - preLen, pad = xf - preLen;
   for (let i = 0; i < xf; i++) {
     const t = (i + 1) / xf;
     const s = Math.sin(0.5 * Math.PI * t) ** 2;
     const j = L - xf + i;
-    const pv = i >= pad ? src[preStart + (i - pad)] : 0;
-    loopBody[j] = loopBody[j] * (1 - s) + pv * s;
+    loopBody[j] = loopBody[j] * (1 - s) + src[S + i] * s;
   }
   /* attack + loop, normalised like the bank (0.12 RMS reference, 0.98 peak cap) */
   const atk = src.slice(0, attack);
