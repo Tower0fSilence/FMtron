@@ -547,6 +547,24 @@ function packTape(src) {
   for (let j = lo; j <= hi; j++) { const s = Math.abs(lp[ls + j - 1] - lp[ls + j - 2]); if (s < bs2) { bs2 = s; bj = j; } }
   L = Math.max(2, bj);
   const fwd = ext.slice(ls, ls + L);
+  /* smooth (raised-cosine in dB) level ramp on the forward half: the mirrored
+     envelope then turns around with zero slope (a straight ramp leaves a cusp) */
+  const hopL = Math.max(1, Math.round(0.05 * RATE));
+  const lv = [];
+  for (let s0 = 0; s0 + hopL <= fwd.length; s0 += hopL) lv.push(20 * Math.log10(srms(fwd.slice(s0, s0 + hopL)) + 1e-9));
+  if (lv.length >= 4) {
+    const n = lv.length, mx = (n - 1) / 2;
+    let my = 0; for (const v of lv) my += v; my /= n;
+    let num = 0, den = 0;
+    for (let i = 0; i < n; i++) { num += (i - mx) * (lv[i] - my); den += (i - mx) * (i - mx); }
+    const endDb = Math.max(-12, Math.min(12, (num / den) * (n - 1)));
+    if (Math.abs(endDb) > 0.5) {
+      for (let i = 0; i < L; i++) {
+        const u = (1 - Math.cos(Math.PI * i / Math.max(1, L - 1))) / 2;
+        fwd[i] *= Math.pow(10, -endDb * u / 20);
+      }
+    }
+  }
   const loopBody = fwd.concat(fwd.slice(1, L - 1).reverse());
   /* attack + loop, normalised like the bank (0.12 RMS reference, 0.98 peak cap) */
   const atk = src.slice(0, ls);

@@ -610,6 +610,22 @@ def pack_mellotron(x, sr, name=None):
     hi = min((total_target - ls) // 2 + 1, L + reach)
     L = max(2, min(range(lo, hi + 1), key=lambda j: abs(lp[ls + j - 1] - lp[ls + j - 2])))
     fwd = ext[ls:ls + L]
+    # smooth (raised-cosine in dB) level ramp on the forward half: the mirrored
+    # envelope then turns around with zero slope - a straight ramp would leave a
+    # cusp at the turnaround
+    hop_l = max(1, int(0.05 * sr))
+    lv = [20 * math.log10(_srms(fwd[s0:s0 + hop_l]) + 1e-9)
+          for s0 in range(0, max(0, len(fwd) - hop_l), hop_l)]
+    if len(lv) >= 4:
+        n = len(lv)
+        mx = (n - 1) / 2.0
+        my = sum(lv) / n
+        slope = sum((i - mx) * (v - my) for i, v in enumerate(lv)) / sum((i - mx) ** 2 for i in range(n))
+        end_db = max(-12.0, min(12.0, slope * (n - 1)))
+        if abs(end_db) > 0.5:
+            for i in range(L):
+                u = (1.0 - math.cos(math.pi * i / max(1, L - 1))) / 2.0
+                fwd[i] *= 10 ** (-end_db * u / 20.0)
     loop_body = fwd + fwd[-2:0:-1]
 
     # assemble attack + loop (natural junction: attack end -> loop start are
