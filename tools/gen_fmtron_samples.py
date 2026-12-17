@@ -574,6 +574,44 @@ def _spectral_fp(w):
     return fp
 
 
+def _diffuse(x, sr, wet=0.10):
+    """Small circular diffuse tail (Schroeder combs + allpass over the loop, wrapped,
+    so the loop stays closed): glues the repeat without a distinct reverb hit."""
+    n = len(x)
+    if n < int(0.2 * sr):
+        return list(x)
+    def comb(buf, d, g):
+        out = [0.0] * len(buf)
+        ring = [0.0] * d
+        for i in range(len(buf)):
+            k = i % d
+            v = ring[k]
+            out[i] = buf[i] + g * v
+            ring[k] = out[i]
+        return out
+    def allpass(buf, d, g):
+        out = [0.0] * len(buf)
+        ring = [0.0] * d
+        for i in range(len(buf)):
+            k = i % d
+            v = ring[k]
+            o = -g * buf[i] + v
+            out[i] = o
+            ring[k] = buf[i] + g * o
+        return out
+    wet_sig = [0.0] * n
+    for d, g in ((int(round(0.0297 * sr)), 0.77), (int(round(0.0371 * sr)), 0.75), (int(round(0.0411 * sr)), 0.73)):
+        c = comb(x + x, d, g)[n:]
+        for i in range(n):
+            wet_sig[i] += c[i] / 3.0
+    for d, g in ((int(round(0.0050 * sr)), 0.70), (int(round(0.0017 * sr)), 0.70)):
+        wet_sig = allpass(wet_sig, d, g)
+    wr = math.sqrt(sum(v * v for v in wet_sig) / n) + 1e-12
+    xr = math.sqrt(sum(v * v for v in x) / n) + 1e-12
+    k = wet * xr / wr
+    return [x[i] * (1.0 - wet) + wet_sig[i] * k for i in range(n)]
+
+
 def pack_mellotron(x, sr, name=None):
     """Attack + loop -> (int16 samples, (ls, le) or None).
     Finds the region whose end matches its start (phase, level, spectrum), then fades
@@ -650,6 +688,22 @@ def pack_mellotron(x, sr, name=None):
                 best = (cost, cand, ll)
         if best:
             _, ls, L = best
+            # fine lag refinement at one-sample steps: the true period is not an
+            # integer, so the coarse 32-sample grid leaves a slow phase drift that
+            # is heard as an echo on sustained tones
+            w0 = src[ls:ls + W]
+            best_l, best_c = L, -2.0
+            for ll in range(max(int(1.0 * sr), L - 32), min(total_target - ls, L + 32) + 1):
+                w1 = ext[ls + ll:ls + ll + W]
+                ma = sum(w0) / W; mb = sum(w1) / W
+                num = da = db = 0.0
+                for i in range(W):
+                    a = w0[i] - ma; b = w1[i] - mb
+                    num += a * b; da += a * a; db += b * b
+                c = num / math.sqrt(da * db) if da > 1e-12 and db > 1e-12 else 0.0
+                if c > best_c:
+                    best_c, best_l = c, ll
+            L = best_l
     if ls is None:                      # very short source: no room for a finder
         ls = min(_min_ls, max(800, len(src) // 3))
         L = max(int(0.2 * sr), total_target - ls)
@@ -669,6 +723,7 @@ def pack_mellotron(x, sr, name=None):
         s = math.sin(0.5 * math.pi * t) ** 2
         j = L - xf + i
         loop_body[j] = loop_body[j] * (1.0 - s) + pre[i] * s
+    loop_body = _diffuse(loop_body, sr)
 
     # assemble attack + loop (natural junction: attack end -> loop start are
     # adjacent samples in the source)

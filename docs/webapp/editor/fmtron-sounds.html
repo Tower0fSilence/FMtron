@@ -510,6 +510,31 @@ function spectralFp(w) {
   fp.push(Math.log(rms(y) / e0 + 1e-9));
   return fp;
 }
+/* small circular diffuse tail over a loop (wrapped, so the loop stays closed) */
+function diffuse(x, sr, wet = 0.10) {
+  const n = x.length;
+  if (n < Math.round(0.2 * sr)) return x.slice();
+  const comb = (buf, d, g) => {
+    const out = new Array(buf.length), ring = new Array(d).fill(0);
+    for (let i = 0; i < buf.length; i++) { const k = i % d, v = ring[k]; out[i] = buf[i] + g * v; ring[k] = out[i]; }
+    return out;
+  };
+  const allpass = (buf, d, g) => {
+    const out = new Array(buf.length), ring = new Array(d).fill(0);
+    for (let i = 0; i < buf.length; i++) { const k = i % d, v = ring[k]; const o = -g * buf[i] + v; out[i] = o; ring[k] = buf[i] + g * o; }
+    return out;
+  };
+  const xx = x.concat(x);
+  let wetSig = new Array(n).fill(0);
+  for (const [d, g] of [[Math.round(0.0297 * sr), 0.77], [Math.round(0.0371 * sr), 0.75], [Math.round(0.0411 * sr), 0.73]]) {
+    const c = comb(xx, d, g);
+    for (let i = 0; i < n; i++) wetSig[i] += c[n + i] / 3;
+  }
+  for (const [d, g] of [[Math.round(0.0050 * sr), 0.70], [Math.round(0.0017 * sr), 0.70]]) wetSig = allpass(wetSig, d, g);
+  const rms = (v) => Math.sqrt(v.reduce((s, t) => s + t * t, 0) / Math.max(1, v.length));
+  const wr = rms(wetSig) + 1e-12, xr = rms(x) + 1e-12, k = wet * xr / wr;
+  return x.map((v, i) => v * (1 - wet) + wetSig[i] * k);
+}
 /* 16 kHz mono floats -> { y (int16), ls, le }: loop finder (matched region) + short
    period-aligned fade of the end into the pre-loop material, bank normalisation. */
 function packTape(src) {
@@ -553,7 +578,23 @@ function packTape(src) {
       const cost = sc + 0.8 * spec;
       if (!best || cost < best[0]) best = [cost, cand, ll];
     }
-    if (best) { ls = best[1]; L = best[2]; }
+    if (best) {
+      ls = best[1]; L = best[2];
+      /* one-sample refinement: the true period is not an integer */
+      const w0 = src.slice(ls, ls + W);
+      let bestL = L, bestC = -2;
+      for (let ll = Math.max(Math.round(1.0 * RATE), L - 32); ll <= Math.min(totalTarget - ls, L + 32); ll++) {
+        const w1 = ext.slice(ls + ll, ls + ll + W);
+        let ma = 0, mb = 0;
+        for (let i = 0; i < W; i++) { ma += w0[i]; mb += w1[i]; }
+        ma /= W; mb /= W;
+        let num = 0, da = 0, db = 0;
+        for (let i = 0; i < W; i++) { const a = w0[i] - ma, b = w1[i] - mb; num += a * b; da += a * a; db += b * b; }
+        const c = da > 1e-12 && db > 1e-12 ? num / Math.sqrt(da * db) : 0;
+        if (c > bestC) { bestC = c; bestL = ll; }
+      }
+      L = bestL;
+    }
   }
   if (ls < 0) { ls = Math.min(minLs, Math.max(800, Math.floor(src.length / 3))); L = Math.max(Math.round(0.2 * RATE), totalTarget - ls); }
   /* short equal-power fade of the end into the material just before ls */
@@ -561,7 +602,7 @@ function packTape(src) {
   let xf = p0 > 0 ? 2 * p0 : 0;
   xf = Math.max(16, Math.min(Math.max(Math.round(0.008 * RATE), xf), Math.round(0.016 * RATE), Math.floor(L / 8)));
   const ext2 = extendTail(src, ls + L + xf, RATE);
-  const body = ext2.slice(ls, ls + L);
+  let body = ext2.slice(ls, ls + L);
   let pre = ext2.slice(Math.max(0, ls - xf), ls);
   if (pre.length < xf) pre = new Array(xf - pre.length).fill(0).concat(pre);
   for (let i = 0; i < xf; i++) {
@@ -570,6 +611,7 @@ function packTape(src) {
     const j = L - xf + i;
     body[j] = body[j] * (1 - s) + pre[i] * s;
   }
+  body = diffuse(body, RATE);
   const atk = src.slice(0, ls);
   const out = atk.concat(body);
   let peak = 0;
