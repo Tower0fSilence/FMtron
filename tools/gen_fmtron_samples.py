@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 FMtron contributors
-"""Build the FMtron sample bank: the CC0 instrument catalog (116) + CC0 drum kits.
+"""Build the FMtron sample bank: the CC0 instrument catalog (78) + CC0 drum kits.
 
 This replaces tools/gen_samples.py for the FMtron build. It writes the same
 `felucca_samples.h` interface that firmware/src/eng_sample.c includes:
@@ -151,26 +151,16 @@ MELLOTRON = [
     (f"{VS}/Brass/Trumpet/sus", "TRUMPET", "BK_LEAD", "", ""),
     (f"{VS}/Brass/Tenor Trombone/sus", "TROMBONE", "BK_STAB", "", ""),
     (f"{VS}/Brass/Tuba/sus", "TUBA", "BK_BASS", "", ""),
-    (f"{VS}/Strings/Harp", "HARP", "BK_PLUCK", "", ""),
     (f"{VS}/Percussion/Glock", "GLOCK", "BK_PLUCK", "", ""),
-    (f"{VS}/Percussion/Marimba", "MARIMBA", "BK_PLUCK", "", ""),
     (f"{VC}/Aerophones/Reed Aerophones/Tenor Saxophone/Vibrato", "TENOR SAX", "BK_LEAD", "", ""),
     (f"{VC}/Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain", "RECORDER", "BK_LEAD", "", ""),
     (f"{VC}/Aerophones/Edge-blown Aerophones/Pipe Organ/Loud", "ORGAN", "BK_ORGAN", "", ""),
-    (f"{VC}/Chordophones/Zithers/Upright Piano, Yamaha", "PIANO", "BK_KEYS", "_Rel_", ""),
     (f"{VC}/Chordophones/Zithers/Psaltery, Bowed and Plucked/LongBow", "PSALTERY", "BK_PAD", "", ""),
-    (f"{VC}/Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow", "GLASSES", "BK_PAD", "", ""),
-    (f"{VC}/Idiophones/Plucked Idiophones/Kalimba, Kenya", "KALIMBA", "BK_PLUCK", "", ""),
     # every other instrument in the downloaded CC0 trees (same pick: nearest A3, best velocity)
-    (f"{VS}/Strings/Violin Section/Pizz", "PIZZ VLN", "BK_PLUCK", "", "G2_v2_rr1"),
-    (f"{VS}/Strings/Viola Section/pizz", "PIZZ VLA", "BK_PLUCK", "", ""),
-    (f"{VS}/Strings/Cello Section/pizzT", "PIZZ CEL", "BK_PLUCK", "", ""),
-    (f"{VS}/Strings/Solo Violin/Pizz", "PIZZ SOLO", "BK_PLUCK", "", ""),
     (f"{VS}/Strings/Solo Contrabass/Pizz", "PIZZ BASS", "BK_PLUCK", "", "D1_v1_rr2"),
     (f"{VS}/Strings/Violin Section/Trem", "TREM VLN", "BK_PAD", "", ""),
     (f"{VS}/Brass/Trumpet/harmonM-sus", "MUTE TPT", "BK_STAB", "", ""),
     (f"{VS}/Brass/OldTrombone/Sustain", "OLD TBN", "BK_STAB", "", ""),
-    (f"{VS}/Percussion/Xylo", "XYLO", "BK_PLUCK", "", ""),
     (f"{VS}/Percussion", "TUB BELLS", "BK_PLUCK", "", "TB_hit"),
     (f"{VC}/Aerophones/Reed Aerophones/Saxello/Non-Vibrato", "SAXELLO", "BK_LEAD", "", ""),
     (f"{VC}/Aerophones/Edge-blown Aerophones/Baroque Soprano Recorder/Sustain", "SOP REC", "BK_LEAD", "", ""),
@@ -182,9 +172,6 @@ MELLOTRON = [
     (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Special20-C", "HARMONICA", "BK_LEAD", "_rel_", ""),
     (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F", "HARMONICA F", "BK_LEAD", "_rel_", ""),
     (f"{VC}/Aerophones/Free Aerophones/Harmonica-Hohner-Super64", "SUPER 64", "BK_LEAD", "_rel_", ""),
-    (f"{VC}/Chordophones/Composite Chordophones/Concert Harp", "CONC HARP", "BK_PLUCK", "", ""),
-    (f"{VC}/Chordophones/Composite Chordophones/Folk Harp", "FOLK HARP", "BK_PLUCK", "", ""),
-    (f"{VC}/Chordophones/Composite Chordophones/Strumstick/Finger", "STRUMSTICK", "BK_PLUCK", "", ""),
     # extra/ holds single-recording CC0 sources fetched individually (see CLEARED_BANKS.md):
     # Freesound CC0 previews, VCSL raw files, OpenGameArt (theremin) -- decoded to wav there.
     ("extra/didgeridoo", "DIDGERIDOO", "BK_PAD", "", "Sus"),
@@ -197,8 +184,6 @@ MELLOTRON = [
     ("extra/shakuhachi", "SHAKUHACHI", "BK_LEAD", "", ""),
     ("extra/ebow-guitar", "EBOW GTR", "BK_LEAD", "", ""),
     # FreePats banks (CC0, downloaded as release 7z): ukulele / hang / button accordion / bagpipe
-    ("extra/ukulele", "UKULELE", "BK_PLUCK", "", ""),
-    ("extra/hang-full", "HANG", "BK_PLUCK", "A3_01", ""),
     ("extra/accordion", "ACCORDION", "BK_KEYS", "", " C6.wav"),
     ("extra/bagpipe", "BAGPIPE", "BK_LEAD", "", ""),
     # Karoryfer CC0 libraries (release zips under extra/zips, unzipped under extra/):
@@ -211,10 +196,7 @@ MELLOTRON = [
     ("extra/drawbar", "DRAWBAR", "BK_ORGAN", "", ""),
     ("extra/ocean-drum", "OCEAN", "BK_PAD", "", "Sus"),
     ("extra/whirly", "WHIRLY", "BK_FX", "", "full"),
-    ("extra/tanpura", "TANPURA", "BK_PLUCK", "", ""),
     ("extra/conch", "CONCH", "BK_STAB", "", ""),
-    ("extra/sho", "SHO", "BK_PAD", "", ""),
-    ("extra/djembe", "DJEMBE", "BK_PLUCK", "", ""),
     # VSCO articulations as their own tapes (all already on disk):
     (f"{VS}/Strings/Cello Section/trem", "TREM CEL", "BK_PAD", "", ""),
     (f"{VS}/Strings/Viola Section/trem", "TREM VLA", "BK_PAD", "", ""),
@@ -225,49 +207,29 @@ MELLOTRON = [
     (f"{VS}/Brass/OldTrombone/Buzz", "TBN BUZZ", "BK_STAB", "", "A2_v1_1"),
     (f"{VS}/Percussion/Timpani", "TIMP ROLL", "BK_PLUCK", "", ""),
     # the rest of the downloaded VCSL tree (struck/plucked idiophones, zithers, electrophones):
-    (f"{VC}/Idiophones/Struck Idiophones/Agogo Bells", "AGOGO", "BK_PLUCK", "", "Agogo_Low_v2_rr1_Mid"),
-    (f"{VC}/Idiophones/Struck Idiophones/Bell Tree", "BELL TREE", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Brake Drum", "BRAKE DRUM", "BK_PLUCK", "", ""),
-    (f"{VC}/Idiophones/Struck Idiophones/Clash Cymbals 2", "CLASH", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Finger Cymbals", "FINGER CYM", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Flexatone", "FLEXATONE", "BK_FX", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Glockenspiel", "GLOCK 2", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Gong 1", "GONG", "BK_PLUCK", "", ""),
     ("extra/gong2", "GONG 2", "BK_PLUCK", "", ""),
-    (f"{VC}/Idiophones/Struck Idiophones/Guiro", "GUIRO", "BK_PLUCK", "", "Guiro_Slow_rr2_Mid"),
-    (f"{VC}/Idiophones/Struck Idiophones/Hand Bells, Nepalese", "HANDBELLS", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Hand Chimes", "HANDCHIME", "BK_PLUCK", "", ""),
-    (f"{VC}/Idiophones/Struck Idiophones/Marimba", "MARIMBA 2", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Mark Trees", "MARK TREE", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Ratchet", "RATCHET", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Shaker, Small", "SHAKER", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Sleigh Bells", "SLEIGH", "BK_PLUCK", "", ""),
-    (f"{VC}/Idiophones/Struck Idiophones/Suspended Cymbal 1", "SUS CYM", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Tambourine 2", "TAMBOURINE", "BK_PLUCK", "", ""),
     (f"{VC}/Idiophones/Struck Idiophones/Triangles", "TRIANGLE", "BK_PLUCK", "", ""),
-    (f"{VC}/Idiophones/Struck Idiophones/Tubular Bells 1", "TUB BELLS 2", "BK_PLUCK", "", ""),
-    (f"{VC}/Idiophones/Struck Idiophones/Tubular Glockenspiel", "TUB GLOCK", "BK_PLUCK", "", "G0_medium1"),
     (f"{VC}/Idiophones/Struck Idiophones/Vibraslap", "VIBRASLAP", "BK_PLUCK", "", ""),
-    (f"{VC}/Idiophones/Struck Idiophones/Xylophone", "XYLO 2", "BK_PLUCK", "", ""),
-    (f"{VC}/Idiophones/Plucked Idiophones/Kalimba, Tanzania", "KALIMBA TZ", "BK_PLUCK", "", ""),
-    (f"{VC}/Idiophones/Plucked Idiophones/Mbira Mavembe (Gandanga), Zimbabwe, Low G", "MBIRA G", "BK_PLUCK", "", ""),
-    (f"{VC}/Idiophones/Plucked Idiophones/Mbira dzaVadzimu Nyamaropa, Zimbabwe, Low B", "MBIRA B", "BK_PLUCK", "", ""),
-    (f"{VC}/Idiophones/Plucked Idiophones/Nyunga Nyunga, Mozambique, Low F", "NYUNGA", "BK_PLUCK", "", ""),
-    (f"{VC}/Chordophones/Zithers/Dan Tranh", "DAN TRANH", "BK_PLUCK", "", ""),
-    (f"{VC}/Chordophones/Zithers/Harpsichord, French", "HARPSICHORD", "BK_KEYS", "_Rel_", ""),
-    (f"{VC}/Chordophones/Zithers/Grand Piano, Steinway B", "STEINWAY", "BK_KEYS", "_Rel_", ""),
     (f"{VC}/Chordophones/Zithers/Upright Piano, Knight", "KNIGHT", "BK_KEYS", "_Rel_", ""),
-    (f"{VC}/Electrophones/TX81Z/Clavisynth", "TX81Z", "BK_KEYS", "", ""),
     ("extra/ergo/Ergo_EUB/ergo/arco", "BOWED BASS", "BK_BASS", "", "A3_1_p"),
     ("extra/weresax/Weresax/Samples/alto", "ALTO SAX", "BK_LEAD", "", ""),
-    ("extra/tubular-bells-fp", "TUBULAR", "BK_PLUCK", "", ""),
-    ("extra/xylophone-fp", "XYLOPHONE", "BK_PLUCK", "", ""),
 ]
 
 # Default 12-instrument selection (high-quality build). Pick by name with --select.
 DEFAULT_SELECT = [
     "FLUTE", "VIOLINS", "CELLOS", "OBOE", "CLARINET", "BASSOON",
-    "HORN", "TRUMPET", "ORGAN", "HARP", "TENOR SAX", "PIANO",
+    "HORN", "TRUMPET", "ORGAN", "VIOLAS", "TENOR SAX", "HARMONIUM",
 ]
 
 # The 16 drum lanes, in the drum grid's order. (lane, GM note used by drums.c
@@ -540,6 +502,16 @@ def _detect_period(x, sr, start=0):
     return (best_p, best_c) if best_c > 0.6 and best_p > 0 else (0, 0.0)
 
 
+def _smooth_rms(x, sr, win_s=0.04):
+    win = max(32, int(win_s * sr))
+    hop = max(8, win // 4)
+    out = []
+    for i in range(0, len(x), hop):
+        seg = x[i:i + win]
+        out.append(math.sqrt(sum(v * v for v in seg) / max(1, len(seg))))
+    return out, hop
+
+
 def _extend_tail(x, n, sr):
     """Return x extended to length n by repeating its tail (never its attack):
     a decaying source keeps decaying instead of re-attacking."""
@@ -554,68 +526,10 @@ def _extend_tail(x, n, sr):
     return out[:n]
 
 
-def _spectral_fp(w):
-    """Cheap timbre fingerprint: log energy of successive high-pass residuals
-    (one-pole splits) - enough to tell a dark decayed tail from a bright head."""
-    def rms(v):
-        return math.sqrt(sum(t * t for t in v) / max(1, len(v)))
-    e0 = rms(w) + 1e-12
-    fp = []
-    y = list(w)
-    for fc in (0.06, 0.12, 0.25, 0.5):
-        a = math.exp(-2 * math.pi * fc)
-        lp, acc = [], 0.0
-        for x in y:
-            acc = a * acc + (1 - a) * x
-            lp.append(acc)
-        fp.append(math.log(rms([y[i] - lp[i] for i in range(len(y))]) / e0 + 1e-9))
-        y = lp
-    fp.append(math.log(rms(y) / e0 + 1e-9))
-    return fp
-
-
-def _diffuse(x, sr, wet=0.10):
-    """Small circular diffuse tail (Schroeder combs + allpass over the loop, wrapped,
-    so the loop stays closed): glues the repeat without a distinct reverb hit."""
-    n = len(x)
-    if n < int(0.2 * sr):
-        return list(x)
-    def comb(buf, d, g):
-        out = [0.0] * len(buf)
-        ring = [0.0] * d
-        for i in range(len(buf)):
-            k = i % d
-            v = ring[k]
-            out[i] = buf[i] + g * v
-            ring[k] = out[i]
-        return out
-    def allpass(buf, d, g):
-        out = [0.0] * len(buf)
-        ring = [0.0] * d
-        for i in range(len(buf)):
-            k = i % d
-            v = ring[k]
-            o = -g * buf[i] + v
-            out[i] = o
-            ring[k] = buf[i] + g * o
-        return out
-    wet_sig = [0.0] * n
-    for d, g in ((int(round(0.0297 * sr)), 0.77), (int(round(0.0371 * sr)), 0.75), (int(round(0.0411 * sr)), 0.73)):
-        c = comb(x + x, d, g)[n:]
-        for i in range(n):
-            wet_sig[i] += c[i] / 3.0
-    for d, g in ((int(round(0.0050 * sr)), 0.70), (int(round(0.0017 * sr)), 0.70)):
-        wet_sig = allpass(wet_sig, d, g)
-    wr = math.sqrt(sum(v * v for v in wet_sig) / n) + 1e-12
-    xr = math.sqrt(sum(v * v for v in x) / n) + 1e-12
-    k = wet * xr / wr
-    return [x[i] * (1.0 - wet) + wet_sig[i] * k for i in range(n)]
-
-
 def pack_mellotron(x, sr, name=None):
     """Attack + loop -> (int16 samples, (ls, le) or None).
-    Finds the region whose end matches its start (phase, level, spectrum), then fades
-    the end into the pre-loop material so the wrap is continuous by construction."""
+    Per-instrument loop start. Single clean loop (no mixed echo layer).
+    Wide crossfades, phase-aligned seam, exact boundary continuity."""
     if not x:
         raise ValueError("pack_mellotron: empty clip")
     src = list(x)
@@ -646,76 +560,47 @@ def pack_mellotron(x, sr, name=None):
             if k == nm or k in nm or nm in k:
                 _min_ls_s = max(_min_ls_s, v)
     _min_ls = int(_min_ls_s * sr)
+    if len(src) < total_target + 1:
+        attack = min(int(MELLO_ATTACK_S * sr), max(int(0.05 * sr), len(src) // 3))
+        attack = max(_min_ls, attack)
+    else:
+        env, hop = _smooth_rms(src, sr, 0.03)
+        sustain = _srms(src[int(0.4*sr):int(1.2*sr)]) if len(src) > int(1.2*sr) else _srms(src[len(src)//3:])
+        attack = int(MELLO_ATTACK_S * sr)
+        for i, e in enumerate(env):
+            t = i * hop
+            if t < int(0.12 * sr): continue
+            if t > int(1.0 * sr): break
+            if sustain > 1e-9 and e > 0.5 * sustain:
+                attack = t
+                break
+        attack = max(_min_ls, min(int(0.90 * sr), attack))
+        p0, _pc0 = _detect_period(src, sr, start=max(0, attack - int(0.05*sr)))
+        if p0 > 0:
+            attack = max(_min_ls, int(round(attack / p0)) * p0)
 
-    # --- loop finder ---
-    # The loop is [ls, ls+L). Its end must continue into its start: same phase,
-    # level and spectrum. Search the region from the instrument's floor up to
-    # 1.5 s (keeping >= 1.0 s of loop) for the best-matching pair, then fade the
-    # end into the material just before ls so the wrap is continuous.
-    ls_max = min(len(src) - int(1.0 * sr), int(1.5 * sr), total_target - int(1.0 * sr))
-    ls = L = None
-    if ls_max > _min_ls:
-        W = int(0.06 * sr)
-        ext = _extend_tail(src, ls_max + total_target + W, sr)
-        cands = []
-        for cand in range(_min_ls, ls_max + 1, 160):
-            w0 = src[cand:cand + W]
-            r0 = _srms(w0)
-            if r0 < 1e-4:
-                continue
-            l0 = total_target - cand
-            for ll in range(l0, max(int(1.0 * sr), l0 - 640), -32):
-                w1 = ext[cand + ll:cand + ll + W]
-                ma = sum(w0) / W; mb = sum(w1) / W
-                num = da = db = 0.0
-                for i in range(W):
-                    a = w0[i] - ma; b = w1[i] - mb
-                    num += a * b; da += a * a; db += b * b
-                c = num / math.sqrt(da * db) if da > 1e-12 and db > 1e-12 else 0.0
-                lvl = abs(math.log((_srms(w1) + 1e-9) / (r0 + 1e-9)))
-                step = abs(ext[cand + ll] - src[cand])       # the wrap step itself
-                # prefer the earliest region among near-equal matches (keeps sustain level)
-                cands.append((2.0 * (1 - c) + 2.0 * lvl + 1.5 * math.log(1.0 + step / (r0 + 1e-9))
-                              + 0.15 * (cand - _min_ls) / sr, cand, ll))
-        cands.sort()
-        best = None
-        for sc, cand, ll in cands[:8]:
-            f0 = _spectral_fp(src[cand:cand + W])
-            f1 = _spectral_fp(ext[cand + ll:cand + ll + W])
-            spec = sum(abs(a - b) for a, b in zip(f0, f1)) / len(f0)
-            cost = sc + 0.8 * spec
-            if best is None or cost < best[0]:
-                best = (cost, cand, ll)
-        if best:
-            _, ls, L = best
-            # fine lag refinement at one-sample steps: the true period is not an
-            # integer, so the coarse 32-sample grid leaves a slow phase drift that
-            # is heard as an echo on sustained tones
-            w0 = src[ls:ls + W]
-            best_l, best_c = L, -2.0
-            for ll in range(max(int(1.0 * sr), L - 32), min(total_target - ls, L + 32) + 1):
-                w1 = ext[ls + ll:ls + ll + W]
-                ma = sum(w0) / W; mb = sum(w1) / W
-                num = da = db = 0.0
-                for i in range(W):
-                    a = w0[i] - ma; b = w1[i] - mb
-                    num += a * b; da += a * a; db += b * b
-                c = num / math.sqrt(da * db) if da > 1e-12 and db > 1e-12 else 0.0
-                if c > best_c:
-                    best_c, best_l = c, ll
-            L = best_l
-    if ls is None:                      # very short source: no room for a finder
-        ls = min(_min_ls, max(800, len(src) // 3))
-        L = max(int(0.2 * sr), total_target - ls)
-
-    # short equal-power fade of the loop end into the material just before ls:
-    # the last sample becomes src[ls-1], so the wrap to src[ls] continues it
+    # --- loop construction (seamless wrap) ---
+    # Loop start ls = attack; loop play length L = total_target - ls, a whole
+    # number of periods when the source is pitched. The loop end is crossfaded
+    # into the material just BEFORE ls (equal power), so the last sample morphs
+    # into src[ls-1] and the wrap to src[ls] continues the waveform by
+    # construction (a correct loop needs no phase/level luck).
+    ls = attack
+    L = total_target - ls
+    if L < int(0.2 * sr):
+        L = int(0.2 * sr)
     p0, _pc0 = _detect_period(src, sr, start=max(0, ls - int(0.05 * sr)))
-    xf = 2 * p0 if p0 > 0 else 0
-    xf = max(16, min(max(int(0.008 * sr), xf), int(0.016 * sr), L // 8))
-    ext = _extend_tail(src, ls + L + xf, sr)
-    loop_body = ext[ls:ls + L]
-    pre = ext[max(0, ls - xf):ls]
+    if p0 > 0:
+        L = max(int(1.0 * sr), (L // p0) * p0)
+    xf = max(int(0.10 * sr), 2 * p0 if p0 > 0 else 0)
+    xf = max(16, min(xf, L // 3))
+    need = ls + L + xf
+    if len(src) >= need:
+        B = list(src[ls:need])
+    else:
+        B = _extend_tail(src, need, sr)[ls:need]
+    loop_body = list(B[:L])
+    pre = src[max(0, ls - xf):ls]
     if len(pre) < xf:
         pre = [0.0] * (xf - len(pre)) + pre
     for i in range(xf):
@@ -723,22 +608,24 @@ def pack_mellotron(x, sr, name=None):
         s = math.sin(0.5 * math.pi * t) ** 2
         j = L - xf + i
         loop_body[j] = loop_body[j] * (1.0 - s) + pre[i] * s
-    loop_body = _diffuse(loop_body, sr)
 
     # assemble attack + loop (natural junction: attack end -> loop start are
-    # adjacent samples in the source)
-    atk = list(src[:ls])
+    # adjacent samples in the source; no slope hacks)
+    atk = list(src[:attack])
+    if len(atk) < attack: atk = atk + [0.0]*(attack-len(atk))
     out = atk + loop_body
 
     peak = max((abs(v) for v in out), default=0.0)
     if peak < 1e-9:
         return [0]*len(out), None
-    ref = max(_srms(out[:ls]) if ls > 0 else 0.0, _srms(out[ls:]), 1e-9)
+    ref = max(_srms(out[:attack]) if attack>0 else 0.0, _srms(out[attack:]), 1e-9)
     g = 0.12 / ref
     if peak*g > 0.98: g = 0.98/peak
     out = [max(-1.0, min(1.0, v*g)) for v in out]
     s_i16 = [max(-32768, min(32767, int(round(v*32767.0)))) for v in out]
-    le = min(len(s_i16) - 1, ls + len(loop_body) - 1)
+    ls = attack
+    actual_ll = len(loop_body)
+    le = min(len(s_i16) - 1, ls + actual_ll - 1)
     return s_i16, (ls, le)
 
 def resample_hq(x, sr, to):
@@ -990,7 +877,7 @@ def main():
                     help="write every instrument's patchable ADPCM asset (the web editor's catalog) here")
     ap.add_argument("--json", action="store_true", help="print the manifest as JSON")
     ap.add_argument("--select", default="default",
-                    help="comma-separated instrument names/indices, 'default' (12), or 'all' (116)")
+                    help="comma-separated instrument names/indices, 'default' (12), or 'all' (78)")
     ap.add_argument("--list", action="store_true", help="list available instruments and exit")
     args = ap.parse_args()
 

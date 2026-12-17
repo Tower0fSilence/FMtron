@@ -31,7 +31,7 @@ tapes" upload in the FM-1 web editor).
 
 Every shipped sample is CC0-1.0. By source (counts from the generator catalogs):
 
-**Versilian Studios — VSCO 2 CE + VCSL (CC0-1.0)** — FM-1 editor catalog 87/116,
+**Versilian Studios — VSCO 2 CE + VCSL (CC0-1.0)** — FM-1 editor catalog 56/78,
 Vibe 23/33, plus the TAPE/ETHNIC/ORCHESTRAL/FOUND drum kits (VSCO/VCSL lanes):
 
 - VSCO 2 CE: flute, oboe, clarinet, bassoon, piccolo, violin/viola/cello sections,
@@ -287,6 +287,13 @@ clean take (PIZZ VLN, PIZZ BASS, HANG, ACCORDION, WAR TUBA, WHIRLY, TBN BUZZ,
 AGOGO, GUIRO, TUB GLOCK, BOWED BASS; HANG in Vibe too). Only ACCORDION (2.47 s),
 AGOGO (2.45 s) and GUIRO (2.44 s) still need a sub-0.1 s tail extension; the
 source trees are untouched.
+
+**Pruned (2026-12-17):** 38 more decaying sources left the FM-1 catalog (78
+instruments left). Rule: keep a source only if its level holds within 6 dB over
+0.4-1.5 s (decay under 6 dB/s); plucked/percussive instruments (piano, harps,
+marimbas, xylos, kalimbas, mbiras, pizzicatos, hang, ukulele, bells, ...) cannot
+be looped musically inside a 2.5 s tape. The default 12 now uses VIOLAS and
+HARMONIUM in place of HARP and PIANO.
 
 Researched but not shipped: lur (BOOM's free pack bans
 redistribution as audio assets; no CC0 source found), wave organ (CC BY /
