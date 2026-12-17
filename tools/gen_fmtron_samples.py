@@ -526,7 +526,25 @@ def _extend_tail(x, n, sr):
     return out[:n]
 
 
-def pack_mellotron(x, sr, name=None, turn_dip_s=0.0):
+def _tape_out(x, sr, drive=1.6):
+    """Tape saturation (soft, symmetric) + the Mellotron-style output filter:
+    rumble below ~100 Hz gone, gentle two-pole rolloff above ~5.5 kHz."""
+    th = math.tanh(drive)
+    a_hp = math.exp(-2 * math.pi * 100.0 / sr)
+    a_lp = math.exp(-2 * math.pi * 5500.0 / sr)
+    out = []
+    hp = lp1 = lp2 = 0.0
+    for v in x:
+        v = math.tanh(drive * v) / th
+        hp = a_hp * hp + (1 - a_hp) * v
+        v = v - hp
+        lp1 = a_lp * lp1 + (1 - a_lp) * v
+        lp2 = a_lp * lp2 + (1 - a_lp) * lp1
+        out.append(lp2)
+    return out
+
+
+def pack_mellotron(x, sr, name=None):
     """Attack + loop -> (int16 samples, (ls, le) or None).
     Per-instrument loop start. Single clean loop (no mixed echo layer).
     Wide crossfades, phase-aligned seam, exact boundary continuity."""
@@ -660,28 +678,12 @@ def pack_mellotron(x, sr, name=None, turn_dip_s=0.0):
             body.append(fwd[p])
             p -= 1
         loop_body = body
-    # experiment: cosine read-speed dip (+1 -> 0 -> -1 over turn_dip_s, no dwell)
-    if turn_dip_s > 0:
-        T = max(8, min(int(turn_dip_s * sr), (L - 2) // 4))
-        A = L - 1 - T // 2
-        if A > int(0.1 * sr):
-            traj = [float(i) for i in range(A)]
-            for i in range(T + 1):
-                traj.append(A + (T / math.pi) * math.sin(math.pi * i / T))
-            p = A - 1
-            while p >= 1:
-                traj.append(float(p))
-                p -= 1
-            body = []
-            for q in traj:
-                i = int(q); fr = q - i
-                body.append(fwd[i] * (1 - fr) + fwd[i + 1] * fr if i + 1 < len(fwd) else fwd[i])
-            loop_body = body
 
     # assemble attack + loop (natural junction: attack end -> loop start are
     # adjacent samples in the source)
     atk = list(src[:ls])
     out = atk + loop_body
+    out = _tape_out(out, sr)
 
     peak = max((abs(v) for v in out), default=0.0)
     if peak < 1e-9:

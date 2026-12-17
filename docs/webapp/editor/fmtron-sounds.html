@@ -491,6 +491,22 @@ function extendTail(x, n, sr) {
   while (out.length < n) for (const v of tail) out.push(v);
   return out.slice(0, n);
 }
+function tapeOut(x, sr, drive = 1.6) {
+  /* tape saturation + the Mellotron-style output filter (100 Hz low cut, 5.5 kHz rolloff) */
+  const th = Math.tanh(drive);
+  const aHp = Math.exp(-2 * Math.PI * 100 / sr), aLp = Math.exp(-2 * Math.PI * 5500 / sr);
+  const out = [];
+  let hp = 0, lp1 = 0, lp2 = 0;
+  for (const v0 of x) {
+    let v = Math.tanh(drive * v0) / th;
+    hp = aHp * hp + (1 - aHp) * v;
+    v = v - hp;
+    lp1 = aLp * lp1 + (1 - aLp) * v;
+    lp2 = aLp * lp2 + (1 - aLp) * lp1;
+    out.push(lp2);
+  }
+  return out;
+}
 /* 16 kHz mono floats -> { y (int16), ls, le }: ping-pong loop, normalised like the bank.
    No instrument name here, so the 0.35 s loop-start floor applies. */
 function packTape(src) {
@@ -594,7 +610,7 @@ function packTape(src) {
   }
   /* attack + loop, normalised like the bank (0.12 RMS reference, 0.98 peak cap) */
   const atk = src.slice(0, ls);
-  const out = atk.concat(loopBody);
+  const out = tapeOut(atk.concat(loopBody), RATE);
   let peak = 0;
   for (const v of out) peak = Math.max(peak, Math.abs(v));
   if (peak < 1e-9) throw new Error("silent file");

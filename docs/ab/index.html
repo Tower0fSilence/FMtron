@@ -24,7 +24,7 @@ Hold nothing - just listen to where each file repeats.</p>
 <div id="out"></div>
 <script>
 const insts = ["tenor sax","oboe","violins","cellos","harmonium","trumpet"];
-const kinds = [["1_original","original (first 10 s)"],["2_v135","1.9.35 loop (2.5 s)"],["3_pingpong","ping-pong (2.5 s, latest)"],["6_turn300","ping-pong + 300 ms cosine speed dip (2.5 s)"],["4_v135_8s","1.9.35 loop (8 s)"],["5_pingpong_8s","ping-pong (8 s, latest)"],["7_turn300_8s","ping-pong + 300 ms cosine speed dip (8 s)"]];
+const kinds = [["1_original","original (first 10 s)"],["2_v135","1.9.35 loop (2.5 s)"],["3_pingpong","ping-pong (2.5 s, latest)"],["4_v135_8s","1.9.35 loop (8 s)"],["5_pingpong_8s","ping-pong (8 s, latest)"]];
 const stamp = Date.now();   /* the file names are stable across releases: bust the browser cache */
 const out = document.getElementById("out");
 for (const n of insts) {
