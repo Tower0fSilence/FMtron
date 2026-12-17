@@ -397,10 +397,10 @@ KIT_DESCS = {
 
 # Mellotron: A3 = MIDI 57 (C4 = 60), one zone over the whole keyboard.
 MELLO_ROOT = 57
-MELLO_RATE = 8000           # Hz; 40000 samples per slot = 5 s of tape (8 kHz keeps the 4 kHz tape band)
+MELLO_RATE = 5000           # Hz; 40000 samples per slot = 8 s of tape (2.5 kHz band, the tape sound)
 SMP_NAME_W = 12             # bytes per patchable instrument name, NUL padded (the web editor patches these)
-MELLO_ATTACK_S = 1.00       # attack kept before the loop point (fills the 5 s slot with the loop)
-MELLO_LOOP_S = 4.00         # sustain loop length: the ping-pong cycle is ~2x its unique half
+MELLO_ATTACK_S = 1.00       # attack kept before the loop point (fills the 8 s slot with the loop)
+MELLO_LOOP_S = 7.00         # sustain loop length: the ping-pong cycle is ~2x its unique half
 
 DRUM_RATE = 8000            # Hz; the CC0 kit is lo-fi at 8 kHz (smaller bank; hats/cymbals duller)
 DRUM_MAX_S = 0.70           # cymbals; longer tails are capped here (50 ms fade-out on the cut, add_drum)
@@ -527,21 +527,10 @@ def _extend_tail(x, n, sr):
 
 
 def _tape_out(x, sr, drive=1.6):
-    """Tape saturation (soft, symmetric) + the Mellotron-style output filter:
-    rumble below ~100 Hz gone, gentle two-pole rolloff above ~5.5 kHz."""
+    """Tape saturation: soft, symmetric tanh (the 5 kHz tape band is the Mellotron
+    character already - no extra output filter)."""
     th = math.tanh(drive)
-    a_hp = math.exp(-2 * math.pi * 100.0 / sr)
-    a_lp = math.exp(-2 * math.pi * 5500.0 / sr)
-    out = []
-    hp = lp1 = lp2 = 0.0
-    for v in x:
-        v = math.tanh(drive * v) / th
-        hp = a_hp * hp + (1 - a_hp) * v
-        v = v - hp
-        lp1 = a_lp * lp1 + (1 - a_lp) * v
-        lp2 = a_lp * lp2 + (1 - a_lp) * lp1
-        out.append(lp2)
-    return out
+    return [math.tanh(drive * v) / th for v in x]
 
 
 def pack_mellotron(x, sr, name=None):
