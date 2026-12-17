@@ -579,72 +579,31 @@ def pack_mellotron(x, sr, name=None):
         if p0 > 0:
             attack = max(_min_ls, int(round(attack / p0)) * p0)
 
-    # --- loop construction (seamless wrap, no pre-echo) ---
-    # S = attack; the last xf samples of the loop are crossfaded (equal power) into
-    # src[S : S+xf], and the loop starts at ls = S + xf. The head the fade consumes
-    # is heard exactly once per cycle, and the fade ends on src[S+xf-1], the sample
-    # before the wrap target src[S+xf] - continuous by construction. (Blending into
-    # material BEFORE the loop start instead duplicates the head, which is heard as
-    # a delay/echo on every repeat.)
-    S = attack
-    p0, _pc0 = _detect_period(src, sr, start=max(0, S - int(0.05 * sr)))
+    # --- ping-pong loop ---
+    # The loop plays forward, then mirrored back: at both turnarounds the waveform
+    # retraces itself, so value AND slope are continuous by construction - no
+    # crossfade, no pre-echo, no level step. The unique forward part is half of the
+    # remaining slot, a whole number of periods when the source is pitched.
+    ls = attack
+    p0, _pc0 = _detect_period(src, sr, start=max(0, ls - int(0.05 * sr)))
     if p0 > 0:
-        S = int(round(S / p0)) * p0
-    xf = max(int(0.10 * sr), 2 * p0 if p0 > 0 else 0)
-    xf = max(16, min(xf, int(0.20 * sr)))
-    ls = S + xf
-    L = total_target - ls
-    if L < int(0.5 * sr):                    # very short source: no room for the fade
-        ls, xf = S, 0
-        L = total_target - ls
-    if L < int(0.2 * sr):
-        L = int(0.2 * sr)
+        ls = max(_min_ls, int(round(ls / p0)) * p0)
+    L = (total_target - ls) // 2 + 1
     if p0 > 0:
-        L = max(int(1.0 * sr), (L // p0) * p0)
-    need = ls + L
-    if len(src) >= need:
-        B = list(src[ls:need])
-    else:
-        B = _extend_tail(src, need, sr)[ls:need]
-    loop_body = list(B)
-    pre = src[S:S + xf]
-    # flatten the loop's level trend with ONE straight line in dB (never the old
-    # local-RMS inversion): a loop whose level falls and jumps back up at the wrap
-    # is heard as an echo on every repeat. Gain 1 at the loop start keeps the
-    # attack junction continuous; the end gain also applies to the pre material,
-    # so the seam fade stays continuous.
-    hop_l = max(1, int(0.05 * sr))
-    lv = [20 * math.log10(_srms(loop_body[s0:s0 + hop_l]) + 1e-9)
-          for s0 in range(0, max(0, len(loop_body) - hop_l), hop_l)]
-    if len(lv) >= 4:
-        n = len(lv)
-        mx = (n - 1) / 2.0
-        my = sum(lv) / n
-        slope = sum((i - mx) * (v - my) for i, v in enumerate(lv)) / sum((i - mx) ** 2 for i in range(n))
-        end_db = max(-12.0, min(12.0, slope * (n - 1)))
-        if abs(end_db) > 0.5:
-            # gain 1 at the start (the attack junction stays continuous) and
-            # 10^(-end_db/20) at the end: after the ramp the loop's end level equals
-            # its start level, so the wrap is level-continuous; `pre` is already at
-            # the start level and is not scaled
-            for i in range(len(loop_body)):
-                loop_body[i] *= 10 ** (-end_db * (i / max(1, len(loop_body) - 1)) / 20.0)
-    for i in range(xf):
-        t = (i + 1) / xf
-        s = math.sin(0.5 * math.pi * t) ** 2
-        j = L - xf + i
-        loop_body[j] = loop_body[j] * (1.0 - s) + pre[i] * s
+        L = max(int(0.3 * sr), (L // p0) * p0)
+    L = max(2, L)
+    fwd = _extend_tail(src, ls + L, sr)[ls:ls + L]
+    loop_body = fwd + fwd[-2:0:-1]
 
     # assemble attack + loop (natural junction: attack end -> loop start are
-    # adjacent samples in the source; no slope hacks)
-    atk = list(src[:attack])
-    if len(atk) < attack: atk = atk + [0.0]*(attack-len(atk))
+    # adjacent samples in the source)
+    atk = list(src[:ls])
     out = atk + loop_body
 
     peak = max((abs(v) for v in out), default=0.0)
     if peak < 1e-9:
         return [0]*len(out), None
-    ref = max(_srms(out[:attack]) if attack>0 else 0.0, _srms(out[attack:]), 1e-9)
+    ref = max(_srms(out[:ls]) if ls > 0 else 0.0, _srms(out[ls:]), 1e-9)
     g = 0.12 / ref
     if peak*g > 0.98: g = 0.98/peak
     out = [max(-1.0, min(1.0, v*g)) for v in out]
