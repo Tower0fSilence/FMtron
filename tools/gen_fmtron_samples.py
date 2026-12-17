@@ -603,6 +603,27 @@ def pack_mellotron(x, sr, name=None):
     pre = src[max(0, ls - xf):ls]
     if len(pre) < xf:
         pre = [0.0] * (xf - len(pre)) + pre
+    # flatten the loop's level trend with ONE straight line in dB (never the old
+    # local-RMS inversion): a loop whose level falls and jumps back up at the wrap
+    # is heard as an echo on every repeat. Gain 1 at the loop start keeps the
+    # attack junction continuous; the end gain also applies to the pre material,
+    # so the seam fade stays continuous.
+    hop_l = max(1, int(0.05 * sr))
+    lv = [20 * math.log10(_srms(loop_body[s0:s0 + hop_l]) + 1e-9)
+          for s0 in range(0, max(0, len(loop_body) - hop_l), hop_l)]
+    if len(lv) >= 4:
+        n = len(lv)
+        mx = (n - 1) / 2.0
+        my = sum(lv) / n
+        slope = sum((i - mx) * (v - my) for i, v in enumerate(lv)) / sum((i - mx) ** 2 for i in range(n))
+        end_db = max(-12.0, min(12.0, slope * (n - 1)))
+        if abs(end_db) > 0.5:
+            # gain 1 at the start (the attack junction stays continuous) and
+            # 10^(-end_db/20) at the end: after the ramp the loop's end level equals
+            # its start level, so the wrap is level-continuous; `pre` is already at
+            # the start level and is not scaled
+            for i in range(len(loop_body)):
+                loop_body[i] *= 10 ** (-end_db * (i / max(1, len(loop_body) - 1)) / 20.0)
     for i in range(xf):
         t = (i + 1) / xf
         s = math.sin(0.5 * math.pi * t) ** 2

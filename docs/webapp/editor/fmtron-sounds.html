@@ -530,6 +530,24 @@ function packTape(src) {
     B = B.slice(ls, need);
   }
   const loopBody = B.slice(0, L);
+  /* flatten the loop's level trend with ONE straight line in dB (never the old
+     local-RMS inversion): a loop whose level falls and jumps back up at the wrap
+     is heard as an echo on every repeat. Gain 1 at the loop start keeps the attack
+     junction continuous; the end gain matches the start level, so the wrap is
+     level-continuous too */
+  const hopL = Math.max(1, Math.round(0.05 * RATE));
+  const lv = [];
+  for (let s0 = 0; s0 + hopL <= loopBody.length; s0 += hopL) lv.push(20 * Math.log10(srms(loopBody.slice(s0, s0 + hopL)) + 1e-9));
+  if (lv.length >= 4) {
+    const n = lv.length, mx = (n - 1) / 2;
+    let my = 0; for (const v of lv) my += v; my /= n;
+    let num = 0, den = 0;
+    for (let i = 0; i < n; i++) { num += (i - mx) * (lv[i] - my); den += (i - mx) * (i - mx); }
+    const endDb = Math.max(-12, Math.min(12, (num / den) * (n - 1)));
+    if (Math.abs(endDb) > 0.5) {
+      for (let i = 0; i < loopBody.length; i++) loopBody[i] *= Math.pow(10, -endDb * (i / Math.max(1, loopBody.length - 1)) / 20);
+    }
+  }
   /* blend the loop end into the material just before ls: the wrap le -> ls
      continues the waveform by construction */
   const preLen = Math.min(xf, ls), preStart = ls - preLen, pad = xf - preLen;
