@@ -13,7 +13,7 @@
 #define TRK_DRUM 3
 enum { V_POLY, V_MONO, V_LEGATO, V_UNISON };   /* P_VOICE */
 #define NSTEP 64
-#define HALF_FRAMES 256          /* I2S half buffer: 5.8 ms at 44.1 kHz */
+#define HALF_FRAMES 128          /* I2S half buffer: 2.9 ms at 44.1 kHz (key-to-ear) */
 #ifndef FELUCCA_SLICE
 #define FELUCCA_SLICE 0          /* the SLICE engine (eng_slice.c): kept in the tree, not built by default */
 #endif

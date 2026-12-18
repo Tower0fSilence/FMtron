@@ -473,7 +473,7 @@ static uint32_t undo_erase_sess;
 /* key to ear, in samples: the key's debounce (~3 ms) and the audio out buffer (HALF_FRAMES to
  * 2 x HALF_FRAMES, ~9 ms on average). A note played in time with what the player hears reaches
  * the sequencer this much later than the sound it was played to: recording takes it back. */
-#define REC_LAT 512u
+#define REC_LAT 256u
 
 /* the step a note played now goes into (as heard: REC_LAT earlier): the one playing, or the next one
  * when it is past the middle of the playing one; *later: it has not played yet (it must not sound twice) */
