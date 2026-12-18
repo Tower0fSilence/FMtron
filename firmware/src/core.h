@@ -150,6 +150,7 @@ typedef struct {
     uint32_t age;
     uint32_t tph_wow, tph_flut;  /* FMtron tape character: per-voice wow/flutter phases (each key its own transport) */
     int32_t tjit;                /* .. and its smoothed wear pitch jitter */
+    int32_t aimg1, aimg2;         /* two-pole anti-imaging low-pass state (the zone's band, eng_sample.c) */
 } voice_t;
 
 typedef struct {                 /* per-voice control-rate modulation, computed in voice.c */

@@ -191,6 +191,7 @@ static void sample_note_on(track_t *t, voice_t *v)
     v->s[5] = 0;                 /* (after Clipper 1.2) no start delay (UNISON: sample_spread) */
     v->s[6] = zi == 0xFFFFu;     /* 1 = sample ended (one-shot); a kit key with no sound stays silent */
     v->s[7] = 0;                 /* lo-pass state */
+    v->aimg1 = v->aimg2 = 0;      /* anti-imaging low-pass state */
     v->kill = 0;                 /* loop counter for 8s Mellotron tape length */
 #ifdef FMTRON                                  /* tape character: each key is its own transport */
     v->tph_wow = (uint32_t)v->age * 2654435761u;
@@ -305,6 +306,15 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
             v->s[3] = sample_next(z, v, p[P_E3]);
         }
         s = v->s[2] + (((v->s[3] - v->s[2]) * (int32_t)(frac >> 1)) >> 15);
+        {   /* anti-imaging: the linear interpolator leaves images above the zone's band
+               (the 5 kHz tape: above 2.5 kHz). Two one-pole low-passes at 0.45 x the zone
+               rate remove them; high-rate zones get a coefficient near 1 (transparent). */
+            int32_t a = (int32_t)(((uint32_t)z->rate * 141u) / 100u);   /* 2*pi*0.45*sr/FS, Q15 (rate is Q16 of 44.1 kHz) */
+            if (a > 32767) a = 32767;
+            v->aimg1 += mulq15(s - v->aimg1, a);
+            v->aimg2 += mulq15(v->aimg1 - v->aimg2, a);
+            s = v->aimg2;
+        }
         if (sh)                                       /* BITS: 0 = clean, up to 12 bits removed */
             s = (s >> sh) << sh;
         if (drv)
