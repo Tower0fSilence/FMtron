@@ -70,30 +70,44 @@ static void track_sat(track_t *t, int32_t *b, uint32_t n)
     }
 }
 
-/* WEAR: oxide loss as random level dips and crackle pops (per track, its own noise state:
- * the dual-core split in units_split must not see a shared rng draw). At 0, bit-identical. */
+/* WEAR: what worn tape does - head-to-tape spacing loss (the highs go first, the lows
+ * survive: 54.6 dB per wavelength of spacing), oxide-shed dropouts in damaged stretches,
+ * modulation noise (the fuzz the tape adds around a note) and a little scrape.
+ * NOT vinyl crackle: tape wear dulls, it does not click. At 0, bit-identical. */
 static struct {
-    int32_t rng, drop, pop;
-} wear_st[NTRK] = { { 0x2545F491, 0, 0 }, { 0x1B873593, 0, 0 }, { 0x9E3779B9, 0, 0 }, { 0x85EBCA6B, 0, 0 } };
+    int32_t rng, drop, lp, env, scr;
+} wear_st[NTRK] = { { 0x2545F491, 0, 0, 0, 0 }, { 0x1B873593, 0, 0, 0, 0 }, { 0x9E3779B9, 0, 0, 0, 0 }, { 0x85EBCA6B, 0, 0, 0, 0 } };
 static void track_wear(track_t *t, int32_t *b, uint32_t n)
 {
     int32_t w = t->p[P_WEAR], i;
     uint32_t ti = (uint32_t)(t - trk) % NTRK;
     if (!w) {
-        wear_st[ti].drop = wear_st[ti].pop = 0;
+        wear_st[ti].drop = wear_st[ti].lp = wear_st[ti].env = wear_st[ti].scr = 0;
         return;
     }
     for (i = 0; i < (int32_t)n; i++) {
         uint32_t u = noise32(&wear_st[ti].rng) & 0xFFFFu;
-        int32_t x = b[i];
-        if (u > 65535u - (uint32_t)(w >> 2))             /* a dropout: rare, ~16 ms deep dip */
+        int32_t x = b[i], e = x < 0 ? -x : x;
+        wear_st[ti].env += (e - wear_st[ti].env) >> 6;              /* ~1.5 ms level follower */
+        wear_st[ti].lp += (x - wear_st[ti].lp) >> 2;                /* ~2 kHz one-pole */
+        if (u > 65535u - (uint32_t)(w >> 4))                         /* a damaged stretch starts */
             wear_st[ti].drop = 32767;
-        wear_st[ti].drop -= wear_st[ti].drop >> 10;
-        x = mulq15(x, 32767 - ((wear_st[ti].drop >> 2) * w >> 5));
-        if (u > 65535u - (uint32_t)(w >> 1))             /* a crackle pop: a decaying click */
-            wear_st[ti].pop = (u & 0x100u) ? 9000 : -9000;
-        wear_st[ti].pop -= wear_st[ti].pop >> 4;
-        b[i] = x + ((wear_st[ti].pop * w) >> 7);
+        wear_st[ti].drop -= wear_st[ti].drop >> 12;                 /* ~90 ms spacing envelope */
+        {   /* spacing loss: blend toward the dull copy - highs fade, body stays */
+            int32_t d = ((wear_st[ti].drop >> 3) * w) >> 5;
+            if (d > 30000) d = 30000;
+            x += mulq15(wear_st[ti].lp - x, d);
+        }
+        {   /* modulation noise: follows the tape's own level (silence stays silent) */
+            int32_t nz = (int32_t)(noise32(&wear_st[ti].rng) >> 16) - 16384;
+            x += (((nz * wear_st[ti].env) >> 15) * w) >> 9;
+        }
+        {   /* scrape flutter: a 30-80 Hz jitter line on the level, tiny */
+            wear_st[ti].scr += 4456;                                 /* 33 Hz at 44.1 kHz, Q16 */
+            x += ((((wear_st[ti].scr >> 16) < 32768 ? (wear_st[ti].scr >> 16) : 65535 - (wear_st[ti].scr >> 16)) - 16384)
+                  * (wear_st[ti].env >> 6) >> 15) * w >> 6;
+        }
+        b[i] = x;
     }
 }
 

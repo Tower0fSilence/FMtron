@@ -678,7 +678,7 @@ def pack_mellotron(x, sr, name=None):
     if peak < 1e-9:
         return [0]*len(out), None
     ref = max(_srms(out[:ls]) if ls > 0 else 0.0, _srms(out[ls:]), 1e-9)
-    g = 0.12 / ref
+    g = 0.16 / ref
     if peak*g > 0.98: g = 0.98/peak
     out = [max(-1.0, min(1.0, v*g)) for v in out]
     s_i16 = [max(-32768, min(32767, int(round(v*32767.0)))) for v in out]

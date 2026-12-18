@@ -604,7 +604,7 @@ function packTape(src) {
   for (const v of out) peak = Math.max(peak, Math.abs(v));
   if (peak < 1e-9) throw new Error("silent file");
   const ref = Math.max(ls > 0 ? srms(out.slice(0, ls)) : 0, srms(out.slice(ls)), 1e-9);
-  let g = 0.12 / ref;
+  let g = 0.16 / ref;
   if (peak * g > 0.98) g = 0.98 / peak;
   const y = out.map((v) => Math.max(-32768, Math.min(32767, Math.round(Math.max(-1, Math.min(1, v * g)) * 32767))));
   const le = Math.min(y.length - 1, ls + loopBody.length - 1);
