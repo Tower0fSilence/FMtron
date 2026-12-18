@@ -783,7 +783,7 @@ class Bank:
             self._src = pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else (), incl, off)
             sr, x = sio.read_any_wav(self._src)
             x = trim(x, sr)
-            x = sio.resample(x, sr, MELLO_RATE)
+            x = resample_hq(x, sr, MELLO_RATE)
             fn = _note_any(self._src.stem)
             root_note = (fn + off + FINE_CENTS.get(name, 0) / 100.0) if fn >= 0 else MELLO_ROOT
             self.add_mellotron(name, x, MELLO_RATE, cat, root_note=root_note)
