@@ -1,5 +1,6 @@
 {
   "what": "Mellotron-style tape rompler for FM-1: 12 selectable CC0 instruments (78 in editor + your WAVs), 1 of 8 rhythm kits, Sloop groovebox, SAT/WOW/FLUT/WEAR.",
+  "displayname": "FMTRON",
   "author": "Tower0f Silence",
   "kinds": [
     "groove"
@@ -9,5 +10,6 @@
   "cheat": "https://tower0fsilence.github.io/FMtron/webapp/cheatsheet.html",
   "image": "docs/card.png",
   "color": "#A8D8EA",
-  "sounds": "CC0: Versilian VSCO 2 CE + VCSL, Karoryfer, FreePats, Freesound/Wikimedia singles, stecman tape hiss"
+  "sounds": "CC0: Versilian VSCO 2 CE + VCSL, Karoryfer, FreePats, Freesound/Wikimedia singles, stecman tape hiss",
+  "verify": "hub-0091276b"
 }
