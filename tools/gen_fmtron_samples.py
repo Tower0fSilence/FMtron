@@ -782,7 +782,7 @@ class Bank:
             off = _lib_off(rel, name)
             self._src = pick_note_file(CC0 / rel, MELLO_ROOT, (excl,) if excl else (), incl, off)
             sr, x = sio.read_any_wav(self._src)
-            x = trim(x, sr)
+            x = trim(x, sr, rel=0.10)          # below -20 dB is the recorded onset swell, not the note
             x = resample_hq(x, sr, MELLO_RATE)
             fn = _note_any(self._src.stem)
             root_note = (fn + off + FINE_CENTS.get(name, 0) / 100.0) if fn >= 0 else MELLO_ROOT

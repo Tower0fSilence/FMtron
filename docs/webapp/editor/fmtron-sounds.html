@@ -615,7 +615,7 @@ function packUserWav(samples, sr) {          /* Float32 [-1,1] mono -> {adpcm,pr
   /* trim leading/trailing silence (keep a little pre-roll/tail) */
   let pk = 0; for (const v of samples) pk = Math.max(pk, Math.abs(v));
   if (pk < 1e-9) throw new Error("silent file");
-  const thr = 0.02 * pk;
+  const thr = 0.10 * pk;
   let a = samples.findIndex((v) => Math.abs(v) > thr);   /* the peak itself exceeds thr, always found */
   a = Math.max(0, a - Math.round(0.006 * sr));
   let b = samples.length;
