@@ -1,6 +1,7 @@
 <p align="center"><b style="font-size:34px;letter-spacing:.14em">FMTRON</b></p>
 
-<p align="center"><b>A Mellotron-style tape rompler for the M-VAVE FM-1.</b><br>
+<p align="center"><b>A Mellotron-style tape groovebox for the M-VAVE FM-1.</b><br>
+Load real tape-flute/strings/brass/choir-style sounds, sequence them, and shape them with tape character.<br>
 Free and open source (GPL-3.0), based on <a href="https://github.com/hugelton/Felucca">Felucca</a> / SLOOP by Leo Kuroshita (Hügelton Instruments).
 </p>
 
@@ -15,33 +16,20 @@ Free and open source (GPL-3.0), based on <a href="https://github.com/hugelton/Fe
 
 ---
 
-FMTRON turns the FM-1 into a four-track tape groovebox: **three tracks of Mellotron tape
-instruments and a fixed CC0 drum kit**, keeping the full SLOOP sequencer workflow.
+FMTRON turns the FM-1 into a **4-track tape groovebox**: 3 Mellotron-style tape tracks + 1 drum track, with the full SLOOP sequencer workflow (patterns, song mode, live play).
 
-- **12 tape instruments on the device, chosen by you.** The web sample editor holds
-  78 CC0 instruments (every sustaining instrument in the VSCO 2 CE + VCSL trees we carry, plus
-  single-recording CC0 finds under `extra/`, one A3
-  tape sample each, pitched across the keyboard): pick any 12, put them in slot order,
-  optionally rename the slots — the editor builds a custom 12-slot firmware and installs
-  it over USB. You can also drop in your **own WAVs** ("Your own tapes"): trimmed,
-  looped and packed like the library.
-- **Rhythm section, your choice of one:** at Install, pick ONE kit to upload with the
-  firmware — **TAPE** (CC0 acoustic kit), **ETHNIC** (world hand percussion), **ORCHESTRAL**
-  (timpani/concert percussion), **FOUND** (brake drum, anvil, log drum, ratchet…),
-  **GHANA** (bobobo drums), **RUSTY** (Karoryfer Big Rusty kit), **SWIRLY**
-  (Karoryfer brushed soft-jazz kit: brush stirs, flutters, brushed cymbals) or
-  **RUSTY BRUSH** (the Big Rusty kit played with brushes).
-  16 lanes at 8 kHz, hidden low-pass and gentle bus saturation; the DEEP/TIGHT/BRIGHT/DUST
-  treatments still apply on top.
-- **Per-instrument varispeed:** MkII-style tape speed, ±10 % continuous, saved per slot.
-- **Per-track tape character (FX > TAPE page):** SAT (saturation), WOW (slow pitch wander),
-  FLUT (fast flutter) and WEAR (worn-tape dropouts, pitch jitter and crackle) per synth
-  track — every sound gets Mellotron character from the same chain, all off at zero.
-- **Tape hiss:** a real tape-noise loop as the TEXTURE bed (SRC OFF/TAPE, LEVEL default 32),
-  under the tape tracks only — never on the drums.
-- **FX:** reverb, delay, drive, chorus, HP and LP filters.
-- **Both flash chips:** P25Q80 (older units) and UC25HQ80 (newer units) are both supported,
-  in the app, the recovery mode and the update loader.
+**Why it’s fun/strong:**
+- **Real instrument bank, your choice.** 78 CC0 instruments in the web editor (VSCO 2 CE/VCSL + curated CC0 extras), 12 loaded on the device at a time. Pick your set, reorder/rename slots, or import your own WAVs.
+- **Tape sound, not just samples.** Per-track **SAT / WOW / FLUT / WEAR** plus varispeed gives worn-tape movement and grit. Real tape-hiss texture can sit under the tape tracks.
+- **Playable groovebox workflow.** SLOOP sequencer, drums, FX (reverb/delay/drive/chorus/filters), and live performance controls.
+- **MIDI performance controls (new).** CC3 tape stop/start, CC9 half-speed, CC14 8s/loop end, CC15 darkness (pitch down), CC20 loom (swell), CC21 linger restart (auto-restart while held).
+- **Easy to try/install.** Browser emulator, web editor/installer over USB, backup/arrangement/record tool, and support for both FM-1 flash chips (P25Q80 / UC25HQ80).
+
+**Details**
+- **Drum kits (pick 1 at install):** TAPE, ETHNIC, ORCHESTRAL, FOUND, GHANA, RUSTY, SWIRLY, RUSTY BRUSH.
+- **Tape character (FX > TAPE):** SAT, WOW, FLUT, WEAR per synth track (all off = clean).
+- **Varispeed:** MkII-style tape speed, ±10% per instrument slot.
+- **Works with:** P25Q80 and UC25HQ80 FM-1 units; installs over stock/SLOOP/Felucca/forks or USB RESCUE.
 
 Boot and HOME both show the Mellotron tape animation; on the TRACKS screen the selected
 track's line is reversed ice blue. Everything is played live — no factory patterns.
