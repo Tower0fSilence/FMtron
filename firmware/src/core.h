@@ -429,3 +429,13 @@ static volatile uint32_t fm1_ms;  /* milliseconds since boot (TIMER4-based, TIME
 /* Two early failed boots -> USB recovery; recovery reset -> mask-ROM UBOOT. */
 #include "bootguard.h"
 bootguard_t bootguard __attribute__((section(".noinit")));
+
+/* Melancholytron-inspired runtime controls (default-neutral; not stored in project format). */
+extern volatile uint8_t g_tape_stop;   /* 1 = ramp tape to stop */
+extern volatile uint8_t g_half_speed;   /* 1 = half tape speed */
+extern volatile uint8_t g_tape_loop;    /* 1 = loop past 8s (default 0 = 8s stop) */
+extern volatile uint8_t g_darkness;     /* semitones down, 0..36 */
+extern volatile uint8_t g_loom;         /* 0..127 swell (127=full) */
+extern volatile uint8_t g_linger_restart; /* 1 = auto-restart while held after 8s end/fade */
+void tape_runtime_set(uint8_t stop, uint8_t half, uint8_t loop, uint8_t darkness, uint8_t loom, uint8_t linger_restart);
+

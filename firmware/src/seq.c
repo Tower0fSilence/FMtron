@@ -3088,6 +3088,13 @@ static void __attribute__((noinline)) midi_cc(track_t *t, uint32_t cc, uint32_t 
         ex_off[trk_index(t) % NTRK] = (uint8_t)(cc == 11u ? 127u - (value & 127u) : 0u);
         return;
     }
+    /* Melancholytron-inspired runtime controls (global, not stored in project). */
+    if (cc == 3u)  { g_tape_stop = value >= 64u ? 1 : 0; return; }            /* tape stop/start */
+    if (cc == 9u)  { g_half_speed = value >= 64u ? 1 : 0; return; }           /* half speed */
+    if (cc == 14u) { g_tape_loop = value >= 64u ? 1 : 0; return; }            /* 0=8s stop, 1=loop */
+    if (cc == 15u) { g_darkness = (uint8_t)((value & 127u) * 36u / 127u); return; } /* darkness 0..36 st */
+    if (cc == 20u) { g_loom = (uint8_t)(value & 127u); return; }              /* looming swell 0..127 */
+    if (cc == 21u) { g_linger_restart = value >= 64u ? 1 : 0; return; }       /* linger restart while held */
     for (i = 0; i < NELEM(MIDI_CC_MAP); i++)
         if (MIDI_CC_MAP[i][0] == cc)
             id = MIDI_CC_MAP[i][1];

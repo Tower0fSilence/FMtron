@@ -137,8 +137,15 @@ static inline int32_t sample_next(const smp_zone_t *z, voice_t *v, int loop)
         if (!sr_hz) sr_hz = 16000u;
         uint32_t max_loops = (8u * sr_hz + loop_len - 1u) / loop_len;
         if (max_loops < 1u) max_loops = 1u;
-        if ((uint32_t)(uint8_t)v->kill + 1u >= max_loops) {
-            v->s[6] = 1; /* tape ran out */
+        if (!g_tape_loop && (uint32_t)(uint8_t)v->kill + 1u >= max_loops) {
+            if (g_linger_restart && v->gate) {
+                v->kill = 0;
+                pos = z->ls;
+                v->s[0] = z->pred;
+                v->s[1] = z->idx;
+            } else {
+                v->s[6] = 1; /* tape ran out */
+            }
         } else {
             v->kill = (uint8_t)(v->kill + 1u);
             pos = z->ls;
@@ -154,6 +161,25 @@ static inline int32_t sample_next(const smp_zone_t *z, voice_t *v, int loop)
    motor slows, dropping every sounding tape flat together (audible from ~6 tapes up).
    Counted at each note-on, applied block-rate in sample_render. */
 static uint32_t samp_sag_q10 = 1024u;
+
+/* Melancholytron-inspired runtime controls (default-neutral). */
+volatile uint8_t g_tape_stop = 0;
+volatile uint8_t g_half_speed = 0;
+volatile uint8_t g_tape_loop = 0; /* 0 = 8s stop, 1 = loop past 8s */
+volatile uint8_t g_darkness = 0;  /* semitones down */
+volatile uint8_t g_loom = 127;     /* 127 = full */
+volatile uint8_t g_linger_restart = 0; /* auto-restart while held after 8s end */
+static uint32_t g_tape_ramp_q16 = 65536u; /* 0..65536 */
+
+void tape_runtime_set(uint8_t stop, uint8_t half, uint8_t loop, uint8_t darkness, uint8_t loom, uint8_t linger_restart)
+{
+    g_tape_stop = stop ? 1 : 0;
+    g_half_speed = half ? 1 : 0;
+    g_tape_loop = loop ? 1 : 0;
+    g_darkness = darkness > 36 ? 36 : darkness;
+    g_loom = loom;
+    g_linger_restart = linger_restart ? 1 : 0;
+}
 static void samp_motor_sag(void)
 {
     uint32_t cnt = 0, t, i;
@@ -258,6 +284,21 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     if (stepq > (lim > SMP_STEP_MAX ? lim : SMP_STEP_MAX))
         stepq = lim > SMP_STEP_MAX ? lim : SMP_STEP_MAX;
     stepq = (uint32_t)(((uint64_t)stepq * samp_sag_q10) >> 10);   /* motor sag (shared capstan, see samp_motor_sag) */
+    {   /* Melancholytron-inspired runtime: darkness / half-speed / tape stop ramp */
+        uint32_t target = g_tape_stop ? 0u : 65536u;
+        uint32_t rstep = n * 2u; /* coarse per-voice ramp; good enough for performance stop */
+        if (g_tape_ramp_q16 < target) { g_tape_ramp_q16 += rstep; if (g_tape_ramp_q16 > target) g_tape_ramp_q16 = target; }
+        else if (g_tape_ramp_q16 > target) { g_tape_ramp_q16 = (g_tape_ramp_q16 > rstep) ? g_tape_ramp_q16 - rstep : 0u; if (g_tape_ramp_q16 < target) g_tape_ramp_q16 = target; }
+        if (g_darkness) {
+            static const uint16_t dark_q16[37] = { /* pow2(-st/12) in Q16 */
+                65536,61858,58386,55109,52016,49097,46341,43740,41285,38968,36781,34716,
+                32768,30929,29193,27554,26008,24548,23170,21870,20643,19484,18390,17358,
+                16384,15464,14596,13777,13004,12274,11585,10935,10321,9742,9195,8679,8192 };
+            stepq = (uint32_t)(((uint64_t)stepq * dark_q16[g_darkness > 36 ? 36 : g_darkness]) >> 16);
+        }
+        if (g_half_speed) stepq >>= 1;
+        stepq = (uint32_t)(((uint64_t)stepq * g_tape_ramp_q16) >> 16);
+    }
     if (v->ph[0] < z->ls) {                           /* tape ramp-up: a freshly engaged strip accelerates
                                                          in a few ms, playing flat before it settles
                                                          (-20 cents at the attack, 24 ms half-life) */
